@@ -43,5 +43,6 @@ export async function updateFollowUpStatus(
   }
 
   revalidatePath("/students/follow-up");
+  revalidatePath("/");
   return null;
 }
