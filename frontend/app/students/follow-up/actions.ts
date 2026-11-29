@@ -31,7 +31,16 @@ export async function updateFollowUpStatus(
   if (operation === "reopen" && error?.code === "23505") {
     return "A payment can have one open follow-up. Close any open follow-up for that payment and select only one follow-up per payment to reopen.";
   }
-  if (error) return `Unable to ${operation} the selected follow-ups. Please try again.`;
+  if (operation === "reopen" && (error?.code === "PGRST202" || error?.code === "42883")) {
+    return "Reopening is unavailable. Ask an administrator to verify the follow-up database migration.";
+  }
+  if (error?.code === "42501") {
+    return "You do not have permission to update follow-ups.";
+  }
+  if (error) {
+    console.error("Follow-up status update failed", { operation, code: error.code });
+    return `Unable to ${operation} the selected follow-ups. Please try again.`;
+  }
 
   revalidatePath("/students/follow-up");
   return null;
