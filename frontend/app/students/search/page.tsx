@@ -21,6 +21,13 @@ import { useAuth } from "@/hooks/use-auth";
 const SEARCH_HISTORY_LIMIT = 5;
 const MIN_SEARCH_LENGTH = 3;
 
+function deriveStatusFilter(
+  selected: string[],
+): "active" | "inactive" | "all" {
+  if (selected.length === 0 || selected.length === 2) return "all";
+  return selected[0] as "active" | "inactive";
+}
+
 const SearchStudentPage = () => {
   const router = useRouter();
   const { currentUser } = useAuth();
@@ -29,6 +36,7 @@ const SearchStudentPage = () => {
   const [historyOpen, setHistoryOpen] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const searchContainerRef = useRef<HTMLDivElement>(null);
+  const searchRequestIdRef = useRef(0);
   const historyStorageKey = currentUser?.id
     ? `student-search-history:${currentUser.id}`
     : null;
@@ -41,6 +49,29 @@ const SearchStudentPage = () => {
   const [selectedStatuses, setSelectedStatuses] = useState<string[]>([
     "active",
   ]);
+
+  useEffect(() => {
+    const query = searchInput.trim();
+    const requestId = ++searchRequestIdRef.current;
+    if (query.length < MIN_SEARCH_LENGTH) {
+      setSearchResults([]);
+      return;
+    }
+
+    const timeout = window.setTimeout(() => {
+      run(async () => {
+        const result = await studentService.searchStudentsAsync(
+          query,
+          deriveStatusFilter(selectedStatuses),
+        );
+        if (requestId === searchRequestIdRef.current) {
+          setSearchResults(result || []);
+        }
+      });
+    }, 250);
+
+    return () => window.clearTimeout(timeout);
+  }, [run, searchInput, selectedStatuses]);
 
   const visibleHistory = searchHistory.slice(0, SEARCH_HISTORY_LIMIT);
   const showHistory =
@@ -129,28 +160,14 @@ const SearchStudentPage = () => {
     });
   };
 
-  const deriveStatusFilter = (
-    selected: string[],
-  ): "active" | "inactive" | "all" => {
-    if (selected.length === 0 || selected.length === 2) return "all";
-    return selected[0] as "active" | "inactive";
-  };
-
   const searchFromHistory = (query: string) => {
     setSearchInput(query);
     setHistoryOpen(false);
     setActiveHistoryIndex(-1);
-    if (query.trim().length < MIN_SEARCH_LENGTH) return;
-    run(async () => {
-      const result = await studentService.searchStudentsAsync(
-        query,
-        deriveStatusFilter(selectedStatuses),
-      );
-      setSearchResults(result || []);
-    });
   };
 
   const clearSearch = () => {
+    searchRequestIdRef.current += 1;
     setSearchInput("");
     setSearchResults([]);
     setHistoryOpen(true);
@@ -163,41 +180,24 @@ const SearchStudentPage = () => {
   const refetchSearch = async () => {
     const query = searchInput.trim();
     if (query.length < MIN_SEARCH_LENGTH) return;
+    const requestId = ++searchRequestIdRef.current;
     const result = await studentService.searchStudentsAsync(
       query,
       deriveStatusFilter(selectedStatuses),
     );
-    setSearchResults(result || []);
+    if (requestId === searchRequestIdRef.current) {
+      setSearchResults(result || []);
+    }
   };
 
   const onStatusToggle = (values: string[]) => {
     setSelectedStatuses(values);
-    const query = searchInput.trim();
-    if (query.length >= MIN_SEARCH_LENGTH) {
-      run(async () => {
-        const result = await studentService.searchStudentsAsync(
-          query,
-          deriveStatusFilter(values),
-        );
-        setSearchResults(result || []);
-      });
-    }
   };
 
   const onChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const query = event.target.value.trim();
     setHistoryOpen(event.target.value.length === 0);
     setActiveHistoryIndex(-1);
     setSearchInput(event.target.value);
-    if (query.length < MIN_SEARCH_LENGTH) return;
-    const handleQuery = async () => {
-      const result = await studentService.searchStudentsAsync(
-        query,
-        deriveStatusFilter(selectedStatuses),
-      );
-      setSearchResults(result || []);
-    };
-    run(handleQuery);
   };
 
   const onSearchKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
