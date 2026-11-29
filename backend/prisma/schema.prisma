@@ -202,6 +202,12 @@ model Term {
   @@unique([year, name])
 }
 
+model GradeRolloverRun {
+  rollover_key String   @id
+  executed_at  DateTime @default(now())
+  details      Json
+}
+
 model Enrolment {
   enrolment_id   String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   student_id     String          @db.Uuid

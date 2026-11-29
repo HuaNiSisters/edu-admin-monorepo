@@ -128,6 +128,36 @@ existing subject names. The command generates the Prisma client before it
 runs. Remove just this sample dataset with
 `npm run clean:sample`.
 
+## Generate term dates
+
+Term 1 starts on 12 January 2026, then repeats every 52 weeks. Terms 1–4 are
+10 weeks each, Term 5 is 8 weeks, and the terms run back-to-back. This keeps a
+four-week break after Term 5 each year. Generate the dates from `backend` with:
+
+`npm run terms:generate -- 2026`
+
+This command prints dates for reference; it does not write to the database.
+To create or update the database records for specific years, run
+`npm run terms:sync -- 2026 2027` from `backend`.
+
+## Automatic grade rollover
+
+The production Vercel Cron calls `/api/v1/automation/grade-rollover` daily.
+Set `CRON_SECRET` in the backend Vercel project's production environment. The
+job uses Sydney calendar dates and begins with the 11 January 2027 Term 1 date;
+set `GRADE_ROLLOVER_START_DATE` only if the activation date needs to change.
+Apply the `grade_rollover_runs` migration before deploying the job.
+
+To preview a rollover without changing records, call the endpoint with the
+cron bearer secret and a simulated term start date:
+
+`curl -H "Authorization: Bearer $CRON_SECRET" "$BACKEND_URL/api/v1/automation/grade-rollover?dryRun=true&date=2027-01-11"`
+
+Use `2027-08-09` to preview Term 4 or `2027-10-18` to preview Term 5. Omit
+`dryRun=true` only for the scheduled production request; manual dates are
+rejected for write requests. The dry run reports eligible changes and class
+matches needing review. It never writes enrolments or changes student grades.
+
 
 ## Owing SMS sent status
 

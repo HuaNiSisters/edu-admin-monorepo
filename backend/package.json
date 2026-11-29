@@ -12,13 +12,15 @@
     "generate-schema": "npx prisma generate",
     "seed:sample": "npm run generate-schema && node --loader ts-node/esm scripts/sample-data.ts",
     "clean:sample": "npm run generate-schema && node --loader ts-node/esm scripts/sample-data.ts --clean",
+    "terms:generate": "node --loader ts-node/esm scripts/generate-term-dates.ts",
+    "terms:sync": "node --loader ts-node/esm scripts/sync-term-dates.ts",
     "predev": "prisma generate --generator client",
     "dev": "nodemon --exec node --loader ts-node/esm src/app.ts",
     "prebuild": "prisma generate --generator client",
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",
     "start": "node dist/src/app.js",
-    "test": "npm run build && node --test dist/src/service/smsReminderCore.test.js"
+    "test": "npm run build && node --test dist/src/service/smsReminderCore.test.js dist/src/service/gradeRolloverService.test.js dist/src/routes/gradeRollover.test.js"
   },
   "author": "",
   "license": "ISC",
