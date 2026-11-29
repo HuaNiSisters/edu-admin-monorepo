@@ -19,6 +19,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useAuth } from "@/hooks/use-auth";
 
 const SEARCH_HISTORY_LIMIT = 5;
+const MIN_SEARCH_LENGTH = 3;
 
 const SearchStudentPage = () => {
   const router = useRouter();
@@ -68,7 +69,7 @@ const SearchStudentPage = () => {
   const saveSearchToHistory = useCallback(
     (value: string) => {
       const query = value.trim();
-      if (!historyStorageKey || query.length < 4) return;
+      if (!historyStorageKey || query.length < MIN_SEARCH_LENGTH) return;
 
       setSearchHistory((current) => {
         const next = [
@@ -90,7 +91,7 @@ const SearchStudentPage = () => {
 
   useEffect(() => {
     const query = searchInput.trim();
-    if (!historyStorageKey || query.length < 4) return;
+    if (!historyStorageKey || query.length < MIN_SEARCH_LENGTH) return;
 
     const timeout = window.setTimeout(
       () => saveSearchToHistory(query),
@@ -139,7 +140,7 @@ const SearchStudentPage = () => {
     setSearchInput(query);
     setHistoryOpen(false);
     setActiveHistoryIndex(-1);
-    if (query.trim().length < 4) return;
+    if (query.trim().length < MIN_SEARCH_LENGTH) return;
     run(async () => {
       const result = await studentService.searchStudentsAsync(
         query,
@@ -160,9 +161,10 @@ const SearchStudentPage = () => {
   // Single shared function that re-runs the current search with current filters —
   // used by input onChange, the status toggle, AND the "+ Add" payment callback
   const refetchSearch = async () => {
-    if (searchInput.length < 4) return;
+    const query = searchInput.trim();
+    if (query.length < MIN_SEARCH_LENGTH) return;
     const result = await studentService.searchStudentsAsync(
-      searchInput,
+      query,
       deriveStatusFilter(selectedStatuses),
     );
     setSearchResults(result || []);
@@ -170,10 +172,11 @@ const SearchStudentPage = () => {
 
   const onStatusToggle = (values: string[]) => {
     setSelectedStatuses(values);
-    if (searchInput.length >= 4) {
+    const query = searchInput.trim();
+    if (query.length >= MIN_SEARCH_LENGTH) {
       run(async () => {
         const result = await studentService.searchStudentsAsync(
-          searchInput,
+          query,
           deriveStatusFilter(values),
         );
         setSearchResults(result || []);
@@ -182,13 +185,14 @@ const SearchStudentPage = () => {
   };
 
   const onChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const query = event.target.value.trim();
     setHistoryOpen(event.target.value.length === 0);
     setActiveHistoryIndex(-1);
     setSearchInput(event.target.value);
-    if (event.target.value.length < 4) return;
+    if (query.length < MIN_SEARCH_LENGTH) return;
     const handleQuery = async () => {
       const result = await studentService.searchStudentsAsync(
-        event.target.value,
+        query,
         deriveStatusFilter(selectedStatuses),
       );
       setSearchResults(result || []);
