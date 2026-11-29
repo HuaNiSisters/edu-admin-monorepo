@@ -5,6 +5,7 @@ import { Clock3, SearchIcon, X } from "lucide-react";
 import {
   InputGroup,
   InputGroupAddon,
+  InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { studentService } from "@/lib/services";
@@ -25,6 +26,7 @@ const SearchStudentPage = () => {
   const [searchInput, setSearchInput] = useState("");
   const [searchHistory, setSearchHistory] = useState<string[]>([]);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const searchContainerRef = useRef<HTMLDivElement>(null);
   const historyStorageKey = currentUser?.id
     ? `student-search-history:${currentUser.id}`
@@ -147,6 +149,14 @@ const SearchStudentPage = () => {
     });
   };
 
+  const clearSearch = () => {
+    setSearchInput("");
+    setSearchResults([]);
+    setHistoryOpen(true);
+    setActiveHistoryIndex(-1);
+    window.requestAnimationFrame(() => searchInputRef.current?.focus());
+  };
+
   // Single shared function that re-runs the current search with current filters —
   // used by input onChange, the status toggle, AND the "+ Add" payment callback
   const refetchSearch = async () => {
@@ -224,6 +234,7 @@ const SearchStudentPage = () => {
       <div ref={searchContainerRef} className="relative">
         <InputGroup className={showHistory ? "rounded-b-none border-b-0" : undefined}>
           <InputGroupInput
+            ref={searchInputRef}
             placeholder="Search by Mobile, First Name, Last Name and Email"
             value={searchInput}
             onChange={onChange}
@@ -238,6 +249,18 @@ const SearchStudentPage = () => {
           <InputGroupAddon>
             <SearchIcon />
           </InputGroupAddon>
+          {searchInput && (
+            <InputGroupAddon align="inline-end" className="order-none">
+              <InputGroupButton
+                aria-label="Clear search"
+                title="Clear search"
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={clearSearch}
+              >
+                <X aria-hidden="true" />
+              </InputGroupButton>
+            </InputGroupAddon>
+          )}
           <ToggleGroup
             type="multiple"
             value={selectedStatuses}
