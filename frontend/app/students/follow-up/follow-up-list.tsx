@@ -24,17 +24,30 @@ const detailColumns: ColumnDef<FollowUpRow>[] = [
   {
     accessorKey: "studentName",
     header: "Student",
-    cell: ({ row: { original: { studentId, studentName } } }) =>
+    cell: ({
+      row: {
+        original: { studentId, studentName },
+      },
+    }) =>
       studentId ? (
-        <Link href={`/student/${studentId}`} className="font-medium text-blue-600 underline dark:text-blue-400">
+        <Link
+          href={`/student/${studentId}`}
+          className="font-medium text-blue-600 underline dark:text-blue-400"
+        >
           {studentName}
         </Link>
-      ) : studentName,
+      ) : (
+        studentName
+      ),
   },
   {
     accessorKey: "dueDate",
     header: "Follow-up Date",
-    cell: ({ row: { original: { dueDate } } }) => (
+    cell: ({
+      row: {
+        original: { dueDate },
+      },
+    }) => (
       <time dateTime={dueDate}>{format(parseISO(dueDate), "d MMM yyyy")}</time>
     ),
   },
@@ -60,33 +73,46 @@ export function FollowUpList({
   const [statusError, setStatusError] = useState<string | null>(null);
   const operation = showCompleted ? "reopen" : "close";
   const StatusIcon = showCompleted ? RotateCcw : CheckCircle2;
-  const selectedCount = rows.filter((row) => selectedIds.has(row.followUpId)).length;
+  const selectedCount = rows.filter((row) =>
+    selectedIds.has(row.followUpId),
+  ).length;
 
-  const columns = useMemo<ColumnDef<FollowUpRow>[]>(() => [
-    {
-      id: "select",
-      header: "",
-      size: 48,
-      enableSorting: false,
-      cell: ({ row: { original: { followUpId, studentName } } }) => (
-        <Checkbox
-          aria-label={`Select follow-up for ${studentName}`}
-          checked={selectedIds.has(followUpId)}
-          disabled={isUpdating}
-          onCheckedChange={(checked) => setSelectedIds((current) => {
-            const next = new Set(current);
-            if (checked === true) next.add(followUpId);
-            else next.delete(followUpId);
-            return next;
-          })}
-        />
-      ),
-    },
-    ...detailColumns,
-  ], [isUpdating, selectedIds]);
+  const columns = useMemo<ColumnDef<FollowUpRow>[]>(
+    () => [
+      {
+        id: "select",
+        header: "",
+        size: 24,
+        enableSorting: false,
+        cell: ({
+          row: {
+            original: { followUpId, studentName },
+          },
+        }) => (
+          <Checkbox
+            aria-label={`Select follow-up for ${studentName}`}
+            checked={selectedIds.has(followUpId)}
+            disabled={isUpdating}
+            onCheckedChange={(checked) =>
+              setSelectedIds((current) => {
+                const next = new Set(current);
+                if (checked === true) next.add(followUpId);
+                else next.delete(followUpId);
+                return next;
+              })
+            }
+          />
+        ),
+      },
+      ...detailColumns,
+    ],
+    [isUpdating, selectedIds],
+  );
 
   async function updateSelected() {
-    const ids = rows.map((row) => row.followUpId).filter((id) => selectedIds.has(id));
+    const ids = rows
+      .map((row) => row.followUpId)
+      .filter((id) => selectedIds.has(id));
     if (ids.length === 0 || isUpdating) return;
 
     setIsUpdating(true);
@@ -96,7 +122,9 @@ export function FollowUpList({
       if (error) setStatusError(error);
       else setSelectedIds(new Set());
     } catch {
-      setStatusError(`Unable to ${operation} the selected follow-ups. Please try again.`);
+      setStatusError(
+        `Unable to ${operation} the selected follow-ups. Please try again.`,
+      );
     } finally {
       setIsUpdating(false);
     }
@@ -114,7 +142,11 @@ export function FollowUpList({
             if (value) {
               setSelectedIds(new Set());
               setStatusError(null);
-              router.push(value === "closed" ? "/students/follow-up?status=completed" : "/students/follow-up");
+              router.push(
+                value === "closed"
+                  ? "/students/follow-up?status=completed"
+                  : "/students/follow-up",
+              );
             }
           }}
           variant="outline"
@@ -125,10 +157,16 @@ export function FollowUpList({
         {!loadFailed && (
           <div className="flex items-center gap-3">
             {selectedCount > 0 && (
-              <Button size="sm" onClick={() => void updateSelected()} disabled={isUpdating}>
+              <Button
+                size="sm"
+                onClick={() => void updateSelected()}
+                disabled={isUpdating}
+              >
                 <StatusIcon className="mr-2 size-4" />
                 {isUpdating
-                  ? showCompleted ? "Reopening…" : "Closing…"
+                  ? showCompleted
+                    ? "Reopening…"
+                    : "Closing…"
                   : `${showCompleted ? "Reopen" : "Close"} ${selectedCount} selected`}
               </Button>
             )}
@@ -138,7 +176,11 @@ export function FollowUpList({
           </div>
         )}
       </div>
-      {statusError && <p role="alert" className="text-sm text-destructive">{statusError}</p>}
+      {statusError && (
+        <p role="alert" className="text-sm text-destructive">
+          {statusError}
+        </p>
+      )}
       {loadFailed ? (
         <p role="alert" className="text-sm text-destructive">
           Unable to load follow-ups. Refresh to try again.
