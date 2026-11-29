@@ -225,6 +225,7 @@ export type Database = {
       }
       Payment: {
         Row: {
+          is_trial_follow_up: boolean
           amount_due: number
           amount_paid: number
           enrolment_id: string
@@ -237,6 +238,7 @@ export type Database = {
           status: Database["public"]["Enums"]["PaymentStatus"]
         }
         Insert: {
+          is_trial_follow_up?: boolean
           amount_due: number
           amount_paid: number
           enrolment_id: string
@@ -249,6 +251,7 @@ export type Database = {
           status: Database["public"]["Enums"]["PaymentStatus"]
         }
         Update: {
+          is_trial_follow_up?: boolean
           amount_due?: number
           amount_paid?: number
           enrolment_id?: string
@@ -272,18 +275,21 @@ export type Database = {
       }
       PaymentFollowUp: {
         Row: {
+          is_trial_follow_up: boolean
           due_date: string
           follow_up_id: number
           is_completed: boolean
           payment_id: number
         }
         Insert: {
+          is_trial_follow_up?: boolean
           due_date: string
           follow_up_id?: number
           is_completed?: boolean
           payment_id: number
         }
         Update: {
+          is_trial_follow_up?: boolean
           due_date?: string
           follow_up_id?: number
           is_completed?: boolean

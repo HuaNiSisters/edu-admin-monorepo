@@ -41,6 +41,7 @@ type PaymentFormState = {
   followUpNeeded: boolean;
   followUpDate: string;
   useTrialFollowUp: boolean;
+  isTrialFollowUp: boolean;
   paymentType: PaymentType | "";
   receipt: string;
   notes: string;
@@ -118,6 +119,7 @@ const PaymentDialog = ({
     followUpNeeded: false,
     followUpDate: "",
     useTrialFollowUp: false,
+    isTrialFollowUp: false,
     paymentType: "",
     receipt: "",
     notes: "",
@@ -188,6 +190,7 @@ const PaymentDialog = ({
       followUpNeeded: Boolean(payment?.follow_up_date),
       followUpDate: payment?.follow_up_date ?? "",
       useTrialFollowUp: false,
+      isTrialFollowUp: Boolean(payment?.is_trial_follow_up),
       paymentType: defaultPaymentType,
       receipt: payment?.receipt ?? "",
       notes: payment?.notes ?? "",
@@ -297,6 +300,7 @@ const PaymentDialog = ({
         ? new Date(formState.paymentDate).toISOString()
         : null,
       follow_up_date: formState.followUpNeeded ? followUpDate : null,
+      is_trial_follow_up: formState.followUpNeeded && formState.isTrialFollowUp,
       payment_type: formState.paymentType as PaymentType,
       status: (amountPaid <= 0
         ? "unpaid"
@@ -543,11 +547,18 @@ const PaymentDialog = ({
               />
               <Button
                 type="button"
-                variant="outline"
-                disabled={!trialFollowUpDate}
+                aria-pressed={formState.isTrialFollowUp}
+                variant={formState.isTrialFollowUp ? "secondary" : "outline"}
+                disabled={!trialFollowUpDate && !formState.isTrialFollowUp}
                 onClick={() => {
-                  updateField("useTrialFollowUp", true);
-                  setErrors((current) => ({ ...current, followUpDate: undefined }));
+                  const useTrial = !formState.isTrialFollowUp;
+                  setFormState((current) => ({
+                    ...current,
+                    isTrialFollowUp: useTrial,
+                    useTrialFollowUp: useTrial,
+                    followUpDate,
+                  }));
+                  setErrors((current) => ({ ...current, followUpDate: undefined, form: undefined }));
                 }}
               >
                 5-week trial

@@ -15,6 +15,7 @@ import { updateFollowUpStatus } from "./actions";
 type FollowUpRow = {
   followUpId: number;
   dueDate: string;
+  isTrialFollowUp: boolean;
   receipt: string | null;
   studentId: string | null;
   studentName: string;
@@ -50,6 +51,11 @@ const detailColumns: ColumnDef<FollowUpRow>[] = [
     }) => (
       <time dateTime={dueDate}>{format(parseISO(dueDate), "d MMM yyyy")}</time>
     ),
+  },
+  {
+    accessorKey: "isTrialFollowUp",
+    header: "5 week trial",
+    cell: ({ row }) => row.original.isTrialFollowUp ? "Yes" : "No",
   },
   {
     accessorKey: "receipt",
