@@ -225,9 +225,11 @@ export type Database = {
       }
       Payment: {
         Row: {
+          is_trial_follow_up: boolean
           amount_due: number
           amount_paid: number
           enrolment_id: string
+          follow_up_date: string | null
           notes: string | null
           payment_date: string | null
           payment_id: number
@@ -236,9 +238,11 @@ export type Database = {
           status: Database["public"]["Enums"]["PaymentStatus"]
         }
         Insert: {
+          is_trial_follow_up?: boolean
           amount_due: number
           amount_paid: number
           enrolment_id: string
+          follow_up_date?: string | null
           notes?: string | null
           payment_date?: string | null
           payment_id?: number
@@ -247,9 +251,11 @@ export type Database = {
           status: Database["public"]["Enums"]["PaymentStatus"]
         }
         Update: {
+          is_trial_follow_up?: boolean
           amount_due?: number
           amount_paid?: number
           enrolment_id?: string
+          follow_up_date?: string | null
           notes?: string | null
           payment_date?: string | null
           payment_id?: number
@@ -264,6 +270,38 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "Enrolment"
             referencedColumns: ["enrolment_id"]
+          },
+        ]
+      }
+      PaymentFollowUp: {
+        Row: {
+          is_trial_follow_up: boolean
+          due_date: string
+          follow_up_id: number
+          is_completed: boolean
+          payment_id: number
+        }
+        Insert: {
+          is_trial_follow_up?: boolean
+          due_date: string
+          follow_up_id?: number
+          is_completed?: boolean
+          payment_id: number
+        }
+        Update: {
+          is_trial_follow_up?: boolean
+          due_date?: string
+          follow_up_id?: number
+          is_completed?: boolean
+          payment_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "PaymentFollowUp_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "Payment"
+            referencedColumns: ["payment_id"]
           },
         ]
       }
@@ -520,6 +558,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      reopen_payment_follow_ups: {
+        Args: { follow_up_ids: number[] }
+        Returns: undefined
+      }
       get_teaching_tutors: {
         Args: Record<PropertyKey, never>
         Returns: Database["public"]["Tables"]["Tutor"]["Row"][]

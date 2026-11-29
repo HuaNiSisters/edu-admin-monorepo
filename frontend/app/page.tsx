@@ -1,64 +1,90 @@
-"use client";
+import {
+  CalendarCheck,
+  ChevronRight,
+  MessageCircleQuestion,
+  type LucideIcon,
+} from "lucide-react";
+import Link from "next/link";
+import { Card } from "@/components/ui/card";
+import { UserRole } from "@/core/userRoles/types";
+import { getActor } from "@/lib/auth/server";
+import HomeEnquiryActions from "./_components/home-enquiries";
 
-import { useCallback, useEffect, useState } from "react";
-import { Plus, RefreshCw } from "lucide-react";
-import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { LoadingBar } from "@/components/loading-bar";
-import { Enquiry } from "@/lib/api/types/enquiry";
-import { enquiryService } from "@/lib/services/enquiryService";
-import EnquiriesList from "@/app/students/enquiries/_components/enquiries-list";
-import EnquiryDialog from "@/app/students/enquiries/_components/enquiry-dialog";
+function OpenCountCard({
+  count,
+  href,
+  icon: Icon,
+  label,
+}: {
+  count: number | null;
+  href: string;
+  icon: LucideIcon;
+  label: string;
+}) {
+  return (
+    <Card>
+      <Link
+        href={href}
+        className="group flex items-center gap-3 rounded-xl p-4 hover:bg-accent hover:text-white focus-visible:bg-accent focus-visible:text-white focus-visible:outline-2 focus-visible:outline-ring dark:hover:bg-[#2D6A4F] dark:focus-visible:bg-[#2D6A4F]"
+      >
+        <Icon
+          className="size-5 shrink-0 text-muted-foreground group-hover:text-white group-focus-visible:text-white"
+          aria-hidden="true"
+        />
+        <div className="flex-1">
+          <span className="text-sm font-medium">{label}</span>
+          <p className="text-xl font-semibold tabular-nums">
+            {count === null ? "Unavailable" : count.toLocaleString("en-AU")}
+          </p>
+        </div>
+        <ChevronRight
+          className="size-4 shrink-0 text-muted-foreground group-hover:text-white group-focus-visible:text-white"
+          aria-hidden="true"
+        />
+      </Link>
+    </Card>
+  );
+}
 
-export default function Home() {
-  const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const loadEnquiries = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      setEnquiries(await enquiryService.list());
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to load enquiries.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { void loadEnquiries(); }, [loadEnquiries]);
+export default async function Home() {
+  const { role, supabase } = await getActor();
+  const canViewCounts =
+    role === UserRole.Admin || role === UserRole.Receptionist;
+  const counts = canViewCounts
+    ? await Promise.all([
+        supabase
+          .from("PaymentFollowUp")
+          .select("follow_up_id", { count: "exact", head: true })
+          .eq("is_completed", false),
+        supabase
+          .from("Enquiry")
+          .select("enquiry_id", { count: "exact", head: true })
+          .eq("is_closed", false),
+      ])
+    : null;
 
   return (
     <main className="min-w-0 space-y-4">
-      <LoadingBar isLoading={loading} />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Latest Enquiries</h1>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => void loadEnquiries()} disabled={loading}>
-            <RefreshCw className={`mr-2 size-4 ${loading ? "animate-spin" : ""}`} />Refresh
-          </Button>
-          <Button className="gap-2" onClick={() => setDialogOpen(true)}>
-            <Plus className="size-4" />New enquiry
-          </Button>
-        </div>
+        <h1 className="text-2xl font-semibold">Home</h1>
+        {canViewCounts && <HomeEnquiryActions />}
       </div>
-      {error && (
-        <div role="alert" className="flex items-center gap-3 text-sm text-destructive">
-          <span>{error}</span>
-          <Button variant="outline" size="sm" onClick={() => void loadEnquiries()}>Retry</Button>
+      {counts && (
+        <div className="grid w-full gap-3 sm:grid-cols-2">
+          <OpenCountCard
+            count={counts[0].count}
+            href="/students/follow-up"
+            icon={CalendarCheck}
+            label="Open follow-ups"
+          />
+          <OpenCountCard
+            count={counts[1].count}
+            href="/students/enquiries"
+            icon={MessageCircleQuestion}
+            label="Open enquiries"
+          />
         </div>
       )}
-      <EnquiriesList enquiries={enquiries} onEnquiriesChanged={loadEnquiries} />
-      <EnquiryDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        onSave={enquiry => {
-          setEnquiries(current => [enquiry, ...current]);
-          toast.success("Enquiry created");
-        }}
-      />
     </main>
   );
 }
