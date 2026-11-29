@@ -39,12 +39,9 @@ const SearchStudentPage = () => {
     "active",
   ]);
 
-  const visibleHistory = useMemo(() => {
-    const query = searchInput.trim().toLocaleLowerCase();
-    return searchHistory
-      .filter((item) => !query || item.toLocaleLowerCase().includes(query))
-      .slice(0, SEARCH_HISTORY_LIMIT);
-  }, [searchHistory, searchInput]);
+  const visibleHistory = searchHistory.slice(0, SEARCH_HISTORY_LIMIT);
+  const showHistory =
+    historyOpen && searchInput.length === 0 && searchHistory.length > 0;
 
   useEffect(() => {
     setSearchHistory([]);
@@ -175,7 +172,7 @@ const SearchStudentPage = () => {
   };
 
   const onChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setHistoryOpen(true);
+    setHistoryOpen(event.target.value.length === 0);
     setActiveHistoryIndex(-1);
     setSearchInput(event.target.value);
     if (event.target.value.length < 4) return;
@@ -211,25 +208,6 @@ const SearchStudentPage = () => {
     }
   };
 
-  const renderHistoryMatch = (query: string) => {
-    const typed = searchInput.trim();
-    if (!typed) return query;
-    const matchIndex = query
-      .toLocaleLowerCase()
-      .indexOf(typed.toLocaleLowerCase());
-    if (matchIndex < 0) return query;
-
-    return (
-      <>
-        {query.slice(0, matchIndex)}
-        <span className="font-semibold text-foreground">
-          {query.slice(matchIndex, matchIndex + typed.length)}
-        </span>
-        {query.slice(matchIndex + typed.length)}
-      </>
-    );
-  };
-
   const onClickRow = (studentId: string) => {
     router.replace(`/student/${studentId}`);
   };
@@ -244,17 +222,17 @@ const SearchStudentPage = () => {
       <LoadingBar isLoading={isPending} />
 
       <div ref={searchContainerRef} className="relative">
-        <InputGroup>
+        <InputGroup className={showHistory ? "rounded-b-none border-b-0" : undefined}>
           <InputGroupInput
             placeholder="Search by Mobile, First Name, Last Name and Email"
             value={searchInput}
             onChange={onChange}
             onFocus={() => {
-              setHistoryOpen(true);
+              setHistoryOpen(searchInput.length === 0);
               setActiveHistoryIndex(-1);
             }}
             onKeyDown={onSearchKeyDown}
-            aria-expanded={historyOpen && searchHistory.length > 0}
+            aria-expanded={showHistory}
             aria-controls="student-search-history"
           />
           <InputGroupAddon>
@@ -270,14 +248,13 @@ const SearchStudentPage = () => {
           </ToggleGroup>
         </InputGroup>
 
-        {historyOpen && searchHistory.length > 0 && (
+        {showHistory && (
           <div
             id="student-search-history"
-            className="absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden rounded-2xl border bg-popover text-popover-foreground shadow-lg"
+            className="w-full overflow-hidden rounded-b-md rounded-t-none border border-t-0 bg-popover text-popover-foreground shadow-lg"
           >
-            {visibleHistory.length ? (
-              <ul aria-label="Search suggestions" className="max-h-60 overflow-y-auto p-1">
-                {visibleHistory.map((query, index) => (
+            <ul aria-label="Search suggestions" className="max-h-60 overflow-y-auto p-1">
+              {visibleHistory.map((query, index) => (
                   <li
                     key={query}
                     className={`group flex items-center rounded-lg ${activeHistoryIndex === index ? "bg-gray-100 dark:bg-white/10" : "hover:bg-gray-100 dark:hover:bg-white/10"}`}
@@ -289,7 +266,7 @@ const SearchStudentPage = () => {
                       onClick={() => searchFromHistory(query)}
                     >
                       <Clock3 className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                      <span className="truncate">{renderHistoryMatch(query)}</span>
+                      <span className="truncate">{query}</span>
                     </button>
                     <button
                       type="button"
@@ -301,13 +278,8 @@ const SearchStudentPage = () => {
                       <X className="size-4" aria-hidden="true" />
                     </button>
                   </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="px-4 py-3 text-sm text-muted-foreground">
-                No matching recent searches
-              </p>
-            )}
+              ))}
+            </ul>
           </div>
         )}
       </div>
