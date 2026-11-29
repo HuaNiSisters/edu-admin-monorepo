@@ -1,9 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Edit, FileText, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import ReusableTable, {
   ReusableTableColumn,
 } from "@/components/_reusable/reusable-table";
@@ -47,6 +55,10 @@ const TermPaymentsTable = ({
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [editingPayment, setEditingPayment] =
     useState<PaymentWithDetails | null>(null);
+  const [paymentToDelete, setPaymentToDelete] =
+    useState<PaymentWithDetails | null>(null);
+  const [isDeletingPayment, setIsDeletingPayment] = useState(false);
+  const deletePaymentTrigger = useRef<HTMLButtonElement>(null);
   const [enrolmentToDelete, setEnrolmentToDelete] =
     useState<EnrolmentWithClassAndTerm | null>(null);
   const [editingEnrolment, setEditingEnrolment] =
@@ -58,13 +70,19 @@ const TermPaymentsTable = ({
     setEditDialogOpen(true);
   };
 
-  const deletePayment = async (payment: PaymentWithDetails) => {
-    const confirmed = window.confirm(
-      `Delete payment ${payment.receipt || payment.payment_id}?`,
-    );
-    if (!confirmed) return;
+  const deletePayment = async () => {
+    if (!paymentToDelete || isDeletingPayment) return;
 
-    await paymentService.deletePaymentAsync(payment.payment_id);
+    setIsDeletingPayment(true);
+    try {
+      await paymentService.deletePaymentAsync(paymentToDelete.payment_id);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to delete payment.");
+      return;
+    } finally {
+      setIsDeletingPayment(false);
+    }
+    setPaymentToDelete(null);
     toast.success("Payment deleted.");
     onChange();
   };
@@ -222,7 +240,10 @@ const TermPaymentsTable = ({
           <Button
             className="bg-red-600 text-white hover:bg-red-700"
             size="icon"
-            onClick={() => deletePayment(payment)}
+            onClick={(event) => {
+              deletePaymentTrigger.current = event.currentTarget;
+              setPaymentToDelete(payment);
+            }}
             aria-label="Delete payment"
           >
             <Trash2 className="size-4" />
@@ -237,6 +258,44 @@ const TermPaymentsTable = ({
 
   return (
     <div className="space-y-6">
+      <Dialog
+        open={paymentToDelete !== null}
+        onOpenChange={(open) => {
+          if (!open && !isDeletingPayment) setPaymentToDelete(null);
+        }}
+      >
+        <DialogContent
+          showCloseButton={false}
+          onCloseAutoFocus={() => deletePaymentTrigger.current?.focus()}
+        >
+          <DialogHeader>
+            <DialogTitle>Delete payment?</DialogTitle>
+            <DialogDescription>
+              Payment {paymentToDelete?.receipt || paymentToDelete?.payment_id} and its follow-ups
+              will be permanently deleted. This cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setPaymentToDelete(null)}
+              disabled={isDeletingPayment}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => void deletePayment()}
+              disabled={isDeletingPayment}
+            >
+              {isDeletingPayment ? "Deleting…" : "Delete payment"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <ReusableDialog
         isOpen={editingEnrolment !== null}
         title="Edit class start date"
