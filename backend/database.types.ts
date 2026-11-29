@@ -468,6 +468,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      reopen_payment_follow_ups: {
+        Args: { follow_up_ids: number[] }
+        Returns: undefined
+      }
       search_students:
         | {
             Args: { search_query: string }

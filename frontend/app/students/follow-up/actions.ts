@@ -4,24 +4,34 @@ import { revalidatePath } from "next/cache";
 import { UserRole } from "@/core/userRoles/types";
 import { getActor } from "@/lib/auth/server";
 
-export async function closeFollowUps(followUpIds: number[]): Promise<string | null> {
+export async function updateFollowUpStatus(
+  followUpIds: number[],
+  operation: "close" | "reopen",
+): Promise<string | null> {
   const { role, supabase } = await getActor();
   if (role !== UserRole.Admin && role !== UserRole.Receptionist) {
-    return "You do not have permission to complete follow-ups.";
+    return "You do not have permission to update follow-ups.";
   }
+
+  if (operation !== "close" && operation !== "reopen") return "Invalid follow-up action.";
 
   if (!Array.isArray(followUpIds) || followUpIds.length === 0 ||
       followUpIds.some((id) => !Number.isSafeInteger(id) || id < 1 || id > 2147483647)) {
-    return "Select valid follow-ups to close.";
+    return "Select valid follow-ups.";
   }
 
-  const { error } = await supabase
-    .from("PaymentFollowUp")
-    .update({ is_completed: true })
-    .in("follow_up_id", followUpIds)
-    .eq("is_completed", false);
+  const { error } = operation === "reopen"
+    ? await supabase.rpc("reopen_payment_follow_ups", { follow_up_ids: followUpIds })
+    : await supabase
+        .from("PaymentFollowUp")
+        .update({ is_completed: true })
+        .in("follow_up_id", followUpIds)
+        .eq("is_completed", false);
 
-  if (error) return "Unable to close the selected follow-ups. Please try again.";
+  if (operation === "reopen" && error?.code === "23505") {
+    return "A payment can have one open follow-up. Close any open follow-up for that payment and select only one follow-up per payment to reopen.";
+  }
+  if (error) return `Unable to ${operation} the selected follow-ups. Please try again.`;
 
   revalidatePath("/students/follow-up");
   return null;

@@ -2,7 +2,7 @@
 
 import type { ColumnDef } from "@tanstack/react-table";
 import { format, parseISO } from "date-fns";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DataTable } from "@/components/ui/data-table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { closeFollowUps } from "./actions";
+import { updateFollowUpStatus } from "./actions";
 
 type FollowUpRow = {
   followUpId: number;
@@ -20,7 +20,7 @@ type FollowUpRow = {
   studentName: string;
 };
 
-const closedColumns: ColumnDef<FollowUpRow>[] = [
+const detailColumns: ColumnDef<FollowUpRow>[] = [
   {
     accessorKey: "studentName",
     header: "Student",
@@ -56,11 +56,13 @@ export function FollowUpList({
 }) {
   const router = useRouter();
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
-  const [isClosing, setIsClosing] = useState(false);
-  const [closeError, setCloseError] = useState<string | null>(null);
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [statusError, setStatusError] = useState<string | null>(null);
+  const operation = showCompleted ? "reopen" : "close";
+  const StatusIcon = showCompleted ? RotateCcw : CheckCircle2;
   const selectedCount = rows.filter((row) => selectedIds.has(row.followUpId)).length;
 
-  const openColumns = useMemo<ColumnDef<FollowUpRow>[]>(() => [
+  const columns = useMemo<ColumnDef<FollowUpRow>[]>(() => [
     {
       id: "select",
       header: "",
@@ -70,7 +72,7 @@ export function FollowUpList({
         <Checkbox
           aria-label={`Select follow-up for ${studentName}`}
           checked={selectedIds.has(followUpId)}
-          disabled={isClosing}
+          disabled={isUpdating}
           onCheckedChange={(checked) => setSelectedIds((current) => {
             const next = new Set(current);
             if (checked === true) next.add(followUpId);
@@ -80,23 +82,23 @@ export function FollowUpList({
         />
       ),
     },
-    ...closedColumns,
-  ], [isClosing, selectedIds]);
+    ...detailColumns,
+  ], [isUpdating, selectedIds]);
 
-  async function closeSelected() {
+  async function updateSelected() {
     const ids = rows.map((row) => row.followUpId).filter((id) => selectedIds.has(id));
-    if (ids.length === 0 || isClosing) return;
+    if (ids.length === 0 || isUpdating) return;
 
-    setIsClosing(true);
-    setCloseError(null);
+    setIsUpdating(true);
+    setStatusError(null);
     try {
-      const error = await closeFollowUps(ids);
-      if (error) setCloseError(error);
+      const error = await updateFollowUpStatus(ids, operation);
+      if (error) setStatusError(error);
       else setSelectedIds(new Set());
     } catch {
-      setCloseError("Unable to close the selected follow-ups. Please try again.");
+      setStatusError(`Unable to ${operation} the selected follow-ups. Please try again.`);
     } finally {
-      setIsClosing(false);
+      setIsUpdating(false);
     }
   }
 
@@ -106,12 +108,12 @@ export function FollowUpList({
         <ToggleGroup
           aria-label="Follow-up status"
           type="single"
-          disabled={isClosing}
+          disabled={isUpdating}
           value={showCompleted ? "closed" : "open"}
           onValueChange={(value) => {
             if (value) {
               setSelectedIds(new Set());
-              setCloseError(null);
+              setStatusError(null);
               router.push(value === "closed" ? "/students/follow-up?status=completed" : "/students/follow-up");
             }
           }}
@@ -122,10 +124,12 @@ export function FollowUpList({
         </ToggleGroup>
         {!loadFailed && (
           <div className="flex items-center gap-3">
-            {!showCompleted && selectedCount > 0 && (
-              <Button size="sm" onClick={() => void closeSelected()} disabled={isClosing}>
-                <CheckCircle2 className="mr-2 size-4" />
-                {isClosing ? "Closing…" : `Close ${selectedCount} selected`}
+            {selectedCount > 0 && (
+              <Button size="sm" onClick={() => void updateSelected()} disabled={isUpdating}>
+                <StatusIcon className="mr-2 size-4" />
+                {isUpdating
+                  ? showCompleted ? "Reopening…" : "Closing…"
+                  : `${showCompleted ? "Reopen" : "Close"} ${selectedCount} selected`}
               </Button>
             )}
             <span className="text-sm text-muted-foreground">
@@ -134,7 +138,7 @@ export function FollowUpList({
           </div>
         )}
       </div>
-      {closeError && <p role="alert" className="text-sm text-destructive">{closeError}</p>}
+      {statusError && <p role="alert" className="text-sm text-destructive">{statusError}</p>}
       {loadFailed ? (
         <p role="alert" className="text-sm text-destructive">
           Unable to load follow-ups. Refresh to try again.
@@ -142,7 +146,7 @@ export function FollowUpList({
       ) : (
         <DataTable
           key={showCompleted ? "closed" : "open"}
-          columns={showCompleted ? closedColumns : openColumns}
+          columns={columns}
           data={rows}
         />
       )}

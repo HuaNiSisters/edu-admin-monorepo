@@ -552,6 +552,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      reopen_payment_follow_ups: {
+        Args: { follow_up_ids: number[] }
+        Returns: undefined
+      }
       get_teaching_tutors: {
         Args: Record<PropertyKey, never>
         Returns: Database["public"]["Tables"]["Tutor"]["Row"][]
