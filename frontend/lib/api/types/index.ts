@@ -37,7 +37,7 @@ type ClassTimeWithSubjectAndTutor = ClassTime & {
 type EnrolmentWithClassAndTerm = Enrolment & {
   ClassTime: ClassTime & {
     SubjectOffering: SubjectOffering;
-    Tutor?: EmployeeInfo | null;
+    Tutor?: Pick<EmployeeInfo, "tutor_id" | "first_name" | "last_name"> | null;
   };
   Term: Term;
 }
