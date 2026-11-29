@@ -125,7 +125,7 @@ export default async function Home() {
           .eq("is_closed", false),
       ])
     : null;
-  const { data: terms } = await supabase
+  const { data: terms, error: termScheduleError } = await supabase
     .from("Term")
     .select("name, year, start_date, end_date")
     .order("start_date", { ascending: true });
@@ -170,7 +170,10 @@ export default async function Home() {
         <h1 className="text-2xl font-semibold">Home</h1>
         {canViewCounts && <HomeEnquiryActions />}
       </div>
-      <HomeDate terms={terms ?? []} />
+      <HomeDate
+        terms={terms ?? []}
+        termScheduleAvailable={!termScheduleError}
+      />
       {role === UserRole.Tutor && <TutorClassesCard classes={tutorClasses} />}
       {counts && (
         <div className="grid w-full gap-3 sm:grid-cols-2">

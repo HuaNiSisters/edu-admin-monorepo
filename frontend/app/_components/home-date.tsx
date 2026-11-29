@@ -23,7 +23,13 @@ function dateKeyToUtcDay(dateKey: string) {
   return Date.UTC(year, month - 1, day);
 }
 
-export default function HomeDate({ terms }: { terms: HomeTerm[] }) {
+export default function HomeDate({
+  terms,
+  termScheduleAvailable = true,
+}: {
+  terms: HomeTerm[];
+  termScheduleAvailable?: boolean;
+}) {
   const [today, setToday] = useState<Date | null>(null);
 
   useEffect(() => {
@@ -76,7 +82,13 @@ export default function HomeDate({ terms }: { terms: HomeTerm[] }) {
           <p className="text-sm text-muted-foreground">Week</p>
           <p className="flex items-center gap-2 font-medium">
             <CalendarDays className="size-4 text-muted-foreground" aria-hidden="true" />
-            {weekNumber ? `Week ${weekNumber}` : today ? "Term break" : "—"}
+            {weekNumber
+              ? `Week ${weekNumber}`
+              : !today
+                ? "—"
+                : termScheduleAvailable
+                  ? "Term break"
+                  : "Unavailable"}
           </p>
         </div>
         <div>
@@ -85,9 +97,11 @@ export default function HomeDate({ terms }: { terms: HomeTerm[] }) {
             <GraduationCap className="size-4 text-muted-foreground" aria-hidden="true" />
             {currentTerm
               ? `Term ${currentTerm.name} ${currentTerm.year}`
-              : today
-                ? "No active term"
-                : "—"}
+              : !today
+                ? "—"
+                : termScheduleAvailable
+                  ? "No active term"
+                  : "Unavailable"}
           </p>
         </div>
       </div>
