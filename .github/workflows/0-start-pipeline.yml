@@ -6,6 +6,12 @@ on:
       - dev
       - release
       - manni
+    paths-ignore:
+      - 'README.md'
+      - 'docs/**'
+
+  # Allow to be triggered manually via the Actions UI, API, or CLI
+  workflow_dispatch:
 
 jobs:
   provision-resources:

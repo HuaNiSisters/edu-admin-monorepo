@@ -2,11 +2,23 @@ name: Provision Resources
 on:
   workflow_call: # This makes the workflow reusable
 
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target Environment'
+        required: true
+        default: 'dev'
+        type: choice
+        options:
+          - dev
+          - release
+          - manni
+
 jobs:
   provision-database:
     runs-on: ubuntu-latest
     # Dynamically loads the secret from the GitHub Environment matching the branch name
-    environment: "dev"
+    environment: ${{ github.ref_name }}
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -23,7 +35,7 @@ jobs:
           MY_FIRST_ENV: ${{ vars.MY_FIRST_ENV }}
         run: |
           echo "MY_FIRST_ENV: $MY_FIRST_ENV"
-
+          
         # env:
         #   VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
         #   VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
