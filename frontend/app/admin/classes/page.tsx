@@ -60,16 +60,7 @@ const ClassesPage = () => {
     setDialogOpen(true);
   };
 
-  const handleSave = async (data: {
-    offering_id: string;
-    day_of_week: string;
-    start_time: string;
-    end_time: string;
-    tutor: string | null;
-    capacity: number | null;
-    active: boolean;
-  }) => {
-    console.log("Save class:", data);
+  const handleSave = async () => {
     setDialogOpen(false);
     fetchClasses();
   };
@@ -85,7 +76,10 @@ const ClassesPage = () => {
         </Button>
       </div>
 
-      <ClassesList classes={classes} onEdit={handleEdit} />
+      <ClassesList
+        classes={classes}
+        onEdit={handleEdit}
+      />
 
       <ClassDialog
         key={editingClass?.class_id ?? "new"}

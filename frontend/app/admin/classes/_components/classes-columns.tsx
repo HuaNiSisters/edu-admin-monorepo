@@ -132,6 +132,7 @@ export const createClassColumns = (
                   onEdit(row.original);
                 }}
                 aria-label="Edit class"
+                title="Edit class"
               >
                 <Pencil className="size-4" />
               </Button>

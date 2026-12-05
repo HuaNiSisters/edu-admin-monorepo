@@ -39,7 +39,7 @@ const ClassesList = ({
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
 
   const columns = useMemo(
-    () => createClassColumns(onEdit), // pass undefined when not provided
+    () => createClassColumns(onEdit),
     [onEdit],
   );
 
@@ -77,7 +77,7 @@ const ClassesList = ({
     [classes],
   );
 
-  // Derive which status labels actually exist in the data, preserving both true/false
+  // Derive which status labels actually exist in the data.
   const statusOptions = useMemo(() => {
     const hasActive = classes.some((c) => c.active === true);
     const hasInactive = classes.some((c) => c.active === false);
