@@ -6,6 +6,9 @@ on:
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./backend
     environment: ${{ github.ref_name }}
     steps:
       - name: Checkout Code
@@ -33,8 +36,11 @@ jobs:
           # VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
           # VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ENV: ${{ github.ref_name == 'release' && 'production' || 'preview' }}
+
+          # LINK BACKEND PROEJC
         run: |
-          VERCEL_ENV="${{ steps.meta.outputs.vercel_env }}"
+          VERCEL_ENV="${{ env.VERCEL_ENV }}"
           RAW_BRANCH="${{ steps.meta.outputs.raw_branch_name }}"
 
           echo "Pulling Vercel env vars for environment: $VERCEL_ENV (branch: $RAW_BRANCH)"
@@ -45,16 +51,16 @@ jobs:
             npx vercel pull --yes --environment=preview --git-branch="$RAW_BRANCH" --token="$VERCEL_TOKEN"
           fi
 
-      # - name: Install Dependencies
-      #   run: npm install
+      - name: Install Dependencies
+        run: npm install
 
-      # - name: Run Prisma Migrations (Separate Step)
-      #   run: |
-      #     # Load pulled env vars so Prisma uses DIRECT_URL
-      #     set -a
-      #     source .vercel/.env.*.local
-      #     set +a
-      #     npx prisma migrate deploy
+      - name: Run Prisma Migrations (Separate Step)
+        run: |
+          # Load pulled env vars so Prisma uses DIRECT_URL
+          set -a
+          source .vercel/.env.*.local
+          set +a
+          npx prisma migrate deploy
 
       # - name: Build & Deploy to Vercel
       #   run: |
