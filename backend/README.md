@@ -144,22 +144,36 @@ To create or update the database records for specific years, run
 
 The production Vercel Cron calls `/api/v1/automation/grade-rollover` daily.
 Set `CRON_SECRET` in the backend Vercel project's production environment. The
-job uses Sydney calendar dates and begins with the 11 January 2027 Term 1 date;
+job uses Sydney calendar dates and begins on 13 December 2026 to process the
+current Term 5 end date. School-grade promotions begin on Term 1's start date;
 set `GRADE_ROLLOVER_START_DATE` only if the activation date needs to change.
 Apply the `grade_rollover_runs` migration before deploying the job.
-On Term 5's last day it marks Grade 12 students inactive and deactivates active
-Grade 12 class times. Those classes can be reactivated or recreated manually for
-the next cohort. Term 4 and Term 5 class rollovers never advance Grade 12 classes.
+At the end of each term, the scheduler creates an active enrolment for each
+eligible student in the next term. At the Term 3-to-Term 4 transition, Science
+and Biology class offerings advance one grade; at the Term 4-to-Term 5
+transition, other subject offerings advance one grade. Students are enrolled in
+those same upgraded classes. Other transitions carry the same class forward
+without a grade change. Existing target-term enrolments are left unchanged;
+missing enrolments are created for each active source-term class. Grade 12
+Science/Biology enrolments end after Term 4,
+and the remaining Grade 12 enrolments end after Term 5. On Term 5's last day it
+also marks Grade 12 students inactive and deactivates active Grade 12 class
+times. Those classes can be reactivated or recreated manually for the next
+cohort. Completed events are recorded so daily retries do not duplicate work.
 
-To preview a rollover without changing records, call the endpoint with the
-cron bearer secret and a simulated term start date:
+To preview school-grade promotion without changing records, call the endpoint
+with the cron bearer secret and a simulated Term 1 start date:
 
 `curl -H "Authorization: Bearer $CRON_SECRET" "$BACKEND_URL/api/v1/automation/grade-rollover?dryRun=true&date=2027-01-11"`
 
-Use `2027-08-09` to preview Term 4, `2027-10-18` to preview Term 5, or
-`2027-12-12` to preview Grade 12 archiving. Omit `dryRun=true` only for the scheduled production request; manual dates are
+Use `2026-12-13` to preview the current Term 5 end, which creates Term 1 2027
+enrolments and archives Grade 12. Term-end previews for 2027 are
+`2027-03-21` (Term 1), `2027-05-30` (Term 2),
+`2027-08-08` (Term 3), `2027-10-17` (Term 4), and `2027-12-12` (Term 5).
+Omit `dryRun=true` only for the scheduled production request; manual dates are
 rejected for write requests. The dry run reports eligible changes and class
-matches needing review. It never writes enrolments or changes student grades.
+upgrades, enrolments, Grade 12 exclusions, and records needing review. It never
+writes enrolments, upgrades classes, or changes student grades.
 
 
 ## Owing SMS sent status
