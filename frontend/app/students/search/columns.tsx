@@ -44,6 +44,11 @@ export const getColumns = (
           >
             {row.original.status === "active" ? "Active" : "Inactive"}
           </Badge>
+          {row.original.is_on_trial && (
+            <Badge variant="secondary" className="ml-1">
+              5-week trial
+            </Badge>
+          )}
         </div>
       </div>
     ),

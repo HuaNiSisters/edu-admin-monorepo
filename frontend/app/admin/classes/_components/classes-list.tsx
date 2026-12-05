@@ -25,6 +25,7 @@ const DAY_ORDER = [
 interface ClassesListProps {
   classes: ClassTimeWithSubjectAndTutor[];
   onEdit?: (classTime: ClassTimeWithSubjectAndTutor) => void; // make optional
+  onDelete?: (classTime: ClassTimeWithSubjectAndTutor) => void;
   isTutor?: boolean;
   tutorName?: string | null;
 }
@@ -32,15 +33,18 @@ interface ClassesListProps {
 const ClassesList = ({
   classes,
   onEdit,
+  onDelete,
   isTutor = false,
   tutorName,
 }: ClassesListProps) => {
   const router = useRouter();
-  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
+  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([
+    { id: "active", value: ["Active"] },
+  ]);
 
   const columns = useMemo(
-    () => createClassColumns(onEdit),
-    [onEdit],
+    () => createClassColumns(onEdit, onDelete),
+    [onEdit, onDelete],
   );
 
   const subjectOptions = useMemo(

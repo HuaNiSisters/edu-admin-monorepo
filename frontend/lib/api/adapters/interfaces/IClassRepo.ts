@@ -12,6 +12,7 @@ interface IClassRepo {
     id: string,
     data: UpdateClassDataParams,
   ) => Promise<ClassTime>;
+  deleteClassAsync: (id: string) => Promise<void>;
   getClassTimesAsync: () => Promise<GetClassTimesResponse>;
   getClassByIdAsync: (classId: string) => Promise<ClassTimeWithSubjectAndTutor  >;
   getEnrolmentsByClassIdAsync: (

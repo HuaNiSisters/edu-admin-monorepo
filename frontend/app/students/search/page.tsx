@@ -16,6 +16,7 @@ import { DataTable } from "@/components/ui/data-table";
 import { getColumns } from "./columns";
 import { LoadingBar } from "@/components/loading-bar";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Toggle } from "@/components/ui/toggle";
 import { useAuth } from "@/hooks/use-auth";
 
 const SEARCH_HISTORY_LIMIT = 5;
@@ -49,6 +50,7 @@ const SearchStudentPage = () => {
   const [selectedStatuses, setSelectedStatuses] = useState<string[]>([
     "active",
   ]);
+  const [trialOnly, setTrialOnly] = useState(false);
 
   useEffect(() => {
     const query = searchInput.trim();
@@ -230,6 +232,10 @@ const SearchStudentPage = () => {
     () => getColumns(() => run(refetchSearch)),
     [run, refetchSearch],
   );
+  const visibleSearchResults = useMemo(
+    () => searchResults.filter((student) => !trialOnly || student.is_on_trial),
+    [searchResults, trialOnly],
+  );
 
   return (
     <div className="">
@@ -273,6 +279,17 @@ const SearchStudentPage = () => {
             <ToggleGroupItem value="active">Active</ToggleGroupItem>
             <ToggleGroupItem value="inactive">Inactive</ToggleGroupItem>
           </ToggleGroup>
+          <InputGroupAddon align="inline-end" className="order-none">
+            <Toggle
+              variant="outline"
+              size="sm"
+              pressed={trialOnly}
+              onPressedChange={setTrialOnly}
+              aria-label="Show students whose latest payment is for a 5-week trial"
+            >
+              5-week trial
+            </Toggle>
+          </InputGroupAddon>
         </InputGroup>
 
         {showHistory && (
@@ -311,22 +328,24 @@ const SearchStudentPage = () => {
         )}
       </div>
 
-      {!!searchInput && !isPending && searchResults.length === 0 && (
+      {!!searchInput && !isPending && visibleSearchResults.length === 0 && (
         <div className="flex flex-col items-center justify-center py-16 text-center">
           <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center mb-4">
             <SearchIcon className="w-5 h-5 text-muted-foreground" />
           </div>
           <p className="text-base font-medium text-foreground">
-            No results found for &quot;{searchInput}&quot;
+            {trialOnly && searchResults.length > 0
+              ? `No students on a 5-week trial found for "${searchInput}"`
+              : `No results found for "${searchInput}"`}
           </p>
         </div>
       )}
 
       <div className="py-4">
-        {!!searchInput && !isPending && searchResults.length > 0 && (
+        {!!searchInput && !isPending && visibleSearchResults.length > 0 && (
           <DataTable
             columns={columns}
-            data={searchResults}
+            data={visibleSearchResults}
             onRowClick={(row) => onClickRow(row.student_id)}
           />
         )}

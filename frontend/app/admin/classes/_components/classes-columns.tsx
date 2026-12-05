@@ -4,7 +4,7 @@ import { ClassTimeWithSubjectAndTutor } from "@/lib/api/types";
 import { ColumnDef, Row } from "@tanstack/react-table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Pencil } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { formatValuesRemoveUnderscores } from "@/utils/text-utils";
 
 const DAY_ORDER = [
@@ -29,6 +29,7 @@ export const formatTime = (time: string) => {
 
 export const createClassColumns = (
   onEdit?: (classTime: ClassTimeWithSubjectAndTutor) => void,
+  onDelete?: (classTime: ClassTimeWithSubjectAndTutor) => void,
 ): ColumnDef<ClassTimeWithSubjectAndTutor>[] => [
   {
     accessorKey: "day_of_week",
@@ -117,25 +118,42 @@ export const createClassColumns = (
       <span className="font-medium">{row.getValue("tutor") ?? "—"}</span>
     ),
   },
-  ...(onEdit
+  ...(onEdit || onDelete
     ? [
         {
           id: "actions",
           header: () => <div className="text-right pr-3">Actions</div>,
           cell: ({ row }: { row: Row<ClassTimeWithSubjectAndTutor> }) => (
             <div className="flex justify-end pr-2">
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onEdit(row.original);
-                }}
-                aria-label="Edit class"
-                title="Edit class"
-              >
-                <Pencil className="size-4" />
-              </Button>
+              {onEdit && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onEdit(row.original);
+                  }}
+                  aria-label="Edit class"
+                  title="Edit class"
+                >
+                  <Pencil className="size-4" />
+                </Button>
+              )}
+              {onDelete && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onDelete(row.original);
+                  }}
+                  aria-label="Delete class"
+                  title="Delete class"
+                  className="text-destructive hover:text-destructive"
+                >
+                  <Trash2 className="size-4" />
+                </Button>
+              )}
             </div>
           ),
         } satisfies ColumnDef<ClassTimeWithSubjectAndTutor>,
