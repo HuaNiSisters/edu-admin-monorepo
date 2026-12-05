@@ -25,12 +25,6 @@ jobs:
           RAW_BRANCH_NAME="${{ github.ref_name }}"
           echo "raw_branch_name=$RAW_BRANCH_NAME" >> $GITHUB_OUTPUT
 
-          if [ "$RAW_BRANCH_NAME" == "release" ]; then
-            echo "vercel_env=production" >> $GITHUB_OUTPUT
-          else
-            echo "vercel_env=preview" >> $GITHUB_OUTPUT
-          fi
-
       - name: Pull Vercel Environment Variables
         env:
           # VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
@@ -63,11 +57,11 @@ jobs:
 
           npm run prisma-migrate
 
-          
           # npm run build
       - name: Build & Deploy to Vercel
         run: |
-          if [ "${{ steps.meta.outputs.vercel_env }}" == "production" ]; then
+          # vercel.json
+          if [ "$VERCEL_ENV" == "production" ]; then
             npx vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
             npx vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}
           else
