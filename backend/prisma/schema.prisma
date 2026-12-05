@@ -171,6 +171,7 @@ model ClassTime {
   subject_offering SubjectOffering @relation(fields: [offering_id], references: [subject_id])
   enrolments       Enrolment[]
   attendance       Attendance[]
+  terms            ClassTerm[]
   tutor            Tutor?          @relation(fields: [tutor_id], references: [tutor_id])
 }
 
@@ -191,15 +192,27 @@ model SubjectOffering {
 
 model Term {
   term_id    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  name       Int // 1, 2, 3, or 4
+  name       Int // 1, 2, 3, 4, or 5
   year       Int
   start_date DateTime
   end_date   DateTime
 
   enrolments  Enrolment[]
   attendances Attendance[]
+  classes     ClassTerm[]
 
   @@unique([year, name])
+}
+
+model ClassTerm {
+  class_id String @db.Uuid
+  term_id  String @db.Uuid
+
+  class ClassTime @relation(fields: [class_id], references: [class_id], onDelete: Cascade)
+  term  Term      @relation(fields: [term_id], references: [term_id], onDelete: Cascade)
+
+  @@id([class_id, term_id])
+  @@index([term_id])
 }
 
 model GradeRolloverRun {
@@ -213,6 +226,7 @@ model Enrolment {
   student_id     String          @db.Uuid
   class_id       String          @db.Uuid
   term_id        String          @db.Uuid
+  grade_at_enrolment Int             @default(0)
   enrolment_date DateTime        @default(now())
   status         EnrolmentStatus @default(active)
 

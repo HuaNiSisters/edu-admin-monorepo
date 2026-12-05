@@ -152,6 +152,7 @@ export type Database = {
           class_id: string
           enrolment_date: string
           enrolment_id: string
+          grade_at_enrolment: number
           status: Database["public"]["Enums"]["EnrolmentStatus"]
           student_id: string
           term_id: string
@@ -160,6 +161,7 @@ export type Database = {
           class_id: string
           enrolment_date?: string
           enrolment_id?: string
+          grade_at_enrolment?: number
           status?: Database["public"]["Enums"]["EnrolmentStatus"]
           student_id: string
           term_id: string
@@ -168,6 +170,7 @@ export type Database = {
           class_id?: string
           enrolment_date?: string
           enrolment_id?: string
+          grade_at_enrolment?: number
           status?: Database["public"]["Enums"]["EnrolmentStatus"]
           student_id?: string
           term_id?: string

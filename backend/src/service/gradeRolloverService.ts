@@ -1,4 +1,6 @@
+import { randomUUID } from "node:crypto";
 import { prisma } from "../lib/prisma.js";
+import type { Prisma } from "../../generated/prisma/client.js";
 
 const SYDNEY_TIME_ZONE = "Australia/Sydney";
 const ROLLOVER_ACTIVATION_DATE = process.env.GRADE_ROLLOVER_START_DATE ?? "2026-12-13";
@@ -16,13 +18,16 @@ type PlannedMove = {
   student_id: string;
   class_id: string;
   term_id: string;
+  grade_at_enrolment: number;
   enrolment_date: Date;
   status: "active";
 };
 
 type ClassRolloverPlan = {
   moves: PlannedMove[];
-  offeringsToAdvance: string[];
+  offeringsToCreate: Prisma.SubjectOfferingCreateManyInput[];
+  classesToUpdate: Array<{ class_id: string; offering_id: string; grade: number }>;
+  classTermsToCreate: Prisma.ClassTermCreateManyInput[];
   alreadyEnrolled: number;
   review: Array<{ student_id: string; subject: string; fromGrade: number; reason: string }>;
   considered: number;
@@ -60,7 +65,7 @@ export function isEligibleForClassRollover(input: {
 }): boolean {
   if (input.studentStatus === "inactive" || input.classGrade >= MAX_SCHOOL_GRADE) return false;
   const isScience = isScienceOrBiology(input.subjectName);
-  return input.term === 4 ? isScience : input.term === 5 && !isScience;
+  return isScience ? input.term === 5 : input.term === 1;
 }
 
 async function planNextTermEnrolments(term: RolloverTerm): Promise<ClassRolloverPlan> {
@@ -93,7 +98,9 @@ async function planNextTermEnrolments(term: RolloverTerm): Promise<ClassRollover
   if (!nextTerm) {
     return {
       moves: [],
-      offeringsToAdvance: [],
+      offeringsToCreate: [],
+      classesToUpdate: [],
+      classTermsToCreate: [],
       alreadyEnrolled: 0,
       review: candidates.map((enrolment) => ({
         student_id: enrolment.student_id,
@@ -123,14 +130,19 @@ async function planNextTermEnrolments(term: RolloverTerm): Promise<ClassRollover
 
   const plan: ClassRolloverPlan = {
     moves: [],
-    offeringsToAdvance: [],
+    offeringsToCreate: [],
+    classesToUpdate: [],
+    classTermsToCreate: [],
     alreadyEnrolled: 0,
     review: [],
     considered: candidates.length,
     skippedGrade12,
     nextTerm,
   };
-  const offeringsToAdvance = new Set<string>();
+  const offeringsToCreate = new Map<string, Prisma.SubjectOfferingCreateManyInput>();
+  const targetOfferingIds = new Map<string, string>();
+  const classesToUpdate = new Map<string, { class_id: string; offering_id: string; grade: number }>();
+  const classTermsToCreate = new Map<string, Prisma.ClassTermCreateManyInput>();
 
   for (const enrolment of candidates) {
     const sourceClass = enrolment.class;
@@ -151,9 +163,48 @@ async function planNextTermEnrolments(term: RolloverTerm): Promise<ClassRollover
       continue;
     }
 
-    if (shouldAdvance) offeringsToAdvance.add(offering.subject_id);
-
     const targetClassId = sourceClass.class_id;
+    if (shouldAdvance) {
+      const targetOfferingKey = `${offering.subject_name}:${offering.grade + 1}:${offering.location}`;
+      let targetOfferingId = targetOfferingIds.get(targetOfferingKey);
+
+      if (!targetOfferingId) {
+        const existingOffering = await prisma.subjectOffering.findFirst({
+          where: {
+            subject_name: offering.subject_name,
+            grade: offering.grade + 1,
+            location: offering.location,
+          },
+          select: { subject_id: true },
+        });
+
+        if (existingOffering) {
+          targetOfferingId = existingOffering.subject_id;
+        } else {
+          targetOfferingId = randomUUID();
+          offeringsToCreate.set(targetOfferingKey, {
+            subject_id: targetOfferingId,
+            subject_name: offering.subject_name,
+            grade: offering.grade + 1,
+            location: offering.location,
+            price_per_term: offering.price_per_term,
+            tutorTutor_id: offering.tutorTutor_id,
+          });
+        }
+        targetOfferingIds.set(targetOfferingKey, targetOfferingId);
+      }
+
+      classesToUpdate.set(sourceClass.class_id, {
+        class_id: sourceClass.class_id,
+        offering_id: targetOfferingId,
+        grade: offering.grade + 1,
+      });
+    }
+
+    classTermsToCreate.set(`${targetClassId}:${nextTerm.term_id}`, {
+      class_id: targetClassId,
+      term_id: nextTerm.term_id,
+    });
     const targetKey = `${enrolment.student_id}:${targetClassId}`;
     const existingStatus = existingTargetKeys.get(targetKey);
     if (existingStatus) {
@@ -166,12 +217,15 @@ async function planNextTermEnrolments(term: RolloverTerm): Promise<ClassRollover
       student_id: enrolment.student_id,
       class_id: targetClassId,
       term_id: nextTerm.term_id,
+      grade_at_enrolment: shouldAdvance ? offering.grade + 1 : offering.grade,
       enrolment_date: nextTerm.start_date,
       status: "active",
     });
   }
 
-  plan.offeringsToAdvance = [...offeringsToAdvance];
+  plan.offeringsToCreate = [...offeringsToCreate.values()];
+  plan.classesToUpdate = [...classesToUpdate.values()];
+  plan.classTermsToCreate = [...classTermsToCreate.values()];
   return plan;
 }
 
@@ -281,7 +335,9 @@ export async function runGradeRollover(options: {
         ? { term: classPlan.nextTerm.name, year: classPlan.nextTerm.year }
         : null,
       action: "create_next_term_enrolments",
-      plannedClassUpgrades: classPlan.offeringsToAdvance.length,
+      plannedTargetOfferings: classPlan.offeringsToCreate.length,
+      plannedClassUpdates: classPlan.classesToUpdate.length,
+      plannedClassTerms: classPlan.classTermsToCreate.length,
       sourceEnrolments: classPlan.considered,
       plannedEnrolments: classPlan.moves.length,
       alreadyEnrolled: classPlan.alreadyEnrolled,
@@ -300,7 +356,9 @@ export async function runGradeRollover(options: {
             details: {
               action: result.action,
               nextTerm: result.nextTerm,
-              plannedClassUpgrades: result.plannedClassUpgrades,
+              plannedTargetOfferings: result.plannedTargetOfferings,
+              plannedClassUpdates: result.plannedClassUpdates,
+              plannedClassTerms: result.plannedClassTerms,
               sourceEnrolments: result.sourceEnrolments,
               plannedEnrolments: result.plannedEnrolments,
               alreadyEnrolled: result.alreadyEnrolled,
@@ -313,13 +371,30 @@ export async function runGradeRollover(options: {
           skipDuplicates: true,
         });
         if (gate.count === 0) return;
-        if (classPlan.offeringsToAdvance.length) {
-          await tx.subjectOffering.updateMany({
-            where: {
-              subject_id: { in: classPlan.offeringsToAdvance },
-              grade: { lt: MAX_SCHOOL_GRADE },
-            },
-            data: { grade: { increment: 1 } },
+        if (classPlan.offeringsToCreate.length) {
+          await tx.subjectOffering.createMany({
+            data: classPlan.offeringsToCreate,
+          });
+        }
+        for (const classUpdate of classPlan.classesToUpdate) {
+          await tx.classTime.update({
+            where: { class_id: classUpdate.class_id },
+            data: { offering_id: classUpdate.offering_id },
+          });
+          if (classPlan.nextTerm) {
+            await tx.enrolment.updateMany({
+              where: {
+                class_id: classUpdate.class_id,
+                term_id: classPlan.nextTerm.term_id,
+              },
+              data: { grade_at_enrolment: classUpdate.grade },
+            });
+          }
+        }
+        if (classPlan.classTermsToCreate.length) {
+          await tx.classTerm.createMany({
+            data: classPlan.classTermsToCreate,
+            skipDuplicates: true,
           });
         }
         if (classPlan.moves.length) {
