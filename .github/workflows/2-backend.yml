@@ -51,6 +51,8 @@ jobs:
             npx vercel pull --yes --environment=preview --git-branch="$RAW_BRANCH" --token="$VERCEL_TOKEN"
           fi
 
+          # Persist all pulled variables into $GITHUB_ENV for all following steps in this job
+          cat .vercel/.env.*.local >> $GITHUB_ENV
       - name: Install Dependencies
         run: npm install
 
