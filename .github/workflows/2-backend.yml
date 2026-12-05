@@ -60,7 +60,10 @@ jobs:
           set -a
           source .vercel/.env.*.local
           set +a
-          npx prisma migrate deploy
+          pwd
+          ls -la
+          printenv
+          # npx prisma migrate deploy
 
       # - name: Build & Deploy to Vercel
       #   run: |
