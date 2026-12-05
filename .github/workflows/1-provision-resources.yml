@@ -49,6 +49,7 @@ jobs:
         id: supabase-db
         env:
           ORG_ID: ${{ secrets.SUPABASE_ORG_ID }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           REGION: "ap-southeast-2" # Sydney
