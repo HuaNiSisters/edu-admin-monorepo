@@ -1,0 +1,16 @@
+name: Main Orchestrator - Initiate/Start Pipeline
+
+on:
+  push:
+    branches:
+      - dev
+      - release
+      - manni
+
+jobs:
+  provision-resources:
+    uses: ./.github/workflows/1-provision-resources.yml
+
+  deploy-backend:
+    needs: provision-resources # Need to wait for provision-resources to complete
+    uses: ./.github/workflows/2-deploy-backend.yml

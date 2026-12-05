@@ -1,0 +1,9 @@
+name: Provision Resources
+on:
+  workflow_call: # This makes the workflow reusable
+
+jobs:
+  provision-database:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Running provision-database..."
