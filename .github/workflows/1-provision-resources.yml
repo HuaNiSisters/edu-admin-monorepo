@@ -5,5 +5,121 @@ on:
 jobs:
   provision-database:
     runs-on: ubuntu-latest
+    # Dynamically loads the secret from the GitHub Environment matching the branch name
+    environment: "dev"
     steps:
-      - run: echo "Running provision-database..."
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node & Supabase CLI
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: supabase/setup-cli@v3
+
+      - name: Resolve Environment & Database Name
+        id: meta
+        env:
+          MY_FIRST_ENV: ${{ vars.MY_FIRST_ENV }}
+        run: |
+          echo "MY_FIRST_ENV: $MY_FIRST_ENV"
+
+        # env:
+        #   VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+        #   VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+        #   SUPABASE_ORG_ID: ${{ vars.SUPABASE_ORG_ID }}
+        #   SUPABASE_REGION: ${{ vars.SUPABASE_REGION }}
+        #   DB_NAME: ${{ steps.meta.outputs.db_name }}
+        #   VERCEL_ENV: ${{ steps.meta.outputs.vercel_env }}
+        # run: |
+        #   echo "=== Configuration Variables ==="
+        #   echo "VERCEL_ORG_ID: $VERCEL_ORG_ID"
+        #   echo "VERCEL_PROJECT_ID: $VERCEL_PROJECT_ID"
+        #   echo "SUPABASE_ORG_ID: $SUPABASE_ORG_ID"
+        #   echo "SUPABASE_REGION: $SUPABASE_REGION"
+        #   echo "DB_NAME: $DB_NAME"
+        #   echo "VERCEL_ENV: $VERCEL_ENV"
+        # run: |
+        #   # Clean branch name (e.g., env/qa -> env-qa)
+        #   RAW_BRANCH=${GITHUB_REF#refs/heads/}
+        #   CLEAN_ENV=$(echo "$RAW_BRANCH" | sed 's/[^a-zA-Z0-9-]/-/g')
+          
+        #   echo "raw_branch=$RAW_BRANCH" >> $GITHUB_OUTPUT
+        #   echo "db_name=eduadmin-${CLEAN_ENV}" >> $GITHUB_OUTPUT
+          
+        #   if [ "$RAW_BRANCH" == "release" ]; then
+        #     echo "vercel_env=production" >> $GITHUB_OUTPUT
+        #   else
+        #     echo "vercel_env=preview" >> $GITHUB_OUTPUT
+        #   fi
+
+      # - name: Provision Supabase DB (If Not Exists)
+      #   id: supabase-db
+      #   env:
+      #     ORG_ID: ${{ secrets.SUPABASE_ORG_ID }}
+      #     DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      #     VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      #     REGION: "ap-southeast-2" # Sydney
+      #   run: |
+      #     DB_NAME="${{ steps.meta.outputs.db_name }}"
+      #     VERCEL_ENV="${{ steps.meta.outputs.vercel_env }}"
+      #     RAW_BRANCH="${{ steps.meta.outputs.raw_branch }}"
+
+      #     # 1. Check if Supabase project already exists
+      #     PROJECT_REF=$(supabase projects list --output json | jq -r ".[] | select(.name == \"$DB_NAME\") | .id")
+
+      #     if [ -z "$PROJECT_REF" ]; then
+      #       echo "=== Creating new Supabase database: $DB_NAME ==="
+      #       supabase projects create "$DB_NAME" \
+      #         --org-id "$ORG_ID" \
+      #         --db-password "$DB_PASSWORD" \
+      #         --region "$REGION"
+
+      #       PROJECT_REF=$(supabase projects list --output json | jq -r ".[] | select(.name == \"$DB_NAME\") | .id")
+            
+      #       echo "Waiting 90s for Postgres instance to finish booting..."
+      #       sleep 90
+
+      #       POOLER_URL="postgresql://postgres.${PROJECT_REF}:${DB_PASSWORD}@aws-0-${REGION}about:sanitized"
+      #       DIRECT_URL="postgresql://postgres:${DB_PASSWORD}@db.${PROJECT_REF}.supabase.co:5432/postgres"
+
+      #       # 2. Save credentials permanently to Vercel for this specific branch/environment
+      #       if [ "$VERCEL_ENV" == "production" ]; then
+      #         npx vercel env add DATABASE_URL production --token "$VERCEL_TOKEN" <<< "$POOLER_URL"
+      #         npx vercel env add DIRECT_URL production --token "$VERCEL_TOKEN" <<< "$DIRECT_URL"
+      #       else
+      #         npx vercel env add DATABASE_URL preview "$RAW_BRANCH" --token "$VERCEL_TOKEN" <<< "$POOLER_URL"
+      #         npx vercel env add DIRECT_URL preview "$RAW_BRANCH" --token "$VERCEL_TOKEN" <<< "$DIRECT_URL"
+      #       fi
+      #     else
+      #       echo "=== Database $DB_NAME ($PROJECT_REF) already exists. Skipping creation. ==="
+      #     fi
+
+      # - name: Pull Vercel Environment Variables
+      #   run: |
+      #     if [ "${{ steps.meta.outputs.vercel_env }}" == "production" ]; then
+      #       npx vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
+      #     else
+      #       npx vercel pull --yes --environment=preview --git-branch=${{ steps.meta.outputs.raw_branch }} --token=${{ secrets.VERCEL_TOKEN }}
+      #     fi
+
+      # - name: Install Dependencies
+      #   run: npm ci
+
+      # - name: Run Prisma Migrations (Separate Step)
+      #   run: |
+      #     # Load pulled env vars so Prisma uses DIRECT_URL
+      #     set -a
+      #     source .vercel/.env.*.local
+      #     set +a
+      #     npx prisma migrate deploy
+
+      # - name: Build & Deploy to Vercel
+      #   run: |
+      #     if [ "${{ steps.meta.outputs.vercel_env }}" == "production" ]; then
+      #       npx vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
+      #       npx vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}
+      #     else
+      #       npx vercel build --token=${{ secrets.VERCEL_TOKEN }}
+      #       npx vercel deploy --prebuilt --token=${{ secrets.VERCEL_TOKEN }}
+      #     fi
