@@ -23,6 +23,7 @@ import { Controller, useForm } from "react-hook-form";
 import * as zod from "zod";
 
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -410,13 +411,24 @@ const StudentDataForm = ({
         <div className="grid grid-cols-4 gap-5">
           <div className="mt-8 col-span-4 flex justify-between">
             <span className="text-xl font-bold">Student Details</span>
-            {isViewingMode && !isUserTutor() && (
-              <Button
-                type="button"
-                onClick={() => router.push(`/student/update/${studentId}`)}
-              >
-                Edit
-              </Button>
+            {isViewingMode && (
+              <div className="flex items-center gap-2">
+                <Badge
+                  variant={studentData?.is_on_trial ? "default" : "secondary"}
+                >
+                  {studentData?.is_on_trial
+                    ? "On 5-week trial"
+                    : "Not on 5-week trial"}
+                </Badge>
+                {!isUserTutor() && (
+                  <Button
+                    type="button"
+                    onClick={() => router.push(`/student/update/${studentId}`)}
+                  >
+                    Edit
+                  </Button>
+                )}
+              </div>
             )}
           </div>
 

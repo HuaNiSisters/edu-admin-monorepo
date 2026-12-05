@@ -29,6 +29,7 @@ type SearchStudentsResponse = {
   grade_at_school: StudentInfo["grade_at_school"];
   school: StudentInfo["school"];
   status: StudentInfo["status"];
+  is_on_trial: boolean;
   parents: {
     parent_id: ParentInfo["parent_id"];
     first_name: ParentInfo["first_name"];
@@ -46,6 +47,11 @@ type SearchStudentsResponse = {
   })[] | null;
 }[];
 
+type StudentWithTrialStatus = StudentInfo & {
+  parents: ParentInfo[];
+  is_on_trial: boolean;
+};
+
 type StatusFilter = StudentStatus;
 
 export type {
@@ -55,5 +61,6 @@ export type {
   CreateStudentParams,
   UpdateStudentDataParams,
   SearchStudentsResponse,
+  StudentWithTrialStatus,
   StatusFilter
 };

@@ -14,6 +14,10 @@ function ClassService(classRepo: IClassRepo, enrolmentRepo: IEnrolmentRepo) {
     return await classRepo.updateClassAsync(id, data);
   }
 
+  async function deleteClassAsync(id: string) {
+    return await classRepo.deleteClassAsync(id);
+  }
+
   async function getClassTimesAsync() {
     return await classRepo.getClassTimesAsync();
   }
@@ -47,6 +51,7 @@ async function getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, t
   return {
     createClassAsync,
     updateClassAsync,
+    deleteClassAsync,
     getClassTimesAsync,
     getClassByIdAsync,
     getEnrolmentsByClassIdAsync,

@@ -39,6 +39,7 @@ import {
   CreateStudentDataParams,
   GetStatusesResponse,
   SearchStudentsResponse,
+  StudentWithTrialStatus,
   StatusFilter,
   UpdateStudentDataParams,
 } from "../types/person/student";
@@ -80,6 +81,48 @@ class SupabaseApiWrapper
 
   constructor() {
     this.supabase = createClient();
+  }
+
+  private async getStudentTrialStatusesAsync(
+    studentIds: string[],
+  ): Promise<Map<string, boolean>> {
+    if (studentIds.length === 0) return new Map();
+
+    const requestedIds = [...new Set(studentIds)];
+    const trialStatuses = new Map<string, boolean>();
+    const pageSize = 1000;
+    let offset = 0;
+
+    while (trialStatuses.size < requestedIds.length) {
+      const { data, error } = await this.supabase
+        .from("Payment")
+        .select(
+          "payment_id, payment_date, is_trial_follow_up, Enrolment!inner(student_id)",
+        )
+        .filter("Enrolment.student_id", "in", `(${requestedIds.join(",")})`)
+        .order("payment_date", { ascending: false, nullsFirst: false })
+        .order("payment_id", { ascending: false })
+        .range(offset, offset + pageSize - 1);
+
+      if (error) {
+        throw new Error("Failed to fetch student trial status: " + error.message);
+      }
+
+      const payments = data ?? [];
+      for (const payment of payments) {
+        const studentId = payment.Enrolment?.student_id;
+        if (studentId && !trialStatuses.has(studentId)) {
+          trialStatuses.set(studentId, payment.is_trial_follow_up);
+        }
+      }
+
+      if (payments.length < pageSize || trialStatuses.size === requestedIds.length) {
+        break;
+      }
+      offset += pageSize;
+    }
+
+    return trialStatuses;
   }
 
   private mapPaymentWithDetails(row: unknown): PaymentWithDetails {
@@ -262,6 +305,15 @@ class SupabaseApiWrapper
 
     if (error) throw new Error("Failed to update class: " + error.message);
     return responseData;
+  }
+
+  async deleteClassAsync(id: string): Promise<void> {
+    const { error } = await this.supabase
+      .from("ClassTime")
+      .delete()
+      .eq("class_id", id);
+
+    if (error) throw new Error("Failed to delete class: " + error.message);
   }
 
   async getClassTimesAsync(): Promise<GetClassTimesResponse> {
@@ -495,7 +547,7 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
 
   async getStudentByIdAsync(
     id: string,
-  ): Promise<StudentInfo & { parents: ParentInfo[] }> {
+  ): Promise<StudentWithTrialStatus> {
     const { data: getStudentParentData, error: getStudentParentError } =
       await this.supabase
         .from("Student")
@@ -526,8 +578,12 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
           (p: { Parent: ParentInfo }) => p.Parent,
         ) ?? [],
     };
+    const trialStatuses = await this.getStudentTrialStatusesAsync([id]);
     console.log({ studentParentDataNormalised });
-    return studentParentDataNormalised;
+    return {
+      ...studentParentDataNormalised,
+      is_on_trial: trialStatuses.get(id) ?? false,
+    };
   }
 
   async updateStudentAsync(
@@ -560,7 +616,18 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
       throw new Error(searchStudentsError.message);
     }
 
-    return searchStudentsResult;
+    const students = (searchStudentsResult ?? []) as Omit<
+      SearchStudentsResponse[number],
+      "is_on_trial"
+    >[];
+    const trialStatuses = await this.getStudentTrialStatusesAsync(
+      students.map((student) => student.student_id),
+    );
+
+    return students.map((student) => ({
+      ...student,
+      is_on_trial: trialStatuses.get(student.student_id) ?? false,
+    }));
   }
 
   // --- Tutors (Employees) ---

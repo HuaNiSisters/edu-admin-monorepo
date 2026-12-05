@@ -25,6 +25,7 @@ const DAY_ORDER = [
 interface ClassesListProps {
   classes: ClassTimeWithSubjectAndTutor[];
   onEdit?: (classTime: ClassTimeWithSubjectAndTutor) => void; // make optional
+  onDelete?: (classTime: ClassTimeWithSubjectAndTutor) => void;
   isTutor?: boolean;
   tutorName?: string | null;
 }
@@ -32,15 +33,18 @@ interface ClassesListProps {
 const ClassesList = ({
   classes,
   onEdit,
+  onDelete,
   isTutor = false,
   tutorName,
 }: ClassesListProps) => {
   const router = useRouter();
-  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
+  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([
+    { id: "active", value: ["Active"] },
+  ]);
 
   const columns = useMemo(
-    () => createClassColumns(onEdit), // pass undefined when not provided
-    [onEdit],
+    () => createClassColumns(onEdit, onDelete),
+    [onEdit, onDelete],
   );
 
   const subjectOptions = useMemo(
@@ -77,7 +81,7 @@ const ClassesList = ({
     [classes],
   );
 
-  // Derive which status labels actually exist in the data, preserving both true/false
+  // Derive which status labels actually exist in the data.
   const statusOptions = useMemo(() => {
     const hasActive = classes.some((c) => c.active === true);
     const hasInactive = classes.some((c) => c.active === false);

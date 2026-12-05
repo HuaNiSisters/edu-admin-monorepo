@@ -40,7 +40,7 @@ test("rollover dry runs reject invalid calendar dates before accessing the datab
 });
 
 test("dates before activation cannot trigger historical rollovers", async () => {
-  const result = await runGradeRollover({ dateKey: "2026-12-31", dryRun: true });
+  const result = await runGradeRollover({ dateKey: "2026-12-12", dryRun: true });
   assert.deepEqual(result.events, []);
-  assert.equal(result.activationDate, "2027-01-11");
+  assert.equal(result.activationDate, "2026-12-13");
 });

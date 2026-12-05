@@ -46,9 +46,16 @@ const SearchStudentPage = () => {
   );
   const { run, isPending } = useAsync();
 
-  const [selectedStatuses, setSelectedStatuses] = useState<string[]>([
-    "active",
-  ]);
+  const [selectedFilters, setSelectedFilters] = useState<string[]>(["active"]);
+  const selectedStatuses = useMemo(
+    () =>
+      selectedFilters.filter(
+        (filter): filter is "active" | "inactive" =>
+          filter === "active" || filter === "inactive",
+      ),
+    [selectedFilters],
+  );
+  const trialOnly = selectedFilters.includes("trial");
 
   useEffect(() => {
     const query = searchInput.trim();
@@ -190,8 +197,8 @@ const SearchStudentPage = () => {
     }
   };
 
-  const onStatusToggle = (values: string[]) => {
-    setSelectedStatuses(values);
+  const onFilterToggle = (values: string[]) => {
+    setSelectedFilters(values);
   };
 
   const onChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -230,6 +237,10 @@ const SearchStudentPage = () => {
     () => getColumns(() => run(refetchSearch)),
     [run, refetchSearch],
   );
+  const visibleSearchResults = useMemo(
+    () => searchResults.filter((student) => !trialOnly || student.is_on_trial),
+    [searchResults, trialOnly],
+  );
 
   return (
     <div className="">
@@ -267,11 +278,13 @@ const SearchStudentPage = () => {
           )}
           <ToggleGroup
             type="multiple"
-            value={selectedStatuses}
-            onValueChange={onStatusToggle}
+            value={selectedFilters}
+            onValueChange={onFilterToggle}
+            aria-label="Filter students by status and 5-week trial"
           >
             <ToggleGroupItem value="active">Active</ToggleGroupItem>
             <ToggleGroupItem value="inactive">Inactive</ToggleGroupItem>
+            <ToggleGroupItem value="trial">5-week trial</ToggleGroupItem>
           </ToggleGroup>
         </InputGroup>
 
@@ -311,22 +324,24 @@ const SearchStudentPage = () => {
         )}
       </div>
 
-      {!!searchInput && !isPending && searchResults.length === 0 && (
+      {!!searchInput && !isPending && visibleSearchResults.length === 0 && (
         <div className="flex flex-col items-center justify-center py-16 text-center">
           <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center mb-4">
             <SearchIcon className="w-5 h-5 text-muted-foreground" />
           </div>
           <p className="text-base font-medium text-foreground">
-            No results found for &quot;{searchInput}&quot;
+            {trialOnly && searchResults.length > 0
+              ? `No students on a 5-week trial found for "${searchInput}"`
+              : `No results found for "${searchInput}"`}
           </p>
         </div>
       )}
 
       <div className="py-4">
-        {!!searchInput && !isPending && searchResults.length > 0 && (
+        {!!searchInput && !isPending && visibleSearchResults.length > 0 && (
           <DataTable
             columns={columns}
-            data={searchResults}
+            data={visibleSearchResults}
             onRowClick={(row) => onClickRow(row.student_id)}
           />
         )}

@@ -1,10 +1,11 @@
-import { ParentInfo, StudentInfo } from "@/lib/api/types";
+import { StudentInfo } from "@/lib/api/types";
 
 import {
   GetStatusesResponse,
   CreateStudentDataParams,
   UpdateStudentDataParams,
   SearchStudentsResponse,
+  StudentWithTrialStatus,
   StatusFilter,
 } from "@/lib/api/types/person/student";
 
@@ -14,7 +15,7 @@ interface IStudentRepo {
     id: string,
     data: UpdateStudentDataParams,
   ) => Promise<StudentInfo>;
-  getStudentByIdAsync: (id: string) => Promise<StudentInfo & { parents: ParentInfo[] }>;
+  getStudentByIdAsync: (id: string) => Promise<StudentWithTrialStatus>;
   searchStudentsAsync: (query: string, statusFilter: StatusFilter | 'all') => Promise<SearchStudentsResponse>;
   getStatusesAsync: () => Promise<GetStatusesResponse>;
 }

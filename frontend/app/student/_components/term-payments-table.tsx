@@ -201,6 +201,12 @@ const TermPaymentsTable = ({
         formatValuesRemoveUnderscores(payment.payment_type),
     },
     {
+      key: "is_trial_follow_up",
+      header: "5-week trial",
+      cell: (payment: PaymentWithDetails) =>
+        payment.is_trial_follow_up ? "Yes" : "No",
+    },
+    {
       key: "receipt",
       header: "Receipt Number",
       cell: (payment: PaymentWithDetails) => payment.receipt?.trim() || "—",

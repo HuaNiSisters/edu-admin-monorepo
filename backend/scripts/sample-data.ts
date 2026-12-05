@@ -153,7 +153,7 @@ async function seedSampleData() {
     const primary = gradeClasses[index % gradeClasses.length]!;
     const secondary = gradeClasses[(index + 1) % gradeClasses.length]!;
     return [primary, secondary].map((classTime, offset) => prisma.enrolment.create({
-      data: { student_id: student.student_id, class_id: classTime.class_id, term_id: currentTerm.term_id, enrolment_date: new Date("2026-07-01"), status: index % 29 === 0 && offset === 1 ? "pending" : "active" },
+      data: { student_id: student.student_id, class_id: classTime.class_id, term_id: currentTerm.term_id, grade_at_enrolment: student.grade_at_school, enrolment_date: new Date("2026-07-01"), status: index % 29 === 0 && offset === 1 ? "pending" : "active" },
     }));
   }));
 
