@@ -102,7 +102,9 @@ const SMSTemplateData = ({
     <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <div className="min-w-0 space-y-6">
         <div className="space-y-2">
-          <label htmlFor="sms-template-name" className="text-sm font-medium">Template name</label>
+          <label htmlFor="sms-template-name" className="text-sm font-medium">
+            Template name
+          </label>
           <Input
             id="sms-template-name"
             placeholder="Template name"
@@ -117,19 +119,21 @@ const SMSTemplateData = ({
           context={sampleContext}
           editable={Boolean(isEditing)}
           onContentChange={setContent}
-
         />
-        <p className="rounded-md border bg-muted/40 p-4 text-sm text-muted-foreground">
-          Tags are replaced with real data before sending. Receiver name tags use
-          the name of each student or parent receiving the SMS.
-        </p>
       </div>
 
       <div className="min-w-0 space-y-4 lg:sticky lg:top-6">
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-3">
-            <label htmlFor="sms-template-message" className="text-sm font-medium">Message</label>
-            <span className="text-sm text-muted-foreground">{content.length}/1600</span>
+            <label
+              htmlFor="sms-template-message"
+              className="text-sm font-medium"
+            >
+              Message
+            </label>
+            <span className="text-sm text-muted-foreground">
+              {content.length}/1600
+            </span>
           </div>
           <Textarea
             id="sms-template-message"
@@ -159,7 +163,12 @@ const SMSTemplateData = ({
         ) : (
           <div className="flex flex-wrap items-end gap-3 rounded-md border p-4">
             <div className="min-w-0 flex-1 space-y-2">
-              <label htmlFor="test-phone-number" className="text-sm font-medium">Send test SMS to</label>
+              <label
+                htmlFor="test-phone-number"
+                className="text-sm font-medium"
+              >
+                Send test SMS to
+              </label>
               <Input
                 id="test-phone-number"
                 value={toTestPhoneNumber}

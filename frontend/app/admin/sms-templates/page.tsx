@@ -2,12 +2,7 @@
 
 import { LoadingBar } from "@/components/loading-bar";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Select,
   SelectContent,
@@ -86,9 +81,6 @@ const SMSTemplatesPage = () => {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold">SMS templates</h1>
-          <p className="text-muted-foreground text-sm">
-            Select a template to view, test, or edit it.
-          </p>
         </div>
         <Button
           className="gap-2"

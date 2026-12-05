@@ -23,13 +23,10 @@ export const actionToSampleContext = {
       last_name: "Doe",
       mobile: "0412 345 678",
     },
-    receiver: {
-      first_name: "John",
-      last_name: "Doe",
-      full_name: "John Doe",
-    },
-    parent: {
+    parent1: {
       full_name: "Jane Doe",
+      first_name: "Jane",
+      last_name: "Doe",
       phone: "0412 345 679",
     },
     term: {

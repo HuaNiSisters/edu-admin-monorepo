@@ -43,35 +43,23 @@ const dateFormatter = new Intl.DateTimeFormat("en-AU", {
 });
 const dayInMilliseconds = 24 * 60 * 60 * 1000;
 
-type OwingParent = StudentOwing["parents"][number];
 type OwingRecipient = {
   label: string;
-  firstName: string;
-  lastName: string;
-  fullName: string;
   phone: string;
   phoneNumber: string | null;
-  parent?: OwingParent;
 };
 
 function getOwingRecipients(owing: StudentOwing): OwingRecipient[] {
   const candidates: OwingRecipient[] = [
     {
       label: `Student: ${owing.student_name}`,
-      firstName: owing.student_first_name,
-      lastName: owing.student_last_name,
-      fullName: owing.student_name,
       phone: owing.student_mobile,
       phoneNumber: toSmsPhoneNumber(owing.student_mobile),
     },
     ...owing.parents.map((parent) => ({
       label: `Parent: ${parent.name}`,
-      firstName: parent.first_name,
-      lastName: parent.last_name,
-      fullName: parent.name,
       phone: parent.phone,
       phoneNumber: toSmsPhoneNumber(parent.phone),
-      parent,
     })),
   ];
   const seenPhoneNumbers = new Set<string>();
@@ -83,12 +71,9 @@ function getOwingRecipients(owing: StudentOwing): OwingRecipient[] {
   });
 }
 
-function getOwingTemplateValues(
-  owing?: StudentOwing,
-  recipient?: OwingRecipient,
-): Record<string, string> {
+function getOwingTemplateValues(owing?: StudentOwing): Record<string, string> {
   if (!owing) return {};
-  const parent = recipient?.parent ?? owing.parents[0];
+  const [parent1] = owing.parents;
 
   const startDay = Date.parse(
     `${owing.term_start_date.slice(0, 10)}T00:00:00Z`,
@@ -115,17 +100,14 @@ function getOwingTemplateValues(
   );
 
   return {
-    "receiver.first_name": recipient?.firstName ?? owing.student_first_name,
-    "receiver.last_name": recipient?.lastName ?? owing.student_last_name,
-    "receiver.full_name": recipient?.fullName ?? owing.student_name,
     "student.full_name": owing.student_name,
     "student.first_name": owing.student_first_name,
     "student.last_name": owing.student_last_name,
     "student.mobile": owing.student_mobile,
-    ...(parent && {
-      "parent.full_name": parent.name,
-      "parent.phone": parent.phone,
-    }),
+    "parent1.full_name": parent1?.name ?? "",
+    "parent1.first_name": parent1?.first_name ?? "",
+    "parent1.last_name": parent1?.last_name ?? "",
+    "parent1.phone": parent1?.phone ?? "",
     "term.week_number": String(currentWeek),
     "term.number": String(owing.term_name),
     "term.year": String(owing.term_year),
@@ -314,7 +296,7 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
     : [];
   const previewRecipient =
     previewRecipients[previewRecipientIndex] ?? previewRecipients[0];
-  const previewValues = getOwingTemplateValues(previewOwing, previewRecipient);
+  const previewValues = getOwingTemplateValues(previewOwing);
   const usedVariables = [
     ...new Set(
       [...templateContent.matchAll(/{{(.*?)}}/g)]
@@ -340,7 +322,7 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
     ({ key }) => !completedRecipientKeys.has(key),
   );
   const sendBlockers = pendingTargets.flatMap(({ owing, recipient }) => {
-    const values = getOwingTemplateValues(owing, recipient);
+    const values = getOwingTemplateValues(owing);
     const missingVariables = usedVariables.filter(
       (variable) => !values[variable]?.trim(),
     );
@@ -381,7 +363,7 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
         failed.push(target);
         continue;
       }
-      const values = getOwingTemplateValues(owing, recipient);
+      const values = getOwingTemplateValues(owing);
       const variables = Object.fromEntries(
         usedVariables.map((variable) => [variable, values[variable]]),
       );
