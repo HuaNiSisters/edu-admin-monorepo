@@ -5,6 +5,19 @@
       "schedule": "0 13 * * *"
     }
   ],
+  "buildCommand": "npx prisma generate && npm run build",
+  "builds": [
+    {
+      "src": "src/app.ts",
+      "use": "@vercel/node"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/(.*)",
+      "dest": "src/app.ts"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
