@@ -1,4 +1,10 @@
 {
+  "crons": [
+    {
+      "path": "/api/v1/automation/grade-rollover",
+      "schedule": "0 13 * * *"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
