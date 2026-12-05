@@ -66,10 +66,13 @@ jobs:
 
           if [ -z "$PROJECT_REF" ]; then
             echo "=== Creating new Supabase database: $DB_NAME ==="
-            supabase projects create "$DB_NAME" \
+            CREATE_JSON=$(supabase projects create "$DB_NAME" \
               --org-id "$ORG_ID" \
               --db-password "$DB_PASSWORD" \
-              --region "$REGION"
+              --region "$REGION" \
+              --yes \
+              --output json)
+            echo "CREATE_JSON=$CREATE_JSON"
 
             PROJECT_REF=$(supabase projects list --output json | jq -r ".[] | select(.name == \"$DB_NAME\") | .id")
             echo "PROJECT_REF=$PROJECT_REF"
