@@ -44,3 +44,24 @@ jobs:
           else
             npx vercel pull --yes --environment=preview --git-branch="$RAW_BRANCH" --token="$VERCEL_TOKEN"
           fi
+
+      # - name: Install Dependencies
+      #   run: npm install
+
+      # - name: Run Prisma Migrations (Separate Step)
+      #   run: |
+      #     # Load pulled env vars so Prisma uses DIRECT_URL
+      #     set -a
+      #     source .vercel/.env.*.local
+      #     set +a
+      #     npx prisma migrate deploy
+
+      # - name: Build & Deploy to Vercel
+      #   run: |
+      #     if [ "${{ steps.meta.outputs.vercel_env }}" == "production" ]; then
+      #       npx vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
+      #       npx vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}
+      #     else
+      #       npx vercel build --token=${{ secrets.VERCEL_TOKEN }}
+      #       npx vercel deploy --prebuilt --token=${{ secrets.VERCEL_TOKEN }}
+      #     fi

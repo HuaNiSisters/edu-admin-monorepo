@@ -80,6 +80,6 @@ jobs:
             npx vercel env add DATABASE_URL production --force --token "$VERCEL_TOKEN" <<< "$POOLER_URL"
             npx vercel env add DIRECT_URL production --force --token "$VERCEL_TOKEN" <<< "$DIRECT_URL"
           else
-            npx vercel env add DATABASE_URL preview "$RAW_BRANCH_NAME" --force --token "$VERCEL_TOKEN" <<< "$POOLER_URL"
-            npx vercel env add DIRECT_URL preview "$RAW_BRANCH_NAME" --force --token "$VERCEL_TOKEN" <<< "$DIRECT_URL"
+            npx vercel env add DATABASE_URL preview "$RAW_BRANCH_NAME" --no-sensitive --force --token "$VERCEL_TOKEN" <<< "$POOLER_URL"
+            npx vercel env add DIRECT_URL preview "$RAW_BRANCH_NAME" --no-sensitive --force --token "$VERCEL_TOKEN" <<< "$DIRECT_URL"
           fi
