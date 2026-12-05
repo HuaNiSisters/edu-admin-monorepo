@@ -72,14 +72,14 @@ jobs:
             echo "=== Database $DB_NAME ($PROJECT_REF) already exists. Skipping creation. ==="
           fi
 
-          POOLER_URL="postgresql://postgres.${PROJECT_REF}:${DB_PASSWORD}@aws-1-${REGION}.pooler.supabase.com:5432/postgres"
+          POOLER_URL="postgresql://postgres.${PROJECT_REF}:${DB_PASSWORD}@aws-1-${REGION}.pooler.supabase.com:5432/postgres?pgbouncer=true"
           DIRECT_URL="postgresql://postgres:${DB_PASSWORD}@db.${PROJECT_REF}.supabase.co:5432/postgres"
 
           # 2. Save credentials permanently to Vercel for this specific branch/environment
           if [ "$VERCEL_ENV" == "production" ]; then
-            npx vercel env add DATABASE_URL production --force --token "$VERCEL_TOKEN" <<< "$DIRECT_URL"
-            # npx vercel env add DIRECT_URL production --force --token "$VERCEL_TOKEN" <<< "$DIRECT_URL"
+            npx vercel env add DATABASE_URL production --force --token "$VERCEL_TOKEN" <<< "$POOLER_URL"
+            npx vercel env add DIRECT_URL production --force --token "$VERCEL_TOKEN" <<< "$DIRECT_URL"
           else
-            npx vercel env add DATABASE_URL preview "$RAW_BRANCH_NAME" --no-sensitive --force --token "$VERCEL_TOKEN" <<< "$DIRECT_URL"
-            # npx vercel env add DIRECT_URL preview "$RAW_BRANCH_NAME" --no-sensitive --force --token "$VERCEL_TOKEN" <<< "$DIRECT_URL"
+            npx vercel env add DATABASE_URL preview "$RAW_BRANCH_NAME" --no-sensitive --force --token "$VERCEL_TOKEN" <<< "$POOLER_URL"
+            npx vercel env add DIRECT_URL preview "$RAW_BRANCH_NAME" --no-sensitive --force --token "$VERCEL_TOKEN" <<< "$DIRECT_URL"
           fi
