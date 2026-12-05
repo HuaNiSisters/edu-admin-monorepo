@@ -21,9 +21,13 @@ import TermPaymentsTable from "./term-payments-table";
 
 interface EnrolledClassesProps {
   studentId: string;
+  onStudentDataChanged: () => void;
 }
 
-export default function EnrolledClasses({ studentId }: EnrolledClassesProps) {
+export default function EnrolledClasses({
+  studentId,
+  onStudentDataChanged,
+}: EnrolledClassesProps) {
   const [isEnrolDialogOpen, setIsEnrolDialogOpen] = useState(false);
   const [enrolments, setEnrolments] = useState<EnrolmentWithClassAndTerm[]>([]);
   const [payments, setPayments] = useState<PaymentWithDetails[]>([]);
@@ -148,7 +152,10 @@ export default function EnrolledClasses({ studentId }: EnrolledClassesProps) {
                           termEnrolments,
                           term.term_id,
                         )}
-                        onChange={() => run(fetchEnrolments)}
+                        onChange={() => {
+                          run(fetchEnrolments);
+                          onStudentDataChanged();
+                        }}
                       />
                     </div>
                   </CollapsibleContent>

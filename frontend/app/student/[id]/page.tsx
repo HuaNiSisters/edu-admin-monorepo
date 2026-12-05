@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, use, useEffect, useState } from "react";
+import { Suspense, use, useCallback, useEffect, useState } from "react";
 import { StudentWithParents } from "@/lib/api/types";
 import { studentService } from "@/lib/services";
 import StudentDataForm from "@/components/_reusable-form-components/student-data-form";
@@ -25,12 +25,14 @@ function ViewStudentContent({ params }: StudentPageProps) {
   const [studentData, setStudentData] = useState<StudentWithParents>();
   const { run, isPending } = useAsync();
 
+  const fetchStudent = useCallback(async () => {
+    const data = await studentService.getStudentByIdAsync(studentId);
+    setStudentData(data);
+  }, [studentId]);
+
   useEffect(() => {
-    run(async () => {
-      const data = await studentService.getStudentByIdAsync(studentId);
-      setStudentData(data);
-    });
-  }, [studentId, run]);
+    run(fetchStudent);
+  }, [fetchStudent, run]);
 
   return (
     <div>
@@ -39,7 +41,10 @@ function ViewStudentContent({ params }: StudentPageProps) {
         <div>
           <StudentDataForm studentData={studentData} isEditing={false} />
           <br />
-          <EnrolledClasses studentId={studentId} />
+          <EnrolledClasses
+            studentId={studentId}
+            onStudentDataChanged={() => run(fetchStudent)}
+          />
         </div>
       )}
     </div>
