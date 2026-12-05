@@ -9,6 +9,7 @@ type RolloverTerm = {
   year: number;
   name: number;
   start_date: Date;
+  end_date: Date;
 };
 
 type PlannedMove = {
@@ -48,6 +49,17 @@ export function isScienceOrBiology(subjectName: string): boolean {
   return /\b(science|biology)\b/i.test(subjectName);
 }
 
+export function isEligibleForClassRollover(input: {
+  term: number;
+  subjectName: string;
+  classGrade: number;
+  studentStatus: string | null;
+}): boolean {
+  if (input.studentStatus === "inactive" || input.classGrade >= MAX_SCHOOL_GRADE) return false;
+  const isScience = isScienceOrBiology(input.subjectName);
+  return input.term === 4 ? isScience : input.term === 5 && !isScience;
+}
+
 async function planClassRollover(term: RolloverTerm): Promise<ClassRolloverPlan> {
   const sourceTerm = await prisma.term.findUnique({
     where: { year_name: { year: term.year, name: term.name - 1 } },
@@ -60,6 +72,7 @@ async function planClassRollover(term: RolloverTerm): Promise<ClassRolloverPlan>
   const sourceEnrolments = await prisma.enrolment.findMany({
     where: { term_id: sourceTerm.term_id, status: "active" },
     include: {
+      student: { select: { status: true } },
       class: {
         include: { subject_offering: { include: { classTimes: { where: { active: true } } } } },
       },
@@ -67,8 +80,12 @@ async function planClassRollover(term: RolloverTerm): Promise<ClassRolloverPlan>
   });
 
   const candidates = sourceEnrolments.filter((enrolment) => {
-    const isScience = isScienceOrBiology(enrolment.class.subject_offering.subject_name);
-    return term.name === 4 ? isScience : !isScience;
+    return isEligibleForClassRollover({
+      term: term.name,
+      subjectName: enrolment.class.subject_offering.subject_name,
+      classGrade: enrolment.class.subject_offering.grade,
+      studentStatus: enrolment.student.status,
+    });
   });
   const studentIds = [...new Set(candidates.map((enrolment) => enrolment.student_id))];
   const existingTargetEnrolments = studentIds.length
@@ -170,21 +187,84 @@ export async function runGradeRollover(options: {
   }
 
   const { start, end } = utcDayRange(dateKey);
-  const terms = await prisma.term.findMany({
-    where: {
-      start_date: { gte: start, lt: end },
-      year: { gte: Number(ROLLOVER_ACTIVATION_DATE.slice(0, 4)) },
-      name: { in: [1, 4, 5] },
-    },
-    orderBy: [{ year: "asc" }, { name: "asc" }],
-  });
+  const [startingTerms, endingTerm5s] = await Promise.all([
+    prisma.term.findMany({
+      where: {
+        start_date: { gte: start, lt: end },
+        year: { gte: Number(ROLLOVER_ACTIVATION_DATE.slice(0, 4)) },
+        name: { in: [1, 4, 5] },
+      },
+      orderBy: [{ year: "asc" }, { name: "asc" }],
+    }),
+    prisma.term.findMany({
+      where: {
+        end_date: { gte: start, lt: end },
+        year: { gte: Number(ROLLOVER_ACTIVATION_DATE.slice(0, 4)) },
+        name: 5,
+      },
+      orderBy: [{ year: "asc" }],
+    }),
+  ]);
+  const scheduledEvents = [
+    ...startingTerms.map((term) => ({ term, trigger: "term_start" as const })),
+    ...endingTerm5s.map((term) => ({ term, trigger: "term5_end" as const })),
+  ];
 
   const events = [];
-  for (const term of terms) {
-    const rolloverKey = `${term.year}-term-${term.name}`;
+  for (const scheduledEvent of scheduledEvents) {
+    const { term, trigger } = scheduledEvent;
+    const rolloverKey = trigger === "term5_end"
+      ? `${term.year}-term-5-grade-12-archive`
+      : `${term.year}-term-${term.name}`;
     const previousRun = await prisma.gradeRolloverRun.findUnique({ where: { rollover_key: rolloverKey } });
     if (previousRun) {
       events.push({ term: term.name, year: term.year, status: "already_processed" });
+      continue;
+    }
+
+    if (trigger === "term5_end") {
+      const studentsToArchive = await prisma.student.count({
+        where: {
+          grade_at_school: MAX_SCHOOL_GRADE,
+          OR: [{ status: null }, { status: "active" }],
+        },
+      });
+      const classesToArchive = await prisma.classTime.count({
+        where: { active: true, subject_offering: { grade: MAX_SCHOOL_GRADE } },
+      });
+      const result = {
+        term: term.name,
+        year: term.year,
+        action: "archive_grade_12",
+        studentsToArchive,
+        classesToArchive,
+        status: dryRun ? "preview" : "completed",
+      };
+
+      if (!dryRun) {
+        await prisma.$transaction(async (tx) => {
+          const gate = await tx.gradeRolloverRun.createMany({
+            data: [{
+              rollover_key: rolloverKey,
+              details: { action: "archive_grade_12", studentsToArchive, classesToArchive },
+            }],
+            skipDuplicates: true,
+          });
+          if (gate.count === 0) return;
+          await tx.student.updateMany({
+            where: {
+              grade_at_school: MAX_SCHOOL_GRADE,
+              OR: [{ status: null }, { status: "active" }],
+            },
+            data: { status: "inactive" },
+          });
+          await tx.classTime.updateMany({
+            where: { active: true, subject_offering: { grade: MAX_SCHOOL_GRADE } },
+            data: { active: false },
+          });
+        });
+      }
+      events.push(result);
       continue;
     }
 

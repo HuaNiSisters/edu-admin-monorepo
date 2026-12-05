@@ -147,14 +147,17 @@ Set `CRON_SECRET` in the backend Vercel project's production environment. The
 job uses Sydney calendar dates and begins with the 11 January 2027 Term 1 date;
 set `GRADE_ROLLOVER_START_DATE` only if the activation date needs to change.
 Apply the `grade_rollover_runs` migration before deploying the job.
+On Term 5's last day it marks Grade 12 students inactive and deactivates active
+Grade 12 class times. Those classes can be reactivated or recreated manually for
+the next cohort. Term 4 and Term 5 class rollovers never advance Grade 12 classes.
 
 To preview a rollover without changing records, call the endpoint with the
 cron bearer secret and a simulated term start date:
 
 `curl -H "Authorization: Bearer $CRON_SECRET" "$BACKEND_URL/api/v1/automation/grade-rollover?dryRun=true&date=2027-01-11"`
 
-Use `2027-08-09` to preview Term 4 or `2027-10-18` to preview Term 5. Omit
-`dryRun=true` only for the scheduled production request; manual dates are
+Use `2027-08-09` to preview Term 4, `2027-10-18` to preview Term 5, or
+`2027-12-12` to preview Grade 12 archiving. Omit `dryRun=true` only for the scheduled production request; manual dates are
 rejected for write requests. The dry run reports eligible changes and class
 matches needing review. It never writes enrolments or changes student grades.
 
