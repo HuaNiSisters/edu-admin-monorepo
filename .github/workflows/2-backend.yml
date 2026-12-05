@@ -37,11 +37,12 @@ jobs:
           # VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ENV: ${{ github.ref_name == 'release' && 'production' || 'preview' }}
-
-          # LINK BACKEND PROEJC
+          VERCEL_PROJECT_NAME: "edu-admin-backend"
         run: |
           VERCEL_ENV="${{ env.VERCEL_ENV }}"
           RAW_BRANCH="${{ steps.meta.outputs.raw_branch_name }}"
+
+          npx vercel link --yes --project "$VERCEL_PROJECT_NAME" --token "$VERCEL_TOKEN"
 
           echo "Pulling Vercel env vars for environment: $VERCEL_ENV (branch: $RAW_BRANCH)"
 
@@ -56,23 +57,9 @@ jobs:
 
       - name: Run Prisma Migrations (Separate Step)
         run: |
-          # Load pulled env vars so Prisma uses DIRECT_URL
           set -a
           source .vercel/.env.*.local
           set +a
-
-          # Check that DIRECT_DB_URL is set
-          if [ -z "$DIRECT_DB_URL" ]; then
-            echo "DIRECT_DB_URL is NOT set"
-            exit 1
-          else
-            echo "DIRECT_DB_URL is set"
-          fi
-
-          pwd
-          ls -la .vercel
-          printenv
-
 
           npm run prisma-migrate
 
