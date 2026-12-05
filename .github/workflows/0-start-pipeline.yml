@@ -16,7 +16,9 @@ on:
 jobs:
   provision-resources:
     uses: ./.github/workflows/1-provision-resources.yml
+    secrets: inherit # <--- REQUIRED so secrets pass into the reusable workflow!
 
   deploy-backend:
     needs: provision-resources # Need to wait for provision-resources to complete
     uses: ./.github/workflows/2-deploy-backend.yml
+    # secrets: inherit # <--- REQUIRED so secrets pass into the reusable workflow!
