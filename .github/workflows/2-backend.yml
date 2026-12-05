@@ -1,9 +1,9 @@
-name: Deploy Backend
+name: Pre-Build (e.g. migrations) and Build to Deploy Backend
 on:
   workflow_call:
 
 jobs:
-  deploy:
+  build-and-deploy:
     runs-on: ubuntu-latest
     steps:
       - run: echo "Running deploy-backend..."
