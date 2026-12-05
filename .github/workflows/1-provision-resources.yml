@@ -45,12 +45,13 @@ jobs:
             echo "vercel_env=preview" >> $GITHUB_OUTPUT
           fi
 
-      - name: Provision Supabase DB (If Not Exists)
+      - name: Provision Supabase DB (If Not Exists), and add URLs to Vercel environment
         id: supabase-db
         env:
           ORG_ID: ${{ secrets.SUPABASE_ORG_ID }}
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           REGION: "ap-southeast-2" # Sydney
         run: |
@@ -77,13 +78,14 @@ jobs:
             PROJECT_REF=$(supabase projects list --output json | jq -r ".[] | select(.name == \"$DB_NAME\") | .id")
             echo "PROJECT_REF=$PROJECT_REF"
             
-            # echo "Waiting 90s for Postgres instance to finish booting..."
-            # sleep 90
+            echo "Waiting 90s for Postgres instance to finish booting..."
+            sleep 90
 
             # POOLER_URL="postgresql://postgres.${PROJECT_REF}:${DB_PASSWORD}@aws-0-${REGION}about:sanitized"
             # DIRECT_URL="postgresql://postgres:${DB_PASSWORD}@db.${PROJECT_REF}.supabase.co:5432/postgres"
-
+            
             # # 2. Save credentials permanently to Vercel for this specific branch/environment
+            # npx vercel link --yes --project "eduadmin" --token "$VERCEL_TOKEN"
             # if [ "$VERCEL_ENV" == "production" ]; then
             #   npx vercel env add DATABASE_URL production --token "$VERCEL_TOKEN" <<< "$POOLER_URL"
             #   npx vercel env add DIRECT_URL production --token "$VERCEL_TOKEN" <<< "$DIRECT_URL"
@@ -93,6 +95,19 @@ jobs:
             # fi
           else
             echo "=== Database $DB_NAME ($PROJECT_REF) already exists. Skipping creation. ==="
+
+            # POOLER_URL="postgresql://postgres.${PROJECT_REF}:${DB_PASSWORD}@aws-0-${REGION}about:sanitized"
+            # DIRECT_URL="postgresql://postgres:${DB_PASSWORD}@db.${PROJECT_REF}.supabase.co:5432/postgres"
+
+            # 2. Save credentials permanently to Vercel for this specific branch/environment
+            npx vercel link --yes --project "edu-admin-backend" --token "$VERCEL_TOKEN"
+            if [ "$VERCEL_ENV" == "production" ]; then
+              npx vercel env add DATABASE_URL production --token "$VERCEL_TOKEN" <<< "$POOLER_URL"
+              npx vercel env add DIRECT_URL production --token "$VERCEL_TOKEN" <<< "$DIRECT_URL"
+            else
+              npx vercel env add DATABASE_URL preview "$RAW_BRANCH" --token "$VERCEL_TOKEN" <<< "$POOLER_URL"
+              npx vercel env add DIRECT_URL preview "$RAW_BRANCH" --token "$VERCEL_TOKEN" <<< "$DIRECT_URL"
+            fi
           fi
 
       # - name: Pull Vercel Environment Variables
