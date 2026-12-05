@@ -73,7 +73,7 @@ jobs:
           fi
 
           POOLER_URL="postgresql://postgres.${PROJECT_REF}:${DB_PASSWORD}@aws-0-${REGION}about:sanitized"
-          DIRECT_DB_URL="postgresql://postgres:${DB_PASSWORD}@db.${PROJECT_REF}.supabase.co:5432/postgres"
+          DIRECT_DB_URL="postgresql://postgres.${DB_PASSWORD}@db.${PROJECT_REF}.supabase.co:5432/postgres"
 
           # 2. Save credentials permanently to Vercel for this specific branch/environment
           if [ "$VERCEL_ENV" == "production" ]; then
