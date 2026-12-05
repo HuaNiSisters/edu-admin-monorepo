@@ -1,23 +1,12 @@
 name: Provision Resources
 on:
-  workflow_call: # This makes the workflow reusable
-
-  # workflow_dispatch:
-  #   inputs:
-  #     environment:
-  #       description: 'Target Environment'
-  #       required: true
-  #       default: 'dev'
-  #       type: choice
-  #       options:
-  #         - dev
-  #         - release
-  #         - manni
+  workflow_call: # This makes the workflow callable from parent
+  workflow_dispatch:
 
 jobs:
   provision-database:
     runs-on: ubuntu-latest
-    # Dynamically loads the secret from the GitHub Environment matching the branch name
+    # Dynamically loads the env vars and secrets from the GitHub Environment matching the branch name
     environment: ${{ github.ref_name }}
     steps:
       - name: Checkout Code
@@ -33,34 +22,31 @@ jobs:
         id: meta
         run: |
           # Clean branch name (e.g., env/qa -> env-qa)
-          RAW_BRANCH=${GITHUB_REF#refs/heads/}
-          CLEAN_ENV=$(echo "$RAW_BRANCH" | sed 's/[^a-zA-Z0-9-]/-/g')
+          RAW_BRANCH_NAME=${GITHUB_REF#refs/heads/}
+          ENV_NAME=$(echo "$RAW_BRANCH_NAME" | sed 's/[^a-zA-Z0-9-]/-/g')
           
-          echo "raw_branch=$RAW_BRANCH" >> $GITHUB_OUTPUT
-          echo "db_name=eduadmin-${CLEAN_ENV}" >> $GITHUB_OUTPUT
-          
-          if [ "$RAW_BRANCH" == "release" ]; then
-            echo "vercel_env=production" >> $GITHUB_OUTPUT
-          else
-            echo "vercel_env=preview" >> $GITHUB_OUTPUT
-          fi
+          echo "raw_branch_name=$RAW_BRANCH_NAME" >> $GITHUB_OUTPUT
+          echo "env_name=$ENV_NAME" >> $GITHUB_OUTPUT
+          echo "db_name=eduadmin-${ENV_NAME}" >> $GITHUB_OUTPUT
 
       - name: Provision Supabase DB (If Not Exists), and add URLs to Vercel environment
         id: supabase-db
         env:
-          ORG_ID: ${{ secrets.SUPABASE_ORG_ID }}
+          SUPABASE_ORG_ID: ${{ secrets.SUPABASE_ORG_ID }}
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          # VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT_NAME: "edu-admin-backend"
+          VERCEL_ENV: ${{ github.ref_name == 'release' && 'production' || 'preview' }}
           REGION: "ap-southeast-2" # Sydney
         run: |
           DB_NAME="${{ steps.meta.outputs.db_name }}"
-          VERCEL_ENV="${{ steps.meta.outputs.vercel_env }}"
-          RAW_BRANCH="${{ steps.meta.outputs.raw_branch }}"
+          VERCEL_ENV="${{ env.VERCEL_ENV }}"
+          RAW_BRANCH_NAME="${{ steps.meta.outputs.raw_branch_name }}"
           echo "DB_NAME=$DB_NAME"
           echo "VERCEL_ENV=$VERCEL_ENV"
-          echo "RAW_BRANCH=$RAW_BRANCH"
+          echo "RAW_BRANCH_NAME=$RAW_BRANCH_NAME"
 
           # 1. Check if Supabase project already exists
           PROJECT_REF=$(supabase projects list --output json | jq -r ".[] | select(.name == \"$DB_NAME\") | .id")
@@ -68,7 +54,7 @@ jobs:
           if [ -z "$PROJECT_REF" ]; then
             echo "=== Creating new Supabase database: $DB_NAME ==="
             CREATE_JSON=$(supabase projects create "$DB_NAME" \
-              --org-id "$ORG_ID" \
+              --org-id "$SUPABASE_ORG_ID" \
               --db-password "$DB_PASSWORD" \
               --region "$REGION" \
               --yes \
@@ -81,60 +67,31 @@ jobs:
             echo "Waiting 90s for Postgres instance to finish booting..."
             sleep 90
 
-            # POOLER_URL="postgresql://postgres.${PROJECT_REF}:${DB_PASSWORD}@aws-0-${REGION}about:sanitized"
-            # DIRECT_URL="postgresql://postgres:${DB_PASSWORD}@db.${PROJECT_REF}.supabase.co:5432/postgres"
+            POOLER_URL="postgresql://postgres.${PROJECT_REF}:${DB_PASSWORD}@aws-0-${REGION}about:sanitized"
+            DIRECT_URL="postgresql://postgres:${DB_PASSWORD}@db.${PROJECT_REF}.supabase.co:5432/postgres"
             
-            # # 2. Save credentials permanently to Vercel for this specific branch/environment
-            # npx vercel link --yes --project "eduadmin" --token "$VERCEL_TOKEN"
-            # if [ "$VERCEL_ENV" == "production" ]; then
-            #   npx vercel env add DATABASE_URL production --token "$VERCEL_TOKEN" <<< "$POOLER_URL"
-            #   npx vercel env add DIRECT_URL production --token "$VERCEL_TOKEN" <<< "$DIRECT_URL"
-            # else
-            #   npx vercel env add DATABASE_URL preview "$RAW_BRANCH" --token "$VERCEL_TOKEN" <<< "$POOLER_URL"
-            #   npx vercel env add DIRECT_URL preview "$RAW_BRANCH" --token "$VERCEL_TOKEN" <<< "$DIRECT_URL"
-            # fi
+            # 2. Save credentials permanently to Vercel for this specific branch/environment
+            npx vercel link --yes --project "$VERCEL_PROJECT_NAME" --token "$VERCEL_TOKEN"
+            if [ "$VERCEL_ENV" == "production" ]; then
+              npx vercel env add DATABASE_URL production --force --token "$VERCEL_TOKEN" <<< "$POOLER_URL"
+              npx vercel env add DIRECT_URL production --force --token "$VERCEL_TOKEN" <<< "$DIRECT_URL"
+            else
+              npx vercel env add DATABASE_URL preview "$RAW_BRANCH_NAME" --force --token "$VERCEL_TOKEN" <<< "$POOLER_URL"
+              npx vercel env add DIRECT_URL preview "$RAW_BRANCH_NAME" --force --token "$VERCEL_TOKEN" <<< "$DIRECT_URL"
+            fi
           else
             echo "=== Database $DB_NAME ($PROJECT_REF) already exists. Skipping creation. ==="
 
-            # POOLER_URL="postgresql://postgres.${PROJECT_REF}:${DB_PASSWORD}@aws-0-${REGION}about:sanitized"
-            # DIRECT_URL="postgresql://postgres:${DB_PASSWORD}@db.${PROJECT_REF}.supabase.co:5432/postgres"
+            POOLER_URL="postgresql://postgres.${PROJECT_REF}:${DB_PASSWORD}@aws-0-${REGION}about:sanitized"
+            DIRECT_URL="postgresql://postgres:${DB_PASSWORD}@db.${PROJECT_REF}.supabase.co:5432/postgres"
 
             # 2. Save credentials permanently to Vercel for this specific branch/environment
-            npx vercel link --yes --project "edu-admin-backend" --token "$VERCEL_TOKEN"
+            npx vercel link --yes --project "$VERCEL_PROJECT_NAME" --token "$VERCEL_TOKEN"
             if [ "$VERCEL_ENV" == "production" ]; then
-              npx vercel env add DATABASE_URL production --token "$VERCEL_TOKEN" <<< "$POOLER_URL"
-              npx vercel env add DIRECT_URL production --token "$VERCEL_TOKEN" <<< "$DIRECT_URL"
+              npx vercel env add DATABASE_URL production --force --token "$VERCEL_TOKEN" <<< "$POOLER_URL"
+              npx vercel env add DIRECT_URL production --force --token "$VERCEL_TOKEN" <<< "$DIRECT_URL"
             else
-              npx vercel env add DATABASE_URL preview "$RAW_BRANCH" --token "$VERCEL_TOKEN" <<< "$POOLER_URL"
-              npx vercel env add DIRECT_URL preview "$RAW_BRANCH" --token "$VERCEL_TOKEN" <<< "$DIRECT_URL"
+              npx vercel env add DATABASE_URL preview "$RAW_BRANCH_NAME" --force --token "$VERCEL_TOKEN" <<< "$POOLER_URL"
+              npx vercel env add DIRECT_URL preview "$RAW_BRANCH_NAME" --force --token "$VERCEL_TOKEN" <<< "$DIRECT_URL"
             fi
           fi
-
-      # - name: Pull Vercel Environment Variables
-      #   run: |
-      #     if [ "${{ steps.meta.outputs.vercel_env }}" == "production" ]; then
-      #       npx vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
-      #     else
-      #       npx vercel pull --yes --environment=preview --git-branch=${{ steps.meta.outputs.raw_branch }} --token=${{ secrets.VERCEL_TOKEN }}
-      #     fi
-
-      # - name: Install Dependencies
-      #   run: npm ci
-
-      # - name: Run Prisma Migrations (Separate Step)
-      #   run: |
-      #     # Load pulled env vars so Prisma uses DIRECT_URL
-      #     set -a
-      #     source .vercel/.env.*.local
-      #     set +a
-      #     npx prisma migrate deploy
-
-      # - name: Build & Deploy to Vercel
-      #   run: |
-      #     if [ "${{ steps.meta.outputs.vercel_env }}" == "production" ]; then
-      #       npx vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
-      #       npx vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}
-      #     else
-      #       npx vercel build --token=${{ secrets.VERCEL_TOKEN }}
-      #       npx vercel deploy --prebuilt --token=${{ secrets.VERCEL_TOKEN }}
-      #     fi

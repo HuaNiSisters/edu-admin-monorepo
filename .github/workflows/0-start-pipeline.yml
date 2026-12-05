@@ -20,5 +20,5 @@ jobs:
 
   backend:
     needs: provision-resources # Need to wait for provision-resources to complete
-    uses: ./.github/workflows/2-deploy-backend.yml
-    # secrets: inherit # <--- REQUIRED so secrets pass into the reusable workflow!
+    uses: ./.github/workflows/2-backend.yml
+    secrets: inherit

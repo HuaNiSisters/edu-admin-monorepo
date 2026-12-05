@@ -1,9 +1,46 @@
 name: Pre-Build (e.g. migrations) and Build to Deploy Backend
 on:
   workflow_call:
+  workflow_dispatch:
 
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
+    environment: ${{ github.ref_name }}
     steps:
-      - run: echo "Running deploy-backend..."
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Resolve Environment
+        id: meta
+        run: |
+          RAW_BRANCH_NAME="${{ github.ref_name }}"
+          echo "raw_branch_name=$RAW_BRANCH_NAME" >> $GITHUB_OUTPUT
+
+          if [ "$RAW_BRANCH_NAME" == "release" ]; then
+            echo "vercel_env=production" >> $GITHUB_OUTPUT
+          else
+            echo "vercel_env=preview" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Pull Vercel Environment Variables
+        env:
+          # VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          # VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          VERCEL_ENV="${{ steps.meta.outputs.vercel_env }}"
+          RAW_BRANCH="${{ steps.meta.outputs.raw_branch_name }}"
+
+          echo "Pulling Vercel env vars for environment: $VERCEL_ENV (branch: $RAW_BRANCH)"
+
+          if [ "$VERCEL_ENV" == "production" ]; then
+            npx vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          else
+            npx vercel pull --yes --environment=preview --git-branch="$RAW_BRANCH" --token="$VERCEL_TOKEN"
+          fi
