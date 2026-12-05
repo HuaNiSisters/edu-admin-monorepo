@@ -51,8 +51,6 @@ jobs:
             npx vercel pull --yes --environment=preview --git-branch="$RAW_BRANCH" --token="$VERCEL_TOKEN"
           fi
 
-          # Persist all pulled variables into $GITHUB_ENV for all following steps in this job
-          cat .vercel/.env.*.local >> $GITHUB_ENV
       - name: Install Dependencies
         run: npm install
 
@@ -62,9 +60,20 @@ jobs:
           set -a
           source .vercel/.env.*.local
           set +a
+
+          # Check that DIRECT_DB_URL is set
+          if [ -z "$DIRECT_DB_URL" ]; then
+            echo "DIRECT_DB_URL is NOT set"
+            exit 1
+          else
+            echo "DIRECT_DB_URL is set"
+          fi
+
           pwd
-          ls -la
+          ls -la .vercel
           printenv
+
+
           npm run prisma-migrate
 
       # - name: Build & Deploy to Vercel
