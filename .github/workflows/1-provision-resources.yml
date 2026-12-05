@@ -47,51 +47,39 @@ jobs:
           echo "DB_NAME=$DB_NAME"
           echo "VERCEL_ENV=$VERCEL_ENV"
           echo "RAW_BRANCH_NAME=$RAW_BRANCH_NAME"
-
+          
+          npx vercel link --yes --project "$VERCEL_PROJECT_NAME" --token "$VERCEL_TOKEN"
+          
           # 1. Check if Supabase project already exists
           PROJECT_REF=$(supabase projects list --output json | jq -r ".[] | select(.name == \"$DB_NAME\") | .id")
-
+          
           if [ -z "$PROJECT_REF" ]; then
-            echo "=== Creating new Supabase database: $DB_NAME ==="
-            CREATE_JSON=$(supabase projects create "$DB_NAME" \
-              --org-id "$SUPABASE_ORG_ID" \
-              --db-password "$DB_PASSWORD" \
-              --region "$REGION" \
-              --yes \
+          echo "=== Creating new Supabase database: $DB_NAME ==="
+          CREATE_JSON=$(supabase projects create "$DB_NAME" \
+          --org-id "$SUPABASE_ORG_ID" \
+          --db-password "$DB_PASSWORD" \
+          --region "$REGION" \
+          --yes \
               --output json)
             echo "CREATE_JSON=$CREATE_JSON"
 
             PROJECT_REF=$(supabase projects list --output json | jq -r ".[] | select(.name == \"$DB_NAME\") | .id")
             echo "PROJECT_REF=$PROJECT_REF"
-            
+
             echo "Waiting 90s for Postgres instance to finish booting..."
             sleep 90
-
-            POOLER_URL="postgresql://postgres.${PROJECT_REF}:${DB_PASSWORD}@aws-0-${REGION}about:sanitized"
-            DIRECT_URL="postgresql://postgres:${DB_PASSWORD}@db.${PROJECT_REF}.supabase.co:5432/postgres"
-            
-            # 2. Save credentials permanently to Vercel for this specific branch/environment
-            npx vercel link --yes --project "$VERCEL_PROJECT_NAME" --token "$VERCEL_TOKEN"
-            if [ "$VERCEL_ENV" == "production" ]; then
-              npx vercel env add DATABASE_URL production --force --token "$VERCEL_TOKEN" <<< "$POOLER_URL"
-              npx vercel env add DIRECT_URL production --force --token "$VERCEL_TOKEN" <<< "$DIRECT_URL"
-            else
-              npx vercel env add DATABASE_URL preview "$RAW_BRANCH_NAME" --force --token "$VERCEL_TOKEN" <<< "$POOLER_URL"
-              npx vercel env add DIRECT_URL preview "$RAW_BRANCH_NAME" --force --token "$VERCEL_TOKEN" <<< "$DIRECT_URL"
-            fi
           else
             echo "=== Database $DB_NAME ($PROJECT_REF) already exists. Skipping creation. ==="
+          fi
 
-            POOLER_URL="postgresql://postgres.${PROJECT_REF}:${DB_PASSWORD}@aws-0-${REGION}about:sanitized"
-            DIRECT_URL="postgresql://postgres:${DB_PASSWORD}@db.${PROJECT_REF}.supabase.co:5432/postgres"
+          POOLER_URL="postgresql://postgres.${PROJECT_REF}:${DB_PASSWORD}@aws-0-${REGION}about:sanitized"
+          DIRECT_URL="postgresql://postgres:${DB_PASSWORD}@db.${PROJECT_REF}.supabase.co:5432/postgres"
 
-            # 2. Save credentials permanently to Vercel for this specific branch/environment
-            npx vercel link --yes --project "$VERCEL_PROJECT_NAME" --token "$VERCEL_TOKEN"
-            if [ "$VERCEL_ENV" == "production" ]; then
-              npx vercel env add DATABASE_URL production --force --token "$VERCEL_TOKEN" <<< "$POOLER_URL"
-              npx vercel env add DIRECT_URL production --force --token "$VERCEL_TOKEN" <<< "$DIRECT_URL"
-            else
-              npx vercel env add DATABASE_URL preview "$RAW_BRANCH_NAME" --force --token "$VERCEL_TOKEN" <<< "$POOLER_URL"
-              npx vercel env add DIRECT_URL preview "$RAW_BRANCH_NAME" --force --token "$VERCEL_TOKEN" <<< "$DIRECT_URL"
-            fi
+          # 2. Save credentials permanently to Vercel for this specific branch/environment
+          if [ "$VERCEL_ENV" == "production" ]; then
+            npx vercel env add DATABASE_URL production --force --token "$VERCEL_TOKEN" <<< "$POOLER_URL"
+            npx vercel env add DIRECT_URL production --force --token "$VERCEL_TOKEN" <<< "$DIRECT_URL"
+          else
+            npx vercel env add DATABASE_URL preview "$RAW_BRANCH_NAME" --force --token "$VERCEL_TOKEN" <<< "$POOLER_URL"
+            npx vercel env add DIRECT_URL preview "$RAW_BRANCH_NAME" --force --token "$VERCEL_TOKEN" <<< "$DIRECT_URL"
           fi
