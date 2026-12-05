@@ -63,7 +63,7 @@ jobs:
           pwd
           ls -la
           printenv
-          # npx prisma migrate deploy
+          npm run prisma-migrate
 
       # - name: Build & Deploy to Vercel
       #   run: |
