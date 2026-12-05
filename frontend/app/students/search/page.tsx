@@ -16,7 +16,6 @@ import { DataTable } from "@/components/ui/data-table";
 import { getColumns } from "./columns";
 import { LoadingBar } from "@/components/loading-bar";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { Toggle } from "@/components/ui/toggle";
 import { useAuth } from "@/hooks/use-auth";
 
 const SEARCH_HISTORY_LIMIT = 5;
@@ -47,10 +46,16 @@ const SearchStudentPage = () => {
   );
   const { run, isPending } = useAsync();
 
-  const [selectedStatuses, setSelectedStatuses] = useState<string[]>([
-    "active",
-  ]);
-  const [trialOnly, setTrialOnly] = useState(false);
+  const [selectedFilters, setSelectedFilters] = useState<string[]>(["active"]);
+  const selectedStatuses = useMemo(
+    () =>
+      selectedFilters.filter(
+        (filter): filter is "active" | "inactive" =>
+          filter === "active" || filter === "inactive",
+      ),
+    [selectedFilters],
+  );
+  const trialOnly = selectedFilters.includes("trial");
 
   useEffect(() => {
     const query = searchInput.trim();
@@ -192,8 +197,8 @@ const SearchStudentPage = () => {
     }
   };
 
-  const onStatusToggle = (values: string[]) => {
-    setSelectedStatuses(values);
+  const onFilterToggle = (values: string[]) => {
+    setSelectedFilters(values);
   };
 
   const onChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -273,23 +278,14 @@ const SearchStudentPage = () => {
           )}
           <ToggleGroup
             type="multiple"
-            value={selectedStatuses}
-            onValueChange={onStatusToggle}
+            value={selectedFilters}
+            onValueChange={onFilterToggle}
+            aria-label="Filter students by status and 5-week trial"
           >
             <ToggleGroupItem value="active">Active</ToggleGroupItem>
             <ToggleGroupItem value="inactive">Inactive</ToggleGroupItem>
+            <ToggleGroupItem value="trial">5-week trial</ToggleGroupItem>
           </ToggleGroup>
-          <InputGroupAddon align="inline-end" className="order-none">
-            <Toggle
-              variant="outline"
-              size="sm"
-              pressed={trialOnly}
-              onPressedChange={setTrialOnly}
-              aria-label="Show students whose latest payment is for a 5-week trial"
-            >
-              5-week trial
-            </Toggle>
-          </InputGroupAddon>
         </InputGroup>
 
         {showHistory && (
