@@ -1,4 +1,4 @@
-name: Build and Deploy the Backend
+name: Build and Deploy the Frontend
 on:
   workflow_call:
   workflow_dispatch:

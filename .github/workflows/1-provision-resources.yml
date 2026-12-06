@@ -72,8 +72,21 @@ jobs:
             echo "=== Database $DB_NAME ($PROJECT_REF) already exists. Skipping creation. ==="
           fi
 
-          POOLER_URL="postgresql://postgres.${PROJECT_REF}:${DB_PASSWORD}@aws-1-${REGION}.pooler.supabase.com:5432/postgres?pgbouncer=true"
-          DIRECT_URL="postgresql://postgres.${PROJECT_REF}:${DB_PASSWORD}@aws-1-${REGION}.pooler.supabase.com:5432/postgres"
+          echo "=== Fetching dynamic Pooler Host Configuration ==="
+          # Fetch the pooler config and extract the precise db_host (e.g., https://supabase.com)
+          POOLER_HOST=$(curl \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            "https://api.supabase.com/v1/projects/${PROJECT_REF}/config/database/pooler" | jq -r '.[0].db_host')
+
+          if [ -z "$POOLER_HOST" ] || [ "$POOLER_HOST" = "null" ]; then
+            echo "Error: Could not fetch pooler host from Supabase API."
+            exit 1
+          fi
+
+          POOLER_URL="postgresql://postgres.${PROJECT_REF}:${DB_PASSWORD}@${POOLER_HOST}:5432/postgres?pgbouncer=true"
+          DIRECT_URL="postgresql://postgres:${DB_PASSWORD}@db.${PROJECT_REF}.supabase.co:5432/postgres"
+
+          echo "POOLER_URL derived successfully."
 
           # 2. Save credentials permanently to Vercel for this specific branch/environment
           if [ "$VERCEL_ENV" == "production" ]; then
