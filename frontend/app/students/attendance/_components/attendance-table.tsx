@@ -309,23 +309,18 @@ const AttendanceTable = ({ classData, term }: AttendanceTableProps) => {
         onToggleAll={(selected) => setSelectedStudentIds(selected ? new Set(studentAndAttendanceMap.map((student) => student.studentId)) : new Set())}
         onToggleAttendance={(studentId, _classId, week) => void handleToggle(studentId, week)}
         renderStudentCell={(student) => (
-          <Link href={`/student/${student.studentId}`} className="hover:underline">
-            {student.firstName} {student.lastName}
-          </Link>
-        )}
-        renderMessageCell={(student) => (
           <div className="space-y-1">
-            {generalTemplates.map((template) => (
+          <Link href={`/student/${student.studentId}`} className="hover:underline">{student.firstName} {student.lastName}</Link>
+          {isAdmin && generalTemplates.map((template) => (
               <div key={template.id} className="flex items-center gap-2 text-sm">
                 <span>{template.name}:</span>
                 {studentHasTemplateSend(student, template.id) ? <Check className="size-4 text-green-600" aria-label="Sent" /> : <X className="size-4 text-destructive" aria-label="Not sent" />}
               </div>
             ))}
-            {!generalTemplates.length && <span className="text-sm text-muted-foreground">No general templates</span>}
           </div>
         )}
         toolbar={isAdmin ? (
-          <div className="flex flex-wrap items-center gap-2 px-1">
+          <div className="flex flex-wrap items-center justify-end gap-2">
           <span className="text-sm text-muted-foreground">{selectedStudentIds.size} selected</span>
           <AttendanceSmsDialog students={studentAndAttendanceMap} selectedIds={selectedStudentIds} templates={generalTemplates} termId={term?.term_id ?? ""} onSent={(sends) => setStudentSmsSends((previous) => [...previous.filter((item) => !sends.some((send) => send.student_id === item.student_id && send.term_id === item.term_id && send.template_id === item.template_id && send.phone_number === item.phone_number)), ...sends])} />
           {smsStatusError && <span className="text-sm text-destructive" role="alert">{smsStatusError}</span>}

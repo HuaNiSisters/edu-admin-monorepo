@@ -71,12 +71,12 @@ const AttendanceFilteredResults = ({ classes, terms, filters }: Props) => {
   const [smsStatusError, setSmsStatusError] = useState("");
   const term = terms.find((item) => item.term_id === filters.termId);
   const matchingClasses = useMemo(() => classes.filter((item) =>
-    filters.days.includes(item.day_of_week) &&
+    (!filters.days.length || filters.days.includes(item.day_of_week)) &&
     filters.grades.includes(String(item.grade)) &&
     filters.subjects.includes(item.subject_name ?? "") &&
-    item.start_time.slice(0, 5) === filters.startTime &&
-    filters.locations.includes(item.location ?? "") &&
-    filters.tutor.includes(item.tutor ?? "")
+    (!filters.startTime || item.start_time.slice(0, 5) === filters.startTime) &&
+    (!filters.locations.length || filters.locations.includes(item.location ?? "")) &&
+    (!filters.tutor.length || filters.tutor.includes(item.tutor ?? ""))
   ), [classes, filters]);
 
   useEffect(() => {
@@ -233,20 +233,25 @@ const AttendanceFilteredResults = ({ classes, terms, filters }: Props) => {
           onToggleStudent={toggleSelected}
           onToggleAll={(selected) => setSelectedStudentIds(selected ? new Set(results.map((student) => student.studentId)) : new Set())}
           onToggleAttendance={(studentId, classId, week) => void toggleAttendance(studentId, classId, week)}
-          renderStudentCell={(student) => <Link href={`/student/${student.studentId}`} className="hover:underline">{student.firstName} {student.lastName}</Link>}
-          renderMessageCell={(student) => (
+          renderStudentCell={(student) => (
             <div className="space-y-1">
-              {templates.map((template) => (
-                <div key={template.id} className="flex items-center gap-2 text-sm">
-                  <span>{template.name}:</span>
-                  {studentHasTemplateSend(student, template.id) ? <Check className="size-4 text-green-600" aria-label="Sent" /> : <X className="size-4 text-destructive" aria-label="Not sent" />}
-                </div>
-              ))}
-              {!templates.length && <span className="text-sm text-muted-foreground">No general templates</span>}
+              <Link href={`/student/${student.studentId}`} className="hover:underline">{student.firstName} {student.lastName}</Link>
+              {isAdmin && <div className="space-y-0.5 text-xs text-muted-foreground">
+                {templates.map((template) => (
+                  <div key={template.id} className="flex items-center gap-1.5">
+                    <span>{template.name}:</span>
+                    {studentHasTemplateSend(student, template.id) ? <Check className="size-3.5 text-green-600" aria-label="Sent" /> : <X className="size-3.5 text-destructive" aria-label="Not sent" />}
+                  </div>
+                ))}
+              </div>}
             </div>
           )}
+          renderClassCell={(student) => matchingClasses
+            .filter((classData) => student.attendanceByClass[classData.class_id])
+            .map((classData) => `${classData.subject_name} Grade ${classData.grade}\n${classData.day_of_week} ${classData.start_time}`)
+            .join("\n\n")}
           toolbar={isAdmin ? (
-            <div className="flex flex-wrap items-center gap-2 px-1">
+            <div className="flex flex-wrap items-center justify-end gap-2">
               <span className="text-sm text-muted-foreground">{selectedCount} selected</span>
               <AttendanceSmsDialog
                 students={results}

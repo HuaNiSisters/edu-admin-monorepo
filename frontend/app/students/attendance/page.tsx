@@ -1,6 +1,7 @@
 "use client";
 
 import React, { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import type { ColumnFiltersState } from "@tanstack/react-table";
 import { useAsync } from "@/hooks/use-async";
 import { classService, termService } from "@/lib/services";
 import { ClassTimeWithSubjectAndTutor, Term } from "@/lib/api/types";
@@ -59,16 +60,25 @@ const AttendancePage = () => {
   const subjectOptions = useMemo(() => [...new Set(classes.map((item) => item.subject_name).filter((value): value is string => Boolean(value)))].sort(), [classes]);
   const locationOptions = useMemo(() => [...new Set(classes.map((item) => item.location).filter((value): value is string => Boolean(value)))].sort(), [classes]);
   const tutorOptions = useMemo(() => [...new Set(classes.map((item) => item.tutor).filter((value): value is string => Boolean(value)))].sort(), [classes]);
+  const termOptions = useMemo(() => terms.map((term) => `Term ${term.name} ${term.year}`), [terms]);
 
   const updateMulti = useCallback((key: "days" | "grades" | "subjects" | "locations" | "tutor", value: string[]) => {
     setFilters((current) => ({ ...current, [key]: value }));
   }, []);
-  const canApply = filters.days.length > 0 && filters.grades.length > 0 && filters.subjects.length > 0 && Boolean(filters.startTime) && filters.locations.length > 0 && filters.tutor.length > 0 && Boolean(filters.termId) && (!isTutor || Boolean(tutorName));
+  const canApply = filters.grades.length > 0 && filters.subjects.length > 0 && (!isTutor || Boolean(tutorName));
   const setSelected = (key: "days" | "grades" | "subjects" | "locations" | "tutor", selected: string[]) => updateMulti(key, selected);
+  const selectedTermLabel = terms.find((term) => term.term_id === filters.termId);
+  const setTermFilter: React.Dispatch<React.SetStateAction<ColumnFiltersState>> = (next) => {
+    const currentFilters = selectedTermLabel ? [{ id: "term_id", value: [`Term ${selectedTermLabel.name} ${selectedTermLabel.year}`] }] : [];
+    const nextFilters = typeof next === "function" ? next(currentFilters) : next;
+    const selected = (nextFilters.find((filter) => filter.id === "term_id")?.value as string[] | undefined) ?? [];
+    const selectedTerm = terms.find((term) => `Term ${term.name} ${term.year}` === selected[selected.length - 1]);
+    setFilters((current) => ({ ...current, termId: selectedTerm?.term_id ?? "" }));
+  };
   const clearFilters = () => setFilters((current) => ({ ...current, days: [], grades: [], subjects: [], startTime: "", locations: [], tutor: isTutor && tutorName ? [tutorName] : [] }));
 
-  const filterComponent = (key: "days" | "grades" | "subjects" | "locations" | "tutor", filterValue: string, title: string, options: string[], locked = false) => (
-      <FilterContent disabled={locked} filterValue={filterValue} filterName={title} placeholderName={title} options={options} columnFilters={filters[key].length ? [{ id: filterValue, value: filters[key] }] : []} setColumnFilters={(next) => {
+  const filterComponent = (key: "days" | "grades" | "subjects" | "locations" | "tutor", filterValue: string, title: string, options: string[], locked = false, required = false) => (
+      <FilterContent disabled={locked} required={required} filterValue={filterValue} filterName={title} placeholderName={title} options={options} columnFilters={filters[key].length ? [{ id: filterValue, value: filters[key] }] : []} setColumnFilters={(next) => {
         if (locked) return;
         const nextFilters = typeof next === "function" ? next(filters[key].length ? [{ id: filterValue, value: filters[key] }] : []) : next;
         setSelected(key, (nextFilters.find((item) => item.id === filterValue)?.value as string[]) ?? []);
@@ -82,22 +92,23 @@ const AttendancePage = () => {
         <h1 className="text-2xl font-bold">Attendance</h1>
         <div className="flex flex-wrap items-center gap-2">
           {filterComponent("days", "days", "Days", dayOptions)}
-          {filterComponent("grades", "grades", "Grades", gradeOptions)}
-          {filterComponent("subjects", "subjects", "Subjects", subjectOptions)}
+          {filterComponent("grades", "grades", "Grades", gradeOptions, false, true)}
+          {filterComponent("subjects", "subjects", "Subjects", subjectOptions, false, true)}
           <label className="flex items-center gap-2 text-sm text-muted-foreground">Start Time<Input type="time" step="60" className="w-[150px]" value={filters.startTime} onChange={(event) => setFilters((current) => ({ ...current, startTime: event.target.value }))} /></label>
           {filterComponent("locations", "locations", "Locations", locationOptions)}
           {filterComponent("tutor", "tutor", "Tutor", isTutor && tutorName ? [tutorName] : tutorOptions, isTutor)}
-          <label className="flex items-center gap-2 text-sm text-muted-foreground">
-            Term
-            <select className="h-9 rounded-md border bg-background px-3 text-sm text-foreground" value={filters.termId} onChange={(event) => setFilters((current) => ({ ...current, termId: event.target.value }))}>
-              <option value="">Select term</option>
-              {terms.map((term) => <option key={term.term_id} value={term.term_id}>Term {term.name} {term.year}</option>)}
-            </select>
-          </label>
+          <FilterContent
+            filterValue="term_id"
+            filterName="Terms"
+            placeholderName="Term"
+            options={termOptions}
+            columnFilters={selectedTermLabel ? [{ id: "term_id", value: [`Term ${selectedTermLabel.name} ${selectedTermLabel.year}`] }] : []}
+            setColumnFilters={setTermFilter}
+          />
           <Button disabled={!canApply || isPending} onClick={() => setAppliedFilters({ ...filters, tutor: [...filters.tutor] })}>Apply Filter</Button>
           <Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground" onClick={clearFilters}><X className="size-3.5" />Clear filters</Button>
         </div>
-        {!canApply && <p className="text-sm text-muted-foreground">Choose days, grades, subjects, start time, locations, tutor, and term to view attendance.</p>}
+        {!canApply && <p className="text-sm text-muted-foreground">Choose a grade and subject to view attendance.</p>}
         {appliedFilters && <AttendanceFilteredResults classes={classes} terms={terms} filters={appliedFilters} />}
       </div>
     </Suspense>

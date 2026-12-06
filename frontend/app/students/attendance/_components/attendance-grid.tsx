@@ -40,7 +40,7 @@ type AttendanceGridProps<T extends AttendanceGridStudent> = {
   onToggleAll: (selected: boolean) => void;
   onToggleAttendance: (studentId: string, classId: string, week: number) => void;
   renderStudentCell?: (student: T) => ReactNode;
-  renderMessageCell?: (student: T) => ReactNode;
+  renderClassCell?: (student: T) => ReactNode;
   toolbar?: ReactNode;
 };
 
@@ -53,16 +53,16 @@ function AttendanceGrid<T extends AttendanceGridStudent>({
   onToggleAll,
   onToggleAttendance,
   renderStudentCell,
-  renderMessageCell,
+  renderClassCell,
   toolbar,
 }: AttendanceGridProps<T>) {
   const allSelected = students.length > 0 && students.every((student) => selectedStudentIds.has(student.studentId));
-  const hasMessageColumn = isAdmin && Boolean(renderMessageCell);
 
   return (
-    <div className="space-y-2 overflow-x-auto rounded-md border bg-primary-foreground p-2">
+    <div className="space-y-2">
       {toolbar}
-      <Table>
+      <div className="overflow-x-auto rounded-md border bg-primary-foreground p-2">
+       <Table>
         <TableHeader>
           <TableRow>
             {isAdmin && (
@@ -75,7 +75,7 @@ function AttendanceGrid<T extends AttendanceGridStudent>({
               </TableHead>
             )}
             <TableHead className="min-w-[180px]">Student</TableHead>
-            {hasMessageColumn && <TableHead className="min-w-[250px]">General message</TableHead>}
+            {renderClassCell && <TableHead className="min-w-[220px]">Class</TableHead>}
             {classes.flatMap((classItem) => classItem.weeks.map((week) => (
               <TableHead key={`${classItem.classId}-${week.number}`} className={`min-w-[82px] text-center ${week.isCurrentWeek ? "font-bold" : ""}`}>
                 <div>Week {week.number}</div>
@@ -99,7 +99,7 @@ function AttendanceGrid<T extends AttendanceGridStudent>({
                 </TableCell>
               )}
               <TableCell className="py-3">{renderStudentCell?.(student) ?? `${student.firstName} ${student.lastName}`}</TableCell>
-              {hasMessageColumn && <TableCell>{renderMessageCell?.(student)}</TableCell>}
+              {renderClassCell && <TableCell className="whitespace-pre-line">{renderClassCell(student)}</TableCell>}
               {classes.flatMap((classItem) => classItem.weeks.map((week) => {
                 const record = student.attendanceByClass[classItem.classId]?.find((item) => item.week === week.number);
                 return (
@@ -115,7 +115,8 @@ function AttendanceGrid<T extends AttendanceGridStudent>({
             </TableRow>
           ))}
         </TableBody>
-      </Table>
+       </Table>
+      </div>
     </div>
   );
 }
