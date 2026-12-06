@@ -3,6 +3,8 @@ import { Location } from ".";
 export type StudentOwing = {
   enrolment_id: string;
   amount_outstanding: number;
+  amount_before_discount: number;
+  discount_amount: number;
   student_id: string;
   student_name: string;
   student_first_name: string;

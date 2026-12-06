@@ -7,7 +7,7 @@ import FilterContent from "@/components/filter-content";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
-import { Loader2, X } from "lucide-react";
+import { Loader2, Printer, X } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -33,6 +33,7 @@ import { smsService } from "@/lib/services";
 import type { OwingSmsSend, SMSTemplateSummary } from "@/lib/api/types/sms";
 import { formatPhoneNumber, toSmsPhoneNumber } from "@/utils/phone-utils";
 import { toast } from "sonner";
+import { createOwingSpreadsheetPdf } from "@/lib/utils/owing-spreadsheet-pdf";
 
 const currency = new Intl.NumberFormat("en-AU", {
   style: "currency",
@@ -56,12 +57,6 @@ const DAY_ORDER = [
   "Sunday",
 ];
 
-function formatOwingLocation(location: string) {
-  return location === "cabramatta_and_canley_vale"
-    ? "Cabramatta & Canley Vale"
-    : formatValuesRemoveUnderscores(location);
-}
-
 function groupOwings(owings: StudentOwing[]): StudentOwingRow[] {
   const groups = new Map<string, StudentOwing[]>();
   for (const owing of owings) {
@@ -71,10 +66,10 @@ function groupOwings(owings: StudentOwing[]): StudentOwingRow[] {
 
   return [...groups.entries()].map(([rowKey, enrolments]) => {
     const firstOwing = enrolments[0]!;
-    const classSummaries = enrolments.map(
-      (owing) =>
-        `Year ${owing.grade} ${owing.subject_name}\n${owing.day_of_week} ${owing.start_time}\n${formatOwingLocation(owing.location)}`,
-    );
+    const classSummaries = enrolments.map((owing) => {
+      const tutor = owing.tutor ? ` (${owing.tutor})` : "";
+      return `Y${owing.grade} ${owing.subject_name} ${owing.start_time}${tutor}`;
+    });
     const subjects = [
       ...new Set(
         enrolments.map(
@@ -94,6 +89,11 @@ function groupOwings(owings: StudentOwing[]): StudentOwingRow[] {
         (total, owing) => total + owing.amount_outstanding,
         0,
       ),
+      amount_before_discount: enrolments.reduce(
+        (total, owing) => total + owing.amount_before_discount,
+        0,
+      ),
+      discount_amount: firstOwing.discount_amount,
       subject_name: subjects.join(", "),
       day_of_week: [...new Set(enrolments.map(({ day_of_week }) => day_of_week))].join(", "),
       start_time: [...new Set(enrolments.map(({ start_time }) => start_time))].join(", "),
@@ -194,6 +194,30 @@ function getOwingTemplateValues(
   };
 }
 
+function matchesOwingFilters(
+  owing: StudentOwingRow,
+  filters: ColumnFiltersState,
+) {
+  return filters.every(({ id, value }) => {
+    if (id === "student_name") {
+      return owing.student_name.toLowerCase().includes(String(value).toLowerCase());
+    }
+    if (id === "start_time") {
+      return owing.enrolments.some((row) => row.start_time.startsWith(String(value)));
+    }
+    const selected = Array.isArray(value) ? value.map(String) : [];
+    if (!selected.length) return true;
+    if (id === "term_label") return selected.includes(owing.term_label);
+    if (id === "grade") return owing.enrolments.some((row) => selected.includes(String(row.grade)));
+    if (id === "subject_name") return owing.enrolments.some((row) => selected.includes(row.subject_name));
+    if (id === "class_day") return owing.enrolments.some((row) => selected.includes(row.day_of_week));
+    if (id === "tutor") return owing.enrolments.some((row) => selected.includes(row.tutor));
+    if (id === "location") return owing.enrolments.some((row) => selected.includes(formatValuesRemoveUnderscores(row.location)));
+    if (id === "sent_templates") return selected.some((templateId) => owing.sent_templates.includes(templateId));
+    return true;
+  });
+}
+
 export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
   const router = useRouter();
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
@@ -205,6 +229,7 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
   const [templateLoading, setTemplateLoading] = useState(false);
   const [templateError, setTemplateError] = useState("");
   const [isSending, setIsSending] = useState(false);
+  const [isPrinting, setIsPrinting] = useState(false);
   const [sendError, setSendError] = useState("");
   const [previewRecipientIndex, setPreviewRecipientIndex] = useState(0);
   const [owingSmsSends, setOwingSmsSends] = useState<OwingSmsSend[]>([]);
@@ -460,6 +485,38 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
       : [];
   });
 
+  async function downloadOwingSpreadsheet() {
+    setIsPrinting(true);
+    try {
+      const reportRows = owingsWithStatus
+        .filter((owing) => matchesOwingFilters(owing, columnFilters))
+        .map((owing) => ({
+          ...owing,
+          sent: owing.sent_templates.length > 0,
+        }));
+      if (!reportRows.length) {
+        toast.info("There are no owing rows to print.");
+        return;
+      }
+      const bytes = await createOwingSpreadsheetPdf(reportRows);
+      const blob = new Blob([bytes.slice().buffer as ArrayBuffer], {
+        type: "application/pdf",
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `owings-${new Date().toISOString().slice(0, 10)}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      toast.error("Unable to create the owing spreadsheet PDF.");
+    } finally {
+      setIsPrinting(false);
+    }
+  }
+
   async function sendMessages() {
     if (
       isSending ||
@@ -669,15 +726,25 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
         )}
       </div>
       <div className="flex items-center justify-between gap-3">
-        <div className="text-sm text-muted-foreground" aria-live="polite">
-          {selectedIds.size} selected
-        </div>
         <Button
-          disabled={statusLoading || Boolean(statusError)}
-          onClick={() => setSendDialogOpen(true)}
+          variant="outline"
+          disabled={isPrinting}
+          onClick={downloadOwingSpreadsheet}
         >
-          Send message
+          <Printer aria-hidden="true" />
+          {isPrinting ? "Creating PDF…" : "Print"}
         </Button>
+        <div className="flex items-center gap-3">
+          <div className="text-sm text-muted-foreground" aria-live="polite">
+            {selectedIds.size} selected
+          </div>
+          <Button
+            disabled={statusLoading || Boolean(statusError)}
+            onClick={() => setSendDialogOpen(true)}
+          >
+            Send message
+          </Button>
+        </div>
       </div>
       <DataTable
         columns={columns}
@@ -691,6 +758,7 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
           location: false,
           class_day: false,
           start_time: false,
+          tutor: false,
           [OWING_SENT_FILTER_ID]: false,
         }}
       />

@@ -184,9 +184,9 @@ export const createOwingColumns = ({
   {
     id: "class",
     header: "Class",
-    size: 200,
+    size: 300,
     cell: ({ row }) => (
-      <div className="whitespace-pre-line">
+      <div className="whitespace-pre-line text-sm">
         {row.original.class_summaries.join("\n\n")}
       </div>
     ),
@@ -194,7 +194,7 @@ export const createOwingColumns = ({
   {
     accessorKey: "tutor",
     header: "Tutor",
-    cell: ({ row }) => row.original.tutor || "—",
+    enableHiding: true,
     filterFn: (row, _columnId, values: string[]) =>
       row.original.enrolments.some((owing) => values.includes(owing.tutor)),
   },
@@ -206,11 +206,34 @@ export const createOwingColumns = ({
   {
     accessorKey: "amount_outstanding",
     header: "Amount",
-    cell: ({ row }) => (
-      <span className="font-semibold">
-        {currency.format(row.original.amount_outstanding)}
-      </span>
-    ),
+    cell: ({ row }) => {
+      const amountsBySubject = row.original.enrolments.reduce(
+        (amounts, owing) => {
+          amounts.set(
+            owing.subject_name,
+            (amounts.get(owing.subject_name) ?? 0) +
+              owing.amount_before_discount,
+          );
+          return amounts;
+        },
+        new Map<string, number>(),
+      );
+
+      return (
+        <div className="space-y-0.5 whitespace-normal text-xs">
+          {[...amountsBySubject].map(([subject, amount]) => (
+            <div key={subject}>
+              {subject} = {currency.format(amount)}
+            </div>
+          ))}
+          <div className="font-semibold">
+            {row.original.discount_amount > 0
+              ? `Total - ${currency.format(row.original.discount_amount)} discount = ${currency.format(row.original.amount_outstanding)}`
+              : `Total = ${currency.format(row.original.amount_outstanding)}`}
+          </div>
+        </div>
+      );
+    },
   },
   {
     accessorKey: "grade",

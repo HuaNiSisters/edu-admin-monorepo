@@ -825,6 +825,8 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
       const owing: StudentOwing = {
         enrolment_id: enrolment.enrolment_id,
         amount_outstanding: 0,
+        amount_before_discount: 0,
+        discount_amount: 0,
         student_id: student.student_id,
         student_name: `${student.first_name} ${student.last_name}`.trim(),
         student_first_name: student.first_name,
@@ -890,6 +892,16 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
             discount,
         ),
       );
+      const totalBeforeDiscountCents = cents(
+        group.reduce(
+          (total, { termPrice, amountPaid }) => total + termPrice - amountPaid,
+          0,
+        ) + textbookFee,
+      );
+      const appliedDiscountCents = Math.min(
+        cents(discount),
+        Math.max(0, totalBeforeDiscountCents),
+      );
       const availableBalanceCents = eligibleBalances.reduce(
         (total, balance) => total + balance,
         0,
@@ -914,10 +926,33 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
         remainingCents -= allocatedCents;
       });
 
+      let remainingDiscountCents = appliedDiscountCents;
+      const discountAllocations = allocatedBalances.map(() => 0);
+      const positiveAllocationIndexes = allocatedBalances.flatMap(
+        (balance, index) => (balance > 0 ? [index] : []),
+      );
+      positiveAllocationIndexes.forEach((index, position) => {
+        const allocatedCents = allocatedBalances[index] ?? 0;
+        const discountCents =
+          position === positiveAllocationIndexes.length - 1
+            ? remainingDiscountCents
+            : Math.floor(
+                (appliedDiscountCents * allocatedCents) / totalBalanceCents,
+              );
+        discountAllocations[index] = discountCents;
+        remainingDiscountCents -= discountCents;
+      });
+
       return group.flatMap(({ owing }, index) => {
         const allocatedCents = allocatedBalances[index] ?? 0;
         return allocatedCents > 0
-          ? [{ ...owing, amount_outstanding: allocatedCents / 100 }]
+          ? [{
+              ...owing,
+              amount_outstanding: allocatedCents / 100,
+              amount_before_discount:
+                (allocatedCents + (discountAllocations[index] ?? 0)) / 100,
+              discount_amount: appliedDiscountCents / 100,
+            }]
           : [];
       });
     });
