@@ -60,6 +60,12 @@ jobs:
           VERCEL_SCOPE: "peak-7dc3adb2"       
         run: |
           RAW_BRANCH="${{ steps.meta.outputs.raw_branch_name }}"
+          echo "RAW_BRANCH=$RAW_BRANCH"
+          echo "VERCEL_ENV=$VERCEL_ENV"
+          echo "NEXT_PUBLIC_API_BASE_URL=$NEXT_PUBLIC_API_BASE_URL"
+          echo "NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL"
+          echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
+          echo "ADMIN_EMAILS=$ADMIN_EMAILS"
           
           cd ./frontend && npm run build && cd ..
           
