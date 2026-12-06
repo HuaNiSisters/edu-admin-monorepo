@@ -54,6 +54,10 @@ jobs:
           ADMIN_EMAILS: ${{ vars.ADMIN_EMAILS }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ENV: ${{ github.ref_name == 'release' && 'production' || 'preview' }}
+          
+          # FIXED: Aligned with your Team Scope and Project layout
+          VERCEL_PROJECT_NAME: "edu-admin-frontend"                 
+          VERCEL_SCOPE: "peak-7dc3adb2"       
         run: |
           RAW_BRANCH="${{ steps.meta.outputs.raw_branch_name }}"
           
