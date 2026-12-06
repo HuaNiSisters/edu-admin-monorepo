@@ -36,6 +36,8 @@ jobs:
           TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
           TWILIO_AUTH_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
           TWILIO_PHONE_NUMBER: ${{ vars.TWILIO_PHONE_NUMBER }}
+
+          ALLOWED_ORIGIN: ${{ vars.ALLOWED_ORIGIN }}
         run: |
           VERCEL_ENV="${{ env.VERCEL_ENV }}"
           RAW_BRANCH="${{ steps.meta.outputs.raw_branch_name }}"
@@ -46,10 +48,12 @@ jobs:
             npx vercel env add TWILIO_ACCOUNT_SID production --force --token "$VERCEL_TOKEN" <<< "$TWILIO_ACCOUNT_SID"
             npx vercel env add TWILIO_AUTH_TOKEN production --force --token "$VERCEL_TOKEN" <<< "$TWILIO_AUTH_TOKEN"
             npx vercel env add TWILIO_PHONE_NUMBER production --force --token "$VERCEL_TOKEN" <<< "$TWILIO_PHONE_NUMBER"
+            npx vercel env add ALLOWED_ORIGIN production --force --token "$VERCEL_TOKEN" <<< "$ALLOWED_ORIGIN"
           else
             npx vercel env add TWILIO_ACCOUNT_SID preview "$RAW_BRANCH" --no-sensitive --force --token "$VERCEL_TOKEN" <<< "$TWILIO_ACCOUNT_SID"
             npx vercel env add TWILIO_AUTH_TOKEN preview "$RAW_BRANCH" --no-sensitive --force --token "$VERCEL_TOKEN" <<< "$TWILIO_AUTH_TOKEN"
             npx vercel env add TWILIO_PHONE_NUMBER preview "$RAW_BRANCH" --no-sensitive --force --token "$VERCEL_TOKEN" <<< "$TWILIO_PHONE_NUMBER"
+            npx vercel env add ALLOWED_ORIGIN preview "$RAW_BRANCH" --no-sensitive --force --token "$VERCEL_TOKEN" <<< "$ALLOWED_ORIGIN"
           fi
 
 
