@@ -90,13 +90,7 @@ const AttendancePage = () => {
       <div className="space-y-4">
         <LoadingBar isLoading={isPending} />
         <h1 className="text-2xl font-bold">Attendance</h1>
-        <div className="flex flex-wrap items-center gap-2">
-          {filterComponent("days", "days", "Days", dayOptions)}
-          {filterComponent("grades", "grades", "Grades", gradeOptions, false, true)}
-          {filterComponent("subjects", "subjects", "Subjects", subjectOptions, false, true)}
-          <label className="flex items-center gap-2 text-sm text-muted-foreground">Start Time<Input type="time" step="60" className="w-[150px]" value={filters.startTime} onChange={(event) => setFilters((current) => ({ ...current, startTime: event.target.value }))} /></label>
-          {filterComponent("locations", "locations", "Locations", locationOptions)}
-          {filterComponent("tutor", "tutor", "Tutor", isTutor && tutorName ? [tutorName] : tutorOptions, isTutor)}
+        <div className="w-fit [&>button]:w-fit [&>button]:whitespace-nowrap">
           <FilterContent
             filterValue="term_id"
             filterName="Terms"
@@ -105,6 +99,14 @@ const AttendancePage = () => {
             columnFilters={selectedTermLabel ? [{ id: "term_id", value: [`Term ${selectedTermLabel.name} ${selectedTermLabel.year}`] }] : []}
             setColumnFilters={setTermFilter}
           />
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {filterComponent("days", "days", "Days", dayOptions)}
+          {filterComponent("grades", "grades", "Grades", gradeOptions, false, true)}
+          {filterComponent("subjects", "subjects", "Subjects", subjectOptions, false, true)}
+          <label className="flex items-center gap-2 text-sm text-muted-foreground">Start Time<Input type="time" step="60" className="w-[150px]" value={filters.startTime} onChange={(event) => setFilters((current) => ({ ...current, startTime: event.target.value }))} /></label>
+          {filterComponent("locations", "locations", "Locations", locationOptions)}
+          {filterComponent("tutor", "tutor", "Tutor", isTutor && tutorName ? [tutorName] : tutorOptions, isTutor)}
           <Button disabled={!canApply || isPending} onClick={() => setAppliedFilters({ ...filters, tutor: [...filters.tutor] })}>Apply Filter</Button>
           <Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground" onClick={clearFilters}><X className="size-3.5" />Clear filters</Button>
         </div>
