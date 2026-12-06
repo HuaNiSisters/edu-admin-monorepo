@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { VisibilityState } from "@tanstack/react-table";
 import { PaymentWithDetails } from "@/lib/api/types";
-import { createPaymentColumns } from "./payments-columns";
+import { createPaymentColumns, type PaymentListRow } from "./payments-columns";
 import { DataTable } from "@/components/ui/data-table";
 import { PaymentFilters } from "./use-payment-filters";
 
@@ -26,6 +26,66 @@ const PaymentsList = ({ payments, paymentFilters }: PaymentsListProps) => {
   });
 
   const columns = useMemo(() => createPaymentColumns(), []);
+
+  const paymentGroups = useMemo(() => {
+    const groups = new Map<string, PaymentWithDetails[]>();
+    for (const payment of payments) {
+      const receipt = payment.receipt?.trim();
+      const key = receipt
+        ? JSON.stringify([
+            payment.student_id,
+            payment.term_id,
+            receipt,
+            payment.payment_date,
+            payment.payment_type,
+            payment.follow_up_date,
+            payment.is_trial_follow_up,
+            payment.notes,
+          ])
+        : `payment:${payment.payment_id}`;
+      groups.set(key, [...(groups.get(key) ?? []), payment]);
+    }
+
+    return [...groups.values()].map((records): PaymentListRow => {
+      const firstPayment = records[0]!;
+      const amountDue = records.reduce(
+        (total, record) => total + record.amount_due,
+        0,
+      );
+      const amountPaid = records.reduce(
+        (total, record) => total + record.amount_paid,
+        0,
+      );
+      const subjects = [
+        ...new Set(
+          records.map(({ subject_name }) => subject_name).filter(Boolean),
+        ),
+      ];
+
+      return {
+        ...firstPayment,
+        amount_due: amountDue,
+        amount_paid: amountPaid,
+        amount_outstanding: Math.max(0, amountDue - amountPaid),
+        subject_name: subjects.join(", "),
+        status: (amountPaid <= 0
+          ? "unpaid"
+          : amountPaid >= amountDue
+            ? "paid"
+            : "partial") as PaymentWithDetails["status"],
+        records,
+      };
+    });
+  }, [payments]);
+
+  const visiblePaymentGroups = useMemo(() => {
+    const searchedIds = new Set(
+      searchedPayments.map(({ payment_id }) => payment_id),
+    );
+    return paymentGroups.filter((group) =>
+      group.records.some(({ payment_id }) => searchedIds.has(payment_id)),
+    );
+  }, [paymentGroups, searchedPayments]);
 
   const paymentTypeOptions = useMemo(
     () => [...new Set(payments.map((payment) => payment.payment_type))].sort(),
@@ -65,7 +125,7 @@ const PaymentsList = ({ payments, paymentFilters }: PaymentsListProps) => {
     <div className="space-y-3">
       <DataTable
         columns={columns}
-        data={searchedPayments}
+        data={visiblePaymentGroups}
         columnFilters={columnFilters}
         setColumnFilters={setColumnFilters}
         columnVisibility={columnVisibility}
