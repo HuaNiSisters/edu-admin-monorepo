@@ -10,6 +10,8 @@ jobs:
       run:
         working-directory: ./backend
     environment: ${{ github.ref_name }}
+    env:
+      VERCEL_ENV: ${{ github.ref_name == 'release' && 'production' || 'preview' }}
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -30,7 +32,7 @@ jobs:
           # VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
           # VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ENV: ${{ github.ref_name == 'release' && 'production' || 'preview' }}
+          # VERCEL_ENV: ${{ github.ref_name == 'release' && 'production' || 'preview' }}
           VERCEL_PROJECT_NAME: "edu-admin-backend"
 
           TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
