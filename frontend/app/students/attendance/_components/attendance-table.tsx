@@ -2,15 +2,6 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
   ClassTimeWithSubjectAndTutor,
   Term,
   Attendance,
@@ -33,6 +24,7 @@ import {
 import { toSmsPhoneNumber } from "@/utils/phone-utils";
 import { toast } from "sonner";
 import { Check, X } from "lucide-react";
+import AttendanceGrid, { type AttendanceGridClass, type AttendanceGridStudent } from "./attendance-grid";
 
 export type AttendanceStatus = "present" | "absent" | null;
 
@@ -160,12 +152,11 @@ const AttendanceTable = ({ classData, term }: AttendanceTableProps) => {
     smsService.getStudentSmsSendsAsync(term.term_id).then((sends) => {
       if (!cancelled) setStudentSmsSends(sends);
     }).catch(() => {
-      if (!cancelled) setSmsStatusError("Sent-message history is unavailable. Apply the student SMS migration to restore message statuses.");
+      if (!cancelled) setSmsStatusError("Sent-message history is unavailable. Check that the backend API is running and connected to the database.");
     });
     return () => { cancelled = true; };
   }, [isAdmin, term?.term_id]);
 
-  const allSelected = studentAndAttendanceMap.length > 0 && studentAndAttendanceMap.every((student) => selectedStudentIds.has(student.studentId));
   const studentHasTemplateSend = (student: StudentAttendanceRow, templateId: string) => {
     const phone = toSmsPhoneNumber(student.parents[0]?.mobile || student.studentMobile);
     return Boolean(phone && studentSmsSends.some((send) => send.student_id === student.studentId && send.term_id === term?.term_id && send.template_id === templateId && toSmsPhoneNumber(send.phone_number) === phone));
@@ -250,6 +241,16 @@ const AttendanceTable = ({ classData, term }: AttendanceTableProps) => {
         )
       : [];
 
+  const gridClasses: AttendanceGridClass[] = classData ? [{
+    classId: classData.class_id,
+    label: `${classData.subject_name} · Grade ${classData.grade} · ${classData.day_of_week} ${classData.start_time}`,
+    weeks: weeks.map((week) => ({ number: week.week, date: week.lessonDate, isCurrentWeek: week.isCurrentWeek })),
+  }] : [];
+  const gridStudents: (StudentAttendanceRow & AttendanceGridStudent)[] = studentAndAttendanceMap.map((student) => ({
+    ...student,
+    attendanceByClass: classData ? { [classData.class_id]: student.attendanceRecords } : {},
+  }));
+
   const handleToggle = useCallback(
     async (studentId: string, week: number) => {
       if (!classData || !term) return;
@@ -291,10 +292,39 @@ const AttendanceTable = ({ classData, term }: AttendanceTableProps) => {
   );
 
   return (
-    <div className="rounded-md border p-2 bg-primary-foreground">
+    <div>
       <LoadingBar isLoading={isPending} />
-      {isAdmin && (
-        <div className="mb-2 flex flex-wrap items-center gap-2">
+      <AttendanceGrid
+        classes={gridClasses}
+        students={gridStudents}
+        isAdmin={isAdmin}
+        selectedStudentIds={selectedStudentIds}
+        onToggleStudent={(studentId, selected) => setSelectedStudentIds((previous) => {
+          const next = new Set(previous);
+          if (selected) next.add(studentId);
+          else next.delete(studentId);
+          return next;
+        })}
+        onToggleAll={(selected) => setSelectedStudentIds(selected ? new Set(studentAndAttendanceMap.map((student) => student.studentId)) : new Set())}
+        onToggleAttendance={(studentId, _classId, week) => void handleToggle(studentId, week)}
+        renderStudentCell={(student) => (
+          <Link href={`/student/${student.studentId}`} className="hover:underline">
+            {student.firstName} {student.lastName}
+          </Link>
+        )}
+        renderMessageCell={(student) => (
+          <div className="space-y-1">
+            {generalTemplates.map((template) => (
+              <div key={template.id} className="flex items-center gap-2 text-sm">
+                <span>{template.name}:</span>
+                {studentHasTemplateSend(student, template.id) ? <Check className="size-4 text-green-600" aria-label="Sent" /> : <X className="size-4 text-destructive" aria-label="Not sent" />}
+              </div>
+            ))}
+            {!generalTemplates.length && <span className="text-sm text-muted-foreground">No general templates</span>}
+          </div>
+        )}
+        toolbar={isAdmin ? (
+          <div className="flex flex-wrap items-center gap-2 px-1">
           <span className="text-sm text-muted-foreground">{selectedStudentIds.size} selected</span>
           <Select value={selectedTemplateId} onValueChange={setSelectedTemplateId}>
             <SelectTrigger className="w-[220px]">
@@ -314,100 +344,9 @@ const AttendanceTable = ({ classData, term }: AttendanceTableProps) => {
             {sending ? "Sending…" : "Send to selected"}
           </Button>
           {smsStatusError && <span className="text-sm text-destructive" role="alert">{smsStatusError}</span>}
-        </div>
-      )}
-      <Table>
-        <TableHeader>
-          <TableRow>
-            {isAdmin && (
-              <TableHead className="w-10">
-                <Checkbox
-                  aria-label="Select all students"
-                  checked={allSelected}
-                  onCheckedChange={(checked) => setSelectedStudentIds(checked ? new Set(studentAndAttendanceMap.map((student) => student.studentId)) : new Set())}
-                />
-              </TableHead>
-            )}
-            <TableHead className="w-[100px]">Student</TableHead>
-            {isAdmin && <TableHead className="min-w-[260px]">General message</TableHead>}
-            {weeks.map((w) => (
-              <TableHead
-                key={w.week}
-                className={`text-center ${w.isCurrentWeek ? "font-bold" : ""}`}
-              >
-                <div>Week {w.week}</div>
-                <div className="text-xs text-gray-500">
-                  {w.lessonDate.toLocaleDateString("en-AU", {
-                    day: "2-digit",
-                    month: "short",
-                  })}
-                </div>
-              </TableHead>
-            ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {studentAndAttendanceMap.map((student) => (
-            <TableRow key={student.studentId}>
-              {isAdmin && (
-                <TableCell>
-                  <Checkbox
-                    aria-label={`Select ${student.firstName} ${student.lastName}`}
-                    checked={selectedStudentIds.has(student.studentId)}
-                    onCheckedChange={(checked) => setSelectedStudentIds((previous) => {
-                      const next = new Set(previous);
-                      if (checked) next.add(student.studentId);
-                      else next.delete(student.studentId);
-                      return next;
-                    })}
-                  />
-                </TableCell>
-              )}
-              {/* Student column */}
-              <TableCell className="py-3">
-                <Link href={`/student/${student.studentId}`}>
-                  {student.firstName} {student.lastName}
-                </Link>
-              </TableCell>
-
-              {isAdmin && (
-                <TableCell>
-                  <div className="space-y-1">
-                    {generalTemplates.map((template) => {
-                      const sent = studentHasTemplateSend(student, template.id);
-                      return (
-                        <div key={template.id} className="flex items-center gap-2 text-sm">
-                          <span>{template.name}:</span>
-                          {sent ? <Check className="size-4 text-green-600" aria-label="Sent" /> : <X className="size-4 text-destructive" aria-label="Not sent" />}
-                        </div>
-                      );
-                    })}
-                    {!generalTemplates.length && <span className="text-sm text-muted-foreground">No general templates</span>}
-                  </div>
-                </TableCell>
-              )}
-
-              {/* Week columns */}
-              {weeks.map((w) => {
-                const record = student.attendanceRecords.find(
-                  (a) => a.week === w.week,
-                );
-
-                return (
-                  <TableCell key={w.week} className={`text-center`}>
-                    <Checkbox
-                      checked={record?.status === "present"}
-                      onCheckedChange={() => {
-                        handleToggle(student.studentId, w.week);
-                      }}
-                    />
-                  </TableCell>
-                );
-              })}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+          </div>
+        ) : null}
+      />
     </div>
   );
 };
