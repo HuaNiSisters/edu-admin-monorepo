@@ -777,22 +777,39 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
 
     const first = <T,>(relation: T | T[] | null | undefined): T | undefined =>
       Array.isArray(relation) ? relation[0] : relation ?? undefined;
+    const normalizeSubject = (subject: string) => {
+      const normalized = subject.trim().toLowerCase();
+      return normalized === "mathematics" ? "maths" : normalized;
+    };
 
-    return (responseData ?? []).flatMap((enrolment) => {
+    const owingGroups = new Map<string, Array<{
+      owing: StudentOwing;
+      termPrice: number;
+      amountPaid: number;
+      textbookEligible: boolean;
+    }>>();
+
+    for (const enrolment of responseData ?? []) {
       const student = first(enrolment.Student);
       const term = first(enrolment.Term);
       const classTime = first(enrolment.ClassTime);
       const offering = first(classTime?.SubjectOffering);
       const tutor = first(classTime?.Tutor);
-      const payments = enrolment.Payment;
-      const amountPaid = payments.reduce(
+      if (!student || !term || !classTime || !offering) continue;
+
+      const amountPaid = (enrolment.Payment ?? []).reduce(
         (total, payment) => total + Number(payment.amount_paid ?? 0),
         0,
       );
-      const amountOutstanding = Math.max(
-        0,
-        Number(offering?.price_per_term ?? 0) - amountPaid,
-      );
+      const termPrice = Number(offering.price_per_term ?? 0);
+      const normalizedSubject = normalizeSubject(offering.subject_name);
+      const normalizedLocation = String(offering.location).toLowerCase();
+      const textbookEligible =
+        term.name === 4 &&
+        offering.grade === 12 &&
+        normalizedSubject.includes("biology") &&
+        (normalizedLocation === "cabramatta_and_canley_vale" ||
+          normalizedLocation === "parramatta");
       const parents = (student?.parents ?? []).flatMap((parentLink) => {
         const parent = first(parentLink.Parent);
         return parent
@@ -805,19 +822,9 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
           : [];
       });
 
-      if (
-        !student ||
-        !term ||
-        !classTime ||
-        !offering ||
-        amountOutstanding <= 0
-      ) {
-        return [];
-      }
-
-      return [{
+      const owing: StudentOwing = {
         enrolment_id: enrolment.enrolment_id,
-        amount_outstanding: amountOutstanding,
+        amount_outstanding: 0,
         student_id: student.student_id,
         student_name: `${student.first_name} ${student.last_name}`.trim(),
         student_first_name: student.first_name,
@@ -837,7 +844,82 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
         start_time: classTime.start_time,
         tutor: tutor ? `${tutor.first_name} ${tutor.last_name}`.trim() : "",
         sent_templates: [],
-      }];
+      };
+      const key = JSON.stringify([student.student_id, term.term_id]);
+      const group = owingGroups.get(key) ?? [];
+      group.push({ owing, termPrice, amountPaid, textbookEligible });
+      owingGroups.set(key, group);
+    }
+
+    return [...owingGroups.values()].flatMap((group) => {
+      // Discounts are based on distinct subjects for this student and term.
+      const subjects = new Set(
+        group.map(({ owing }) => normalizeSubject(owing.subject_name)),
+      );
+      const hasMathsEnglishScience = ["maths", "english", "science"].every(
+        (subject) => subjects.has(subject),
+      );
+      const discount = hasMathsEnglishScience
+        ? 150
+        : subjects.size === 2
+          ? 50
+          : 0;
+      // A student with eligible Biology at both campuses still gets one fee.
+      const textbookFee = group.some(({ textbookEligible }) => textbookEligible)
+        ? 55
+        : 0;
+      const textbookIndex = group.findIndex(
+        ({ textbookEligible }) => textbookEligible,
+      );
+      const cents = (amount: number) => Math.round(amount * 100);
+      const eligibleBalances = group.map(
+        ({ termPrice, amountPaid }, index) =>
+          Math.max(
+            0,
+            cents(termPrice + (index === textbookIndex ? textbookFee : 0) - amountPaid),
+          ),
+      );
+      const totalBalanceCents = Math.max(
+        0,
+        cents(
+          group.reduce(
+            (total, { termPrice, amountPaid }) => total + termPrice - amountPaid,
+            0,
+          ) +
+            textbookFee -
+            discount,
+        ),
+      );
+      const availableBalanceCents = eligibleBalances.reduce(
+        (total, balance) => total + balance,
+        0,
+      );
+
+      if (totalBalanceCents <= 0 || availableBalanceCents <= 0) return [];
+
+      const positiveBalanceIndexes = eligibleBalances.flatMap((balance, index) =>
+        balance > 0 ? [index] : [],
+      );
+      let remainingCents = totalBalanceCents;
+      const allocatedBalances = eligibleBalances.map(() => 0);
+      positiveBalanceIndexes.forEach((index, position) => {
+        const balanceCents = eligibleBalances[index] ?? 0;
+        const allocatedCents =
+          position === positiveBalanceIndexes.length - 1
+            ? remainingCents
+            : Math.floor(
+                (totalBalanceCents * balanceCents) / availableBalanceCents,
+              );
+        allocatedBalances[index] = allocatedCents;
+        remainingCents -= allocatedCents;
+      });
+
+      return group.flatMap(({ owing }, index) => {
+        const allocatedCents = allocatedBalances[index] ?? 0;
+        return allocatedCents > 0
+          ? [{ ...owing, amount_outstanding: allocatedCents / 100 }]
+          : [];
+      });
     });
   }
 
