@@ -23,7 +23,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { formatValuesRemoveUnderscores } from "@/utils/text-utils";
-import { createOwingColumns, OWING_SENT_FILTER_ID } from "./owings-columns";
+import {
+  createOwingColumns,
+  OWING_SENT_FILTER_ID,
+  type StudentOwingRow,
+} from "./owings-columns";
 import { useRouter } from "next/navigation";
 import { smsService } from "@/lib/services";
 import type { SMSTemplateSummary } from "@/lib/api/types/sms";
@@ -42,6 +46,52 @@ const dateFormatter = new Intl.DateTimeFormat("en-AU", {
   timeZone: "UTC",
 });
 const dayInMilliseconds = 24 * 60 * 60 * 1000;
+
+function formatOwingLocation(location: string) {
+  return location === "cabramatta_and_canley_vale"
+    ? "Cabramatta & Canley Vale"
+    : formatValuesRemoveUnderscores(location);
+}
+
+function groupOwings(owings: StudentOwing[]): StudentOwingRow[] {
+  const groups = new Map<string, StudentOwing[]>();
+  for (const owing of owings) {
+    const key = JSON.stringify([owing.student_id, owing.term_id]);
+    groups.set(key, [...(groups.get(key) ?? []), owing]);
+  }
+
+  return [...groups.entries()].map(([rowKey, enrolments]) => {
+    const firstOwing = enrolments[0]!;
+    const classSummaries = enrolments.map(
+      (owing) =>
+        `Year ${owing.grade} ${owing.subject_name}\n${owing.day_of_week} ${owing.start_time}\n${formatOwingLocation(owing.location)}`,
+    );
+    const subjects = [
+      ...new Set(
+        enrolments.map(
+          ({ subject_name, grade }) => `${subject_name} (Grade ${grade})`,
+        ),
+      ),
+    ];
+    const tutors = [...new Set(enrolments.map(({ tutor }) => tutor).filter(Boolean))];
+
+    return {
+      ...firstOwing,
+      row_key: rowKey,
+      enrolments,
+      class_summaries: classSummaries,
+      amount_outstanding: enrolments.reduce(
+        (total, owing) => total + owing.amount_outstanding,
+        0,
+      ),
+      subject_name: subjects.join(", "),
+      day_of_week: [...new Set(enrolments.map(({ day_of_week }) => day_of_week))].join(", "),
+      start_time: [...new Set(enrolments.map(({ start_time }) => start_time))].join(", "),
+      tutor: tutors.join(", "),
+      sent_templates: [],
+    };
+  });
+}
 
 type OwingRecipient = {
   label: string;
@@ -71,9 +121,18 @@ function getOwingRecipients(owing: StudentOwing): OwingRecipient[] {
   });
 }
 
-function getOwingTemplateValues(owing?: StudentOwing): Record<string, string> {
+function getOwingTemplateValues(
+  owing?: StudentOwing | StudentOwingRow,
+): Record<string, string> {
   if (!owing) return {};
   const [parent1] = owing.parents;
+  const enrolments = "enrolments" in owing ? owing.enrolments : [owing];
+  const grades = [...new Set(enrolments.map(({ grade }) => String(grade)))];
+  const locations = [
+    ...new Set(
+      enrolments.map(({ location }) => formatValuesRemoveUnderscores(location)),
+    ),
+  ];
 
   const startDay = Date.parse(
     `${owing.term_start_date.slice(0, 10)}T00:00:00Z`,
@@ -117,8 +176,8 @@ function getOwingTemplateValues(owing?: StudentOwing): Record<string, string> {
     "term.end_date": dateFormatter.format(new Date(endDay)),
     "invoice.amount_due": currency.format(owing.amount_outstanding),
     "subject.name": owing.subject_name,
-    "subject.grade": String(owing.grade),
-    "subject.location": formatValuesRemoveUnderscores(owing.location),
+    "subject.grade": grades.join(", "),
+    "subject.location": locations.join(", "),
     "class.day_of_week": owing.day_of_week,
     "class.start_time": owing.start_time,
     ...(owing.tutor && { "class.tutor": owing.tutor }),
@@ -145,9 +204,10 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
   const [statusLoading, setStatusLoading] = useState(true);
   const [statusError, setStatusError] = useState("");
   const [reloadStatus, setReloadStatus] = useState(0);
+  const owingRows = useMemo(() => groupOwings(owings), [owings]);
   const owingsWithStatus = useMemo(
     () =>
-      owings.map((owing) => ({
+      owingRows.map((owing) => ({
         ...owing,
         sent_templates: templates
           .filter((template) => {
@@ -155,19 +215,20 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
             return (
               recipients.length > 0 &&
               recipients.every(
-                (recipient) =>
-                  recipient.phoneNumber &&
-                  completedRecipientKeys.has(
-                    `${template.id}:${owing.enrolment_id}:${owing.term_id}:${recipient.phoneNumber}`,
+                (recipient) => recipient.phoneNumber && owing.enrolments.some(
+                  (enrolment) => completedRecipientKeys.has(
+                    `${template.id}:${enrolment.enrolment_id}:${owing.term_id}:${recipient.phoneNumber}`,
                   ),
+                ),
               )
             );
           })
           .map(({ id }) => id),
       })),
-    [owings, templates, completedRecipientKeys],
+    [owingRows, templates, completedRecipientKeys],
   );
-  const allSelected = owings.length > 0 && selectedIds.size === owings.length;
+  const allSelected =
+    owingsWithStatus.length > 0 && selectedIds.size === owingsWithStatus.length;
 
   const columns = useMemo(
     () =>
@@ -185,7 +246,7 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
         onToggleAll: (selected) => {
           setSelectedIds(
             selected
-              ? new Set(owings.map((owing) => owing.enrolment_id))
+              ? new Set(owingsWithStatus.map((owing) => owing.row_key))
               : new Set(),
           );
         },
@@ -193,12 +254,12 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
         statusLoading,
         statusError,
       }),
-    [allSelected, owings, selectedIds, templates, statusLoading, statusError],
+    [allSelected, owingsWithStatus, selectedIds, templates, statusLoading, statusError],
   );
 
   const termOptions = useMemo(
-    () => [...new Set(owings.map((owing) => owing.term_label))].sort(),
-    [owings],
+    () => [...new Set(owingRows.map((owing) => owing.term_label))].sort(),
+    [owingRows],
   );
   const gradeOptions = useMemo(
     () =>
@@ -289,8 +350,8 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
   }, [selectedTemplate, sendDialogOpen]);
 
   const previewOwing =
-    owings.find(({ enrolment_id }) => selectedIds.has(enrolment_id)) ??
-    owings[0];
+    owingsWithStatus.find(({ row_key }) => selectedIds.has(row_key)) ??
+    owingsWithStatus[0];
   const previewRecipients = previewOwing
     ? getOwingRecipients(previewOwing)
     : [];
@@ -308,18 +369,26 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
     /{{(.*?)}}/g,
     (match, variable: string) => previewValues[variable.trim()] ?? match,
   );
-  const selectedOwings = owings.filter(({ enrolment_id }) =>
-    selectedIds.has(enrolment_id),
+  const selectedOwings = owingsWithStatus.filter(({ row_key }) =>
+    selectedIds.has(row_key),
   );
   const sendTargets = selectedOwings.flatMap((owing) =>
     getOwingRecipients(owing).map((recipient, index) => ({
       owing,
       recipient,
       key: `${selectedTemplate}:${owing.enrolment_id}:${owing.term_id}:${recipient.phoneNumber ?? `invalid-${index}`}`,
+      completed: Boolean(
+        recipient.phoneNumber &&
+          owing.enrolments.some((enrolment) =>
+            completedRecipientKeys.has(
+              `${selectedTemplate}:${enrolment.enrolment_id}:${owing.term_id}:${recipient.phoneNumber}`,
+            ),
+          ),
+      ),
     })),
   );
   const pendingTargets = sendTargets.filter(
-    ({ key }) => !completedRecipientKeys.has(key),
+    ({ completed }) => !completed,
   );
   const sendBlockers = pendingTargets.flatMap(({ owing, recipient }) => {
     const values = getOwingTemplateValues(owing);
@@ -397,7 +466,7 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
       setSendError(
         `${failed.length} ${failed.length === 1 ? "message failed" : "messages failed"} to send. Only those recipients will be retried.`,
       );
-      setSelectedIds(new Set(failed.map(({ owing }) => owing.enrolment_id)));
+      setSelectedIds(new Set(failed.map(({ owing }) => owing.row_key)));
     } else {
       setSelectedIds(new Set());
       setSendDialogOpen(false);

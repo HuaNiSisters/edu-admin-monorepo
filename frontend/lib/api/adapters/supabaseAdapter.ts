@@ -165,6 +165,7 @@ class SupabaseApiWrapper
             subject_name: string;
             grade: number;
             location: Location;
+            price_per_term: number;
           } | null;
         } | null;
       } | null;
@@ -210,6 +211,7 @@ class SupabaseApiWrapper
       term_name: term?.name ?? 0,
       term_year: term?.year ?? 0,
       subject_name: subjectOffering?.subject_name ?? "",
+      subject_price: Number(subjectOffering?.price_per_term ?? 0),
       grade: subjectOffering?.grade ?? 0,
       location: subjectOffering?.location ?? "online",
       day_of_week: classTime?.day_of_week ?? "",
@@ -711,7 +713,8 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
             SubjectOffering (
               subject_name,
               grade,
-              location
+              location,
+              price_per_term
             )
           )
         )
@@ -862,7 +865,8 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
             SubjectOffering (
               subject_name,
               grade,
-              location
+              location,
+              price_per_term
             )
           )
         )

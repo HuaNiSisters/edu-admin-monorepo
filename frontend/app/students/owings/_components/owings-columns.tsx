@@ -14,22 +14,21 @@ const currency = new Intl.NumberFormat("en-AU", {
 
 export const OWING_SENT_FILTER_ID = "sent_templates";
 
+export type StudentOwingRow = StudentOwing & {
+  row_key: string;
+  enrolments: StudentOwing[];
+  class_summaries: string[];
+};
+
 type OwingColumnOptions = {
   selectedIds: Set<string>;
-  onToggleSelected: (enrolmentId: string, selected: boolean) => void;
+  onToggleSelected: (rowKey: string, selected: boolean) => void;
   allSelected: boolean;
   onToggleAll: (selected: boolean) => void;
   templates: SMSTemplateSummary[];
   statusLoading: boolean;
   statusError: string;
 };
-
-function displayLocation(location: string) {
-  if (location === "cabramatta_and_canley_vale") {
-    return "Cabramatta & Canley Vale";
-  }
-  return formatValuesRemoveUnderscores(location);
-}
 
 export const createOwingColumns = ({
   selectedIds,
@@ -39,7 +38,7 @@ export const createOwingColumns = ({
   templates,
   statusLoading,
   statusError,
-}: OwingColumnOptions): ColumnDef<StudentOwing>[] => [
+}: OwingColumnOptions): ColumnDef<StudentOwingRow>[] => [
   {
     id: "select",
     size: 40,
@@ -54,9 +53,9 @@ export const createOwingColumns = ({
       <div onClick={(event) => event.stopPropagation()}>
         <Checkbox
           aria-label={`Select ${row.original.student_name}`}
-          checked={selectedIds.has(row.original.enrolment_id)}
+          checked={selectedIds.has(row.original.row_key)}
           onCheckedChange={(checked) =>
-            onToggleSelected(row.original.enrolment_id, checked === true)
+            onToggleSelected(row.original.row_key, checked === true)
           }
         />
       </div>
@@ -137,7 +136,10 @@ export const createOwingColumns = ({
   {
     accessorKey: "term_label",
     header: "Term",
-    filterFn: "arrIncludesSome",
+    filterFn: (row, _columnId, values: string[]) =>
+      row.original.enrolments.some((owing) =>
+        values.includes(owing.term_label),
+      ),
   },
   {
     id: "class",
@@ -145,7 +147,7 @@ export const createOwingColumns = ({
     size: 200,
     cell: ({ row }) => (
       <div className="whitespace-pre-line">
-        {`Year ${row.original.grade} ${row.original.subject_name}\n${row.original.day_of_week} ${row.original.start_time}\n${displayLocation(row.original.location)}`}
+        {row.original.class_summaries.join("\n\n")}
       </div>
     ),
   },
@@ -156,7 +158,7 @@ export const createOwingColumns = ({
   },
   {
     id: OWING_SENT_FILTER_ID,
-    accessorFn: (row: StudentOwing) => row.sent_templates,
+      accessorFn: (row: StudentOwingRow) => row.sent_templates,
     filterFn: "arrIncludesSome",
   },
   {
@@ -171,20 +173,25 @@ export const createOwingColumns = ({
   {
     accessorKey: "grade",
     header: "Grade",
-    filterFn: (row, columnId, values: string[]) =>
-      values.includes(String(row.getValue(columnId))),
+    filterFn: (row, _columnId, values: string[]) =>
+      row.original.enrolments.some((owing) =>
+        values.includes(String(owing.grade)),
+      ),
   },
   {
     accessorKey: "subject_name",
     header: "Subject",
-    filterFn: "arrIncludesSome",
+    filterFn: (row, _columnId, values: string[]) =>
+      row.original.enrolments.some((owing) =>
+        values.includes(owing.subject_name),
+      ),
   },
   {
     accessorKey: "location",
     header: "Location",
-    filterFn: (row, columnId, values: string[]) =>
-      values.includes(
-        formatValuesRemoveUnderscores(String(row.getValue(columnId))),
+    filterFn: (row, _columnId, values: string[]) =>
+      row.original.enrolments.some((owing) =>
+        values.includes(formatValuesRemoveUnderscores(owing.location)),
       ),
   },
 ];

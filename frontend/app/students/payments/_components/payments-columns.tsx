@@ -123,6 +123,12 @@ export const createPaymentColumns = (): ColumnDef<PaymentListRow>[] => [
     },
   },
   {
+    accessorKey: "amount_due",
+    size: 130,
+    header: "Term Fees",
+    cell: ({ row }) => formatCurrency(row.original.amount_due),
+  },
+  {
     accessorKey: "amount_paid",
     size: 110,
     header: "Paid",
@@ -132,7 +138,16 @@ export const createPaymentColumns = (): ColumnDef<PaymentListRow>[] => [
     accessorKey: "payment_date",
     size: 120,
     header: "Paid At",
-    cell: ({ row }) => formatDate(row.original.payment_date),
+    cell: ({ row }) => {
+      const dates = [
+        ...new Set(
+          row.original.records
+            .map(({ payment_date }) => payment_date)
+            .filter((date): date is string => Boolean(date)),
+        ),
+      ];
+      return dates.length ? dates.map(formatDate).join(", ") : "—";
+    },
   },
   {
     accessorKey: "receipt",
@@ -149,7 +164,12 @@ export const createPaymentColumns = (): ColumnDef<PaymentListRow>[] => [
       row.original.records.some((payment) =>
         filterValue.includes(payment.payment_type),
       ),
-    cell: ({ row }) => formatValuesRemoveUnderscores(row.original.payment_type),
+    cell: ({ row }) => {
+      const types = [
+        ...new Set(row.original.records.map(({ payment_type }) => payment_type)),
+      ];
+      return types.map(formatValuesRemoveUnderscores).join(", ");
+    },
   },
   {
     accessorKey: "notes",

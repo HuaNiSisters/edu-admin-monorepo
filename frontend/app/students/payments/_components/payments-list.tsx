@@ -30,26 +30,21 @@ const PaymentsList = ({ payments, paymentFilters }: PaymentsListProps) => {
   const paymentGroups = useMemo(() => {
     const groups = new Map<string, PaymentWithDetails[]>();
     for (const payment of payments) {
-      const receipt = payment.receipt?.trim();
-      const key = receipt
-        ? JSON.stringify([
-            payment.student_id,
-            payment.term_id,
-            receipt,
-            payment.payment_date,
-            payment.payment_type,
-            payment.follow_up_date,
-            payment.is_trial_follow_up,
-            payment.notes,
-          ])
-        : `payment:${payment.payment_id}`;
+      const key = JSON.stringify([payment.student_id, payment.term_id]);
       groups.set(key, [...(groups.get(key) ?? []), payment]);
     }
 
     return [...groups.values()].map((records): PaymentListRow => {
       const firstPayment = records[0]!;
-      const amountDue = records.reduce(
-        (total, record) => total + record.amount_due,
+      const enrolments = new Map<string, PaymentWithDetails>();
+      for (const record of records) {
+        if (!enrolments.has(record.enrolment_id)) {
+          enrolments.set(record.enrolment_id, record);
+        }
+      }
+      const uniqueEnrolments = [...enrolments.values()];
+      const amountDue = uniqueEnrolments.reduce(
+        (total, record) => total + record.subject_price,
         0,
       );
       const amountPaid = records.reduce(
@@ -58,8 +53,15 @@ const PaymentsList = ({ payments, paymentFilters }: PaymentsListProps) => {
       );
       const subjects = [
         ...new Set(
-          records.map(({ subject_name }) => subject_name).filter(Boolean),
+          uniqueEnrolments
+            .map(({ subject_name, grade }) =>
+              subject_name ? `${subject_name} (Grade ${grade})` : "",
+            )
+            .filter(Boolean),
         ),
+      ];
+      const receipts = [
+        ...new Set(records.map(({ receipt }) => receipt.trim()).filter(Boolean)),
       ];
 
       return {
@@ -68,6 +70,7 @@ const PaymentsList = ({ payments, paymentFilters }: PaymentsListProps) => {
         amount_paid: amountPaid,
         amount_outstanding: Math.max(0, amountDue - amountPaid),
         subject_name: subjects.join(", "),
+        receipt: receipts.join(", "),
         status: (amountPaid <= 0
           ? "unpaid"
           : amountPaid >= amountDue
