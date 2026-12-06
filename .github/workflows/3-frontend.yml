@@ -54,12 +54,9 @@ jobs:
           ADMIN_EMAILS: ${{ vars.ADMIN_EMAILS }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ENV: ${{ github.ref_name == 'release' && 'production' || 'preview' }}
-          VERCEL_PROJECT_NAME: "edu-admin-frontend"
-          VERCEL_SCOPE: "PEAK"  # Added scope variable
         run: |
           RAW_BRANCH="${{ steps.meta.outputs.raw_branch_name }}"
           
-          # Move into frontend to run the local next build script safely
           cd ./frontend && npm run build && cd ..
           
           if [ "$VERCEL_ENV" == "production" ]; then
@@ -68,24 +65,8 @@ jobs:
           else
             npx vercel build --token=$VERCEL_TOKEN --cwd ./frontend
             
-            # 1. Capture ONLY the deployment URL
-            RAW_DEPLOY_URL=$(npx vercel deploy --prebuilt --token=$VERCEL_TOKEN --cwd ./frontend)
-            DEPLOYMENT_URL=$(echo "$RAW_DEPLOY_URL" | grep -oE "https://[a-zA-Z0-9.-]+\.vercel\.app" | head -n 1)
-            echo "Cleaned Deployment URL extracted: $DEPLOYMENT_URL"
-            
-            # 2. Sanitize the branch name for URL compatibility
-            CLEAN_BRANCH=$(echo "$RAW_BRANCH" | sed 's/[^a-zA-Z0-9-]/~/g' | tr '[:upper:]' '[:lower:]')
-            
-            # 3. Define your target static preview domain
-            STATIC_ALIAS="edu-admin-frontend-${CLEAN_BRANCH}.vercel.app"
-            
-            # 4. FIXED: Programmatically add the subdomain with scope authorization
-            echo "Registering $STATIC_ALIAS to project $VERCEL_PROJECT_NAME under scope $VERCEL_SCOPE..."
-            npx vercel domains add "$STATIC_ALIAS" "$VERCEL_PROJECT_NAME" --token=$VERCEL_TOKEN --scope=$VERCEL_SCOPE --cwd ./frontend
-            
-            # 5. FIXED: Bind the hashed deployment to your persistent preview URL with scope authorization
-            echo "Mapping deployment snapshot to static URL: https://$STATIC_ALIAS"
-            npx vercel alias set "$DEPLOYMENT_URL" "$STATIC_ALIAS" --token=$VERCEL_TOKEN --scope=$VERCEL_SCOPE
-            
-            echo "Deployment complete. Preview URL: https://$STATIC_ALIAS"
+            # This triggers the automatic routing on Vercel's side matching your domain setting
+            npx vercel deploy --prebuilt --token=$VERCEL_TOKEN --cwd ./frontend \
+              --meta githubDeployment=1 \
+              --meta githubCommitRef="$RAW_BRANCH"
           fi
