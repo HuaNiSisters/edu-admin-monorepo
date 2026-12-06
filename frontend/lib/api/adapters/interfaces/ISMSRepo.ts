@@ -1,6 +1,8 @@
 import {
   OwingSmsContext,
   OwingSmsSend,
+  StudentSmsSend,
+  StudentSmsContext,
   CreateSMSTemplateRequest,
   GetSMSTemplateResponse,
   SMSTemplateSummary,
@@ -10,6 +12,7 @@ import {
 interface ISMSRepo {
   getSmsSendMode: () => Promise<{ mock: boolean }>;
   getOwingSmsSendsAsync: () => Promise<OwingSmsSend[]>;
+  getStudentSmsSendsAsync: (termId: string) => Promise<StudentSmsSend[]>;
   getSMSTemplatesAsync: () => Promise<SMSTemplateSummary[]>;
   createSMSTemplateAsync: (
     data: CreateSMSTemplateRequest,
@@ -24,6 +27,7 @@ interface ISMSRepo {
     toPhoneNumber: string,
     templateVariables?: Record<string, string>,
     owing?: OwingSmsContext,
+    student?: StudentSmsContext,
   ) => Promise<void>;
 }
 

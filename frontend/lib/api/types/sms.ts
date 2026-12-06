@@ -29,8 +29,16 @@ export interface UpdateSMSTemplateRequest {
 export type CreateSMSTemplateRequest = UpdateSMSTemplateRequest;
 
 export type OwingSmsContext = { enrolmentId: string; termId: string };
+export type StudentSmsContext = { studentId: string; termId: string };
 export type OwingSmsSend = {
   enrolment_id: string;
+  term_id: string;
+  template_id: string;
+  phone_number: string;
+  sent_at: string;
+};
+export type StudentSmsSend = {
+  student_id: string;
   term_id: string;
   template_id: string;
   phone_number: string;

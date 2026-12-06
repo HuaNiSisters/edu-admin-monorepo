@@ -2,6 +2,8 @@ import { ISMSRepo } from "../api/adapters/interfaces";
 import {
   OwingSmsContext,
   OwingSmsSend,
+  StudentSmsSend,
+  StudentSmsContext,
   CreateSMSTemplateRequest,
   UpdateSMSTemplateRequest,
 } from "../api/types/sms";
@@ -9,6 +11,10 @@ import {
 function SMSService(apiWrapper: ISMSRepo) {
   async function getOwingSmsSendsAsync(): Promise<OwingSmsSend[]> {
     return apiWrapper.getOwingSmsSendsAsync();
+  }
+
+  async function getStudentSmsSendsAsync(termId: string): Promise<StudentSmsSend[]> {
+    return apiWrapper.getStudentSmsSendsAsync(termId);
   }
 
   async function getSMSTemplatesAsync() {
@@ -40,18 +46,21 @@ function SMSService(apiWrapper: ISMSRepo) {
     toPhoneNumber: string,
     templateVariables?: Record<string, string>,
     owing?: OwingSmsContext,
+    student?: StudentSmsContext,
   ): Promise<void> {
     await apiWrapper.sendSMSTemplateAsync(
       templateId,
       toPhoneNumber,
       templateVariables,
       owing,
+      student,
     );
   }
 
   return {
     getSmsSendMode: apiWrapper.getSmsSendMode,
     getOwingSmsSendsAsync,
+    getStudentSmsSendsAsync,
     getSMSTemplatesAsync,
     createSMSTemplateAsync,
     getSMSTemplateByIdAsync,

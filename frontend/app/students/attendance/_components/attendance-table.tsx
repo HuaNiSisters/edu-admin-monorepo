@@ -1,15 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Checkbox } from "@/components/ui/checkbox";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   ClassTimeWithSubjectAndTutor,
   Term,
@@ -21,7 +12,7 @@ import { LoadingBar } from "@/components/loading-bar";
 import Link from "next/link";
 import { useAuth } from "@/hooks/use-auth";
 import { smsService } from "@/lib/services";
-import type { SMSTemplateSummary } from "@/lib/api/types/sms";
+import type { SMSTemplateSummary, StudentSmsSend } from "@/lib/api/types/sms";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -30,8 +21,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { formatPhoneNumber, toSmsPhoneNumber } from "@/utils/phone-utils";
+import { toSmsPhoneNumber } from "@/utils/phone-utils";
 import { toast } from "sonner";
+import { Check, X } from "lucide-react";
+import AttendanceGrid, { type AttendanceGridClass, type AttendanceGridStudent } from "./attendance-grid";
+import AttendanceSmsDialog from "./attendance-sms-dialog";
 
 export type AttendanceStatus = "present" | "absent" | null;
 
@@ -125,8 +119,11 @@ const AttendanceTable = ({ classData, term }: AttendanceTableProps) => {
   const { isUserAdmin } = useAuth();
   const isAdmin = isUserAdmin();
   const [generalTemplates, setGeneralTemplates] = useState<SMSTemplateSummary[]>([]);
-  const [selectedTemplateByStudent, setSelectedTemplateByStudent] = useState<Record<string, string>>({});
-  const [sendingForStudent, setSendingForStudent] = useState<string | null>(null);
+  const [studentSmsSends, setStudentSmsSends] = useState<StudentSmsSend[]>([]);
+  const [smsStatusError, setSmsStatusError] = useState("");
+  const [selectedStudentIds, setSelectedStudentIds] = useState<Set<string>>(new Set());
+  const [selectedTemplateId, setSelectedTemplateId] = useState("");
+  const [sending, setSending] = useState(false);
   const [studentAndAttendanceMap, setStudentAndAttendanceMap] = useState<
     StudentAttendanceRow[]
   >([]);
@@ -145,49 +142,69 @@ const AttendanceTable = ({ classData, term }: AttendanceTableProps) => {
     return () => { cancelled = true; };
   }, [isAdmin]);
 
-  const templateById = useMemo(
-    () => new Map(generalTemplates.map((template) => [template.id, template])),
-    [generalTemplates],
-  );
+  useEffect(() => {
+    if (!isAdmin || !term?.term_id) {
+      setStudentSmsSends([]);
+      setSmsStatusError("");
+      return;
+    }
+    let cancelled = false;
+    setSmsStatusError("");
+    smsService.getStudentSmsSendsAsync(term.term_id).then((sends) => {
+      if (!cancelled) setStudentSmsSends(sends);
+    }).catch(() => {
+      if (!cancelled) setSmsStatusError("Sent-message history is unavailable. Check that the backend API is running and connected to the database.");
+    });
+    return () => { cancelled = true; };
+  }, [isAdmin, term?.term_id]);
 
-  async function sendGeneralMessage(student: StudentAttendanceRow) {
-    const templateId = selectedTemplateByStudent[student.studentId];
-    const template = templateById.get(templateId);
-    const parent = student.parents[0];
-    const phone = toSmsPhoneNumber(parent?.mobile || student.studentMobile);
-    if (!template || !phone) {
-      toast.error("This student has no valid phone number for SMS.");
-      return;
+  const studentHasTemplateSend = (student: StudentAttendanceRow, templateId: string) => {
+    const phone = toSmsPhoneNumber(student.parents[0]?.mobile || student.studentMobile);
+    return Boolean(phone && studentSmsSends.some((send) => send.student_id === student.studentId && send.term_id === term?.term_id && send.template_id === templateId && toSmsPhoneNumber(send.phone_number) === phone));
+  };
+
+  async function sendToSelected() {
+    const template = generalTemplates.find((item) => item.id === selectedTemplateId);
+    const selected = studentAndAttendanceMap.filter((student) => selectedStudentIds.has(student.studentId));
+    if (!template || !selected.length || !term?.term_id) return;
+    setSending(true);
+    let sentCount = 0;
+    for (const student of selected) {
+      const parent = student.parents[0];
+      const phone = toSmsPhoneNumber(parent?.mobile || student.studentMobile);
+      if (!phone) continue;
+      const fullName = `${student.firstName} ${student.lastName}`.trim();
+      const values: Record<string, string> = {
+        "student.full_name": fullName,
+        "student.first_name": student.firstName,
+        "student.last_name": student.lastName,
+        "student.mobile": student.studentMobile,
+        "parent1.full_name": parent ? `${parent.firstName} ${parent.lastName}`.trim() : "",
+        "parent1.first_name": parent?.firstName ?? "",
+        "parent1.last_name": parent?.lastName ?? "",
+        "parent1.phone": parent?.mobile ?? "",
+      };
+      if (template.variables.some((variable) => !values[variable]?.trim())) continue;
+      try {
+        await smsService.sendSMSTemplateAsync(
+          template.id,
+          phone,
+          Object.fromEntries(template.variables.map((variable) => [variable, values[variable]])),
+          undefined,
+          { studentId: student.studentId, termId: term.term_id },
+        );
+        sentCount += 1;
+        setStudentSmsSends((previous) => [
+          ...previous.filter((send) => !(send.student_id === student.studentId && send.term_id === term.term_id && send.template_id === template.id && send.phone_number === phone)),
+          { student_id: student.studentId, term_id: term.term_id, template_id: template.id, phone_number: phone, sent_at: new Date().toISOString() },
+        ]);
+      } catch {
+        // Keep sending to the remaining selected students.
+      }
     }
-    const fullName = `${student.firstName} ${student.lastName}`.trim();
-    const values: Record<string, string> = {
-      "student.full_name": fullName,
-      "student.first_name": student.firstName,
-      "student.last_name": student.lastName,
-      "student.mobile": student.studentMobile,
-      "parent1.full_name": parent ? `${parent.firstName} ${parent.lastName}`.trim() : "",
-      "parent1.first_name": parent?.firstName ?? "",
-      "parent1.last_name": parent?.lastName ?? "",
-      "parent1.phone": parent?.mobile ?? "",
-    };
-    const missing = template.variables.filter((variable) => !values[variable]?.trim());
-    if (missing.length) {
-      toast.error(`Missing template details: ${missing.join(", ")}`);
-      return;
-    }
-    setSendingForStudent(student.studentId);
-    try {
-      await smsService.sendSMSTemplateAsync(
-        template.id,
-        phone,
-        Object.fromEntries(template.variables.map((variable) => [variable, values[variable]])),
-      );
-      toast.success(`Message sent to ${parent ? `${parent.firstName} ${parent.lastName}`.trim() : fullName}.`);
-    } catch {
-      toast.error("Unable to send SMS.");
-    } finally {
-      setSendingForStudent(null);
-    }
+    setSending(false);
+    if (sentCount) toast.success(`Message sent to ${sentCount} student${sentCount === 1 ? "" : "s"}.`);
+    else toast.error("No messages were sent. Check phone numbers and template details.");
   }
 
   // Fetch enrolments + attendance when term changes
@@ -212,6 +229,10 @@ const AttendanceTable = ({ classData, term }: AttendanceTableProps) => {
     });
   }, [term?.term_id, classData?.class_id, run, classData, isAdmin]);
 
+  useEffect(() => {
+    setSelectedStudentIds(new Set());
+  }, [term?.term_id, classData?.class_id]);
+
   const weeks =
     term && classData
       ? generateWeeks(
@@ -220,6 +241,16 @@ const AttendanceTable = ({ classData, term }: AttendanceTableProps) => {
           classData.day_of_week,
         )
       : [];
+
+  const gridClasses: AttendanceGridClass[] = classData ? [{
+    classId: classData.class_id,
+    label: `${classData.subject_name} · Grade ${classData.grade} · ${classData.day_of_week} ${classData.start_time}`,
+    weeks: weeks.map((week) => ({ number: week.week, date: week.lessonDate, isCurrentWeek: week.isCurrentWeek })),
+  }] : [];
+  const gridStudents: (StudentAttendanceRow & AttendanceGridStudent)[] = studentAndAttendanceMap.map((student) => ({
+    ...student,
+    attendanceByClass: classData ? { [classData.class_id]: student.attendanceRecords } : {},
+  }));
 
   const handleToggle = useCallback(
     async (studentId: string, week: number) => {
@@ -262,92 +293,40 @@ const AttendanceTable = ({ classData, term }: AttendanceTableProps) => {
   );
 
   return (
-    <div className="rounded-md border p-2 bg-primary-foreground">
+    <div>
       <LoadingBar isLoading={isPending} />
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-[100px]">Student</TableHead>
-            {isAdmin && <TableHead className="min-w-[260px]">General message</TableHead>}
-            {weeks.map((w) => (
-              <TableHead
-                key={w.week}
-                className={`text-center ${w.isCurrentWeek ? "font-bold" : ""}`}
-              >
-                <div>Week {w.week}</div>
-                <div className="text-xs text-gray-500">
-                  {w.lessonDate.toLocaleDateString("en-AU", {
-                    day: "2-digit",
-                    month: "short",
-                  })}
-                </div>
-              </TableHead>
+      <AttendanceGrid
+        classes={gridClasses}
+        students={gridStudents}
+        isAdmin={isAdmin}
+        selectedStudentIds={selectedStudentIds}
+        onToggleStudent={(studentId, selected) => setSelectedStudentIds((previous) => {
+          const next = new Set(previous);
+          if (selected) next.add(studentId);
+          else next.delete(studentId);
+          return next;
+        })}
+        onToggleAll={(selected) => setSelectedStudentIds(selected ? new Set(studentAndAttendanceMap.map((student) => student.studentId)) : new Set())}
+        onToggleAttendance={(studentId, _classId, week) => void handleToggle(studentId, week)}
+        renderStudentCell={(student) => (
+          <div className="space-y-1">
+          <Link href={`/student/${student.studentId}`} className="hover:underline">{student.firstName} {student.lastName}</Link>
+          {isAdmin && generalTemplates.map((template) => (
+              <div key={template.id} className="flex items-center gap-2 text-sm">
+                <span>{template.name}:</span>
+                {studentHasTemplateSend(student, template.id) ? <Check className="size-4 text-green-600" aria-label="Sent" /> : <X className="size-4 text-destructive" aria-label="Not sent" />}
+              </div>
             ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {studentAndAttendanceMap.map((student) => (
-            <TableRow key={student.studentId}>
-              {/* Student column */}
-              <TableCell className="py-3">
-                <Link href={`/student/${student.studentId}`}>
-                  {student.firstName} {student.lastName}
-                </Link>
-              </TableCell>
-
-              {isAdmin && (
-                <TableCell>
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <Select
-                        value={selectedTemplateByStudent[student.studentId] ?? ""}
-                        onValueChange={(value) => setSelectedTemplateByStudent((current) => ({ ...current, [student.studentId]: value }))}
-                      >
-                        <SelectTrigger className="w-[180px]">
-                          <SelectValue placeholder="Choose template" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {generalTemplates.map((template) => (
-                            <SelectItem key={template.id} value={template.id}>{template.name}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <Button
-                        size="sm"
-                        disabled={!selectedTemplateByStudent[student.studentId] || sendingForStudent === student.studentId || !toSmsPhoneNumber(student.parents[0]?.mobile || student.studentMobile)}
-                        onClick={() => void sendGeneralMessage(student)}
-                      >
-                        {sendingForStudent === student.studentId ? "Sending…" : "Send"}
-                      </Button>
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      To {student.parents[0] ? `${student.parents[0].firstName} ${student.parents[0].lastName}`.trim() : `${student.firstName} ${student.lastName}`} · {formatPhoneNumber(student.parents[0]?.mobile || student.studentMobile) || "No mobile"}
-                    </div>
-                  </div>
-                </TableCell>
-              )}
-
-              {/* Week columns */}
-              {weeks.map((w) => {
-                const record = student.attendanceRecords.find(
-                  (a) => a.week === w.week,
-                );
-
-                return (
-                  <TableCell key={w.week} className={`text-center`}>
-                    <Checkbox
-                      checked={record?.status === "present"}
-                      onCheckedChange={() => {
-                        handleToggle(student.studentId, w.week);
-                      }}
-                    />
-                  </TableCell>
-                );
-              })}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+          </div>
+        )}
+        toolbar={isAdmin ? (
+          <div className="flex flex-wrap items-center justify-end gap-2">
+          <span className="text-sm text-muted-foreground">{selectedStudentIds.size} selected</span>
+          <AttendanceSmsDialog students={studentAndAttendanceMap} selectedIds={selectedStudentIds} templates={generalTemplates} termId={term?.term_id ?? ""} onSent={(sends) => setStudentSmsSends((previous) => [...previous.filter((item) => !sends.some((send) => send.student_id === item.student_id && send.term_id === item.term_id && send.template_id === item.template_id && send.phone_number === item.phone_number)), ...sends])} />
+          {smsStatusError && <span className="text-sm text-destructive" role="alert">{smsStatusError}</span>}
+          </div>
+        ) : null}
+      />
     </div>
   );
 };

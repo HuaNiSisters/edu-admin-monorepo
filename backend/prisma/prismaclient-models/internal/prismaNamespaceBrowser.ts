@@ -67,6 +67,7 @@ export const ModelName = {
   SmsTemplate: 'SmsTemplate',
   TutorDetails: 'TutorDetails',
   OwingSmsSend: 'OwingSmsSend',
+  StudentSmsSend: 'StudentSmsSend',
   SmsSendAttempt: 'SmsSendAttempt',
   Enquiry: 'Enquiry'
 } as const
@@ -299,6 +300,17 @@ export const OwingSmsSendScalarFieldEnum = {
 } as const
 
 export type OwingSmsSendScalarFieldEnum = (typeof OwingSmsSendScalarFieldEnum)[keyof typeof OwingSmsSendScalarFieldEnum]
+
+
+export const StudentSmsSendScalarFieldEnum = {
+  student_id: 'student_id',
+  term_id: 'term_id',
+  template_id: 'template_id',
+  phone_number: 'phone_number',
+  sent_at: 'sent_at'
+} as const
+
+export type StudentSmsSendScalarFieldEnum = (typeof StudentSmsSendScalarFieldEnum)[keyof typeof StudentSmsSendScalarFieldEnum]
 
 
 export const SmsSendAttemptScalarFieldEnum = {

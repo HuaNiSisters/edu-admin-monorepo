@@ -21,6 +21,8 @@ const FilterContent = ({
   options,
   columnFilters,
   setColumnFilters,
+  disabled = false,
+  required = false,
 }: {
   filterValue: string;
   filterName: string;
@@ -28,6 +30,8 @@ const FilterContent = ({
   options: string[];
   columnFilters: ColumnFiltersState;
   setColumnFilters: React.Dispatch<React.SetStateAction<ColumnFiltersState>>;
+  disabled?: boolean;
+  required?: boolean;
 }) => {
   const getSelected = (id: string): string[] =>
     (columnFilters.find((f) => f.id === id)?.value as string[]) ?? [];
@@ -50,6 +54,7 @@ const FilterContent = ({
   const selected = getSelected(filterValue);
   const visible = selected.slice(0, MAX_VISIBLE_BADGES);
   const overflow = selected.length - visible.length;
+  const label = <>{filterName}{required && <span className="ml-0.5 text-destructive" aria-hidden="true">*</span>}</>;
 
   return (
     <DropdownMenu>
@@ -58,12 +63,13 @@ const FilterContent = ({
           variant="outline"
           size="sm"
           className="h-auto gap-1.5 border-dashed py-1.5"
+          disabled={disabled}
         >
           {selected.length === 0 ? (
-            filterName
+            label
           ) : (
             <>
-              <span className="text-muted-foreground">{filterName}:</span>
+              <span className="text-muted-foreground">{label}:</span>
               <div className="flex flex-wrap items-center gap-1">
                 {visible.map((value) => (
                   <Badge
@@ -90,7 +96,7 @@ const FilterContent = ({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-[200px]">
         <DropdownMenuLabel className="flex items-center justify-between">
-          {filterName}
+          {label}
           {selected.length > 0 && (
             <button
               className="text-xs font-normal text-muted-foreground hover:underline"
