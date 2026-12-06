@@ -45,10 +45,10 @@ jobs:
           npx vercel link --yes --project "$VERCEL_PROJECT_NAME" --token "$VERCEL_TOKEN"
 
           if [ "$VERCEL_ENV" == "production" ]; then
-            npx vercel env add TWILIO_ACCOUNT_SID production --force --token "$VERCEL_TOKEN" <<< "$TWILIO_ACCOUNT_SID"
-            npx vercel env add TWILIO_AUTH_TOKEN production --force --token "$VERCEL_TOKEN" <<< "$TWILIO_AUTH_TOKEN"
-            npx vercel env add TWILIO_PHONE_NUMBER production --force --token "$VERCEL_TOKEN" <<< "$TWILIO_PHONE_NUMBER"
-            npx vercel env add ALLOWED_ORIGIN production --force --token "$VERCEL_TOKEN" <<< "$ALLOWED_ORIGIN"
+            npx vercel env add TWILIO_ACCOUNT_SID production --no-sensitive --force --token "$VERCEL_TOKEN" <<< "$TWILIO_ACCOUNT_SID"
+            npx vercel env add TWILIO_AUTH_TOKEN production --no-sensitive --force --token "$VERCEL_TOKEN" <<< "$TWILIO_AUTH_TOKEN"
+            npx vercel env add TWILIO_PHONE_NUMBER production --no-sensitive --force --token "$VERCEL_TOKEN" <<< "$TWILIO_PHONE_NUMBER"
+            npx vercel env add ALLOWED_ORIGIN production --no-sensitive --force --token "$VERCEL_TOKEN" <<< "$ALLOWED_ORIGIN"
           else
             npx vercel env add TWILIO_ACCOUNT_SID preview "$RAW_BRANCH" --no-sensitive --force --token "$VERCEL_TOKEN" <<< "$TWILIO_ACCOUNT_SID"
             npx vercel env add TWILIO_AUTH_TOKEN preview "$RAW_BRANCH" --no-sensitive --force --token "$VERCEL_TOKEN" <<< "$TWILIO_AUTH_TOKEN"
