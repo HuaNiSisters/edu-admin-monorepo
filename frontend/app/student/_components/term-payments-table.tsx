@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Edit, FileText, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -44,6 +44,67 @@ type TermPaymentsTableProps = {
   onChange: () => void;
 };
 
+type PaymentDisplayGroup = {
+  payment: PaymentWithDetails;
+  records: PaymentWithDetails[];
+};
+
+function groupPaymentRecords(
+  payments: PaymentWithDetails[],
+): PaymentDisplayGroup[] {
+  const groups = new Map<string, PaymentWithDetails[]>();
+
+  for (const payment of payments) {
+    const receipt = payment.receipt?.trim();
+    const key = receipt
+      ? JSON.stringify([
+          receipt,
+          payment.payment_date,
+          payment.payment_type,
+          payment.follow_up_date,
+          payment.is_trial_follow_up,
+          payment.notes,
+        ])
+      : `payment:${payment.payment_id}`;
+    groups.set(key, [...(groups.get(key) ?? []), payment]);
+  }
+
+  return [...groups.values()].map((records) => {
+    const firstPayment = records[0]!;
+    const amountDue = records.reduce(
+      (total, record) => total + record.amount_due,
+      0,
+    );
+    const amountPaid = records.reduce(
+      (total, record) => total + record.amount_paid,
+      0,
+    );
+    const amountOutstanding = records.reduce(
+      (total, record) => total + record.amount_outstanding,
+      0,
+    );
+    const subjects = [
+      ...new Set(records.map(({ subject_name }) => subject_name).filter(Boolean)),
+    ];
+
+    return {
+      records,
+      payment: {
+        ...firstPayment,
+        amount_due: amountDue,
+        amount_paid: amountPaid,
+        amount_outstanding: amountOutstanding,
+        subject_name: subjects.join(", "),
+        status: (amountPaid <= 0
+          ? "unpaid"
+          : amountPaid >= amountDue
+            ? "paid"
+            : "partial") as PaymentWithDetails["status"],
+      },
+    };
+  });
+}
+
 const TermPaymentsTable = ({
   studentId,
   term,
@@ -53,10 +114,10 @@ const TermPaymentsTable = ({
   onChange,
 }: TermPaymentsTableProps) => {
   const [editDialogOpen, setEditDialogOpen] = useState(false);
-  const [editingPayment, setEditingPayment] =
-    useState<PaymentWithDetails | null>(null);
-  const [paymentToDelete, setPaymentToDelete] =
-    useState<PaymentWithDetails | null>(null);
+  const [editingPaymentGroup, setEditingPaymentGroup] =
+    useState<PaymentDisplayGroup | null>(null);
+  const [paymentGroupToDelete, setPaymentGroupToDelete] =
+    useState<PaymentDisplayGroup | null>(null);
   const [isDeletingPayment, setIsDeletingPayment] = useState(false);
   const deletePaymentTrigger = useRef<HTMLButtonElement>(null);
   const [enrolmentToDelete, setEnrolmentToDelete] =
@@ -65,31 +126,42 @@ const TermPaymentsTable = ({
     useState<EnrolmentWithClassAndTerm | null>(null);
   const [classStartDate, setClassStartDate] = useState("");
 
-  const openEditDialog = (payment: PaymentWithDetails) => {
-    setEditingPayment(payment);
+  const openEditDialog = (group: PaymentDisplayGroup) => {
+    setEditingPaymentGroup(group);
     setEditDialogOpen(true);
   };
 
   const deletePayment = async () => {
-    if (!paymentToDelete || isDeletingPayment) return;
+    if (!paymentGroupToDelete || isDeletingPayment) return;
 
     setIsDeletingPayment(true);
     try {
-      await paymentService.deletePaymentAsync(paymentToDelete.payment_id);
+      await paymentService.deletePaymentsAsync(
+        paymentGroupToDelete.records.map(({ payment_id }) => payment_id),
+      );
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Failed to delete payment.");
       return;
     } finally {
       setIsDeletingPayment(false);
     }
-    setPaymentToDelete(null);
+    setPaymentGroupToDelete(null);
     toast.success("Payment deleted.");
     onChange();
   };
 
-  const downloadInvoice = async (payment: PaymentWithDetails) => {
+  const downloadInvoice = async (group: PaymentDisplayGroup) => {
     try {
-      await downloadStudentInvoice({ payment, term, enrolments });
+      const enrolmentIds = new Set(
+        group.records.map(({ enrolment_id }) => enrolment_id),
+      );
+      await downloadStudentInvoice({
+        payment: group.payment,
+        term,
+        enrolments: enrolments.filter(({ enrolment_id }) =>
+          enrolmentIds.has(enrolment_id),
+        ),
+      });
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : "Failed to download invoice.",
@@ -162,6 +234,7 @@ const TermPaymentsTable = ({
   const subjectNames = enrolments
     .map((enrolment) => enrolment.ClassTime.SubjectOffering.subject_name)
     .join(", ");
+  const paymentGroups = useMemo(() => groupPaymentRecords(payments), [payments]);
 
   const subjectRows: EnrolmentSubjectRow[] = enrolments.map((enrolment) => ({
     id: enrolment.enrolment_id,
@@ -177,45 +250,46 @@ const TermPaymentsTable = ({
     fees: Number(enrolment.ClassTime.SubjectOffering.price_per_term),
   }));
 
-  const paymentColumns: ReusableTableColumn<PaymentWithDetails>[] = [
+  const paymentColumns: ReusableTableColumn<PaymentDisplayGroup>[] = [
     {
       key: "date_paid",
       header: "Date Paid",
-      cell: (payment: PaymentWithDetails) => formatDate(payment.payment_date),
+      cell: ({ payment }) => formatDate(payment.payment_date),
     },
     {
       key: "amount",
       header: "Amount",
-      cell: (payment: PaymentWithDetails) =>
+      cell: ({ payment }) =>
         formatCurrency(payment.amount_paid),
     },
     {
       key: "subject",
       header: "Subject",
-      cell: () => subjectNames || "—",
+      cell: ({ payment }) =>
+        payment.subject_name || subjectNames || "—",
     },
     {
       key: "payment_type",
       header: "Payment Type",
-      cell: (payment: PaymentWithDetails) =>
+      cell: ({ payment }) =>
         formatValuesRemoveUnderscores(payment.payment_type),
     },
     {
       key: "is_trial_follow_up",
       header: "5-week trial",
-      cell: (payment: PaymentWithDetails) =>
+      cell: ({ payment }) =>
         payment.is_trial_follow_up ? "Yes" : "No",
     },
     {
       key: "receipt",
       header: "Receipt Number",
-      cell: (payment: PaymentWithDetails) => payment.receipt?.trim() || "—",
+      cell: ({ payment }) => payment.receipt?.trim() || "—",
     },
     {
       key: "notes",
       header: "Notes",
       className: "whitespace-normal",
-      cell: (payment: PaymentWithDetails) => (
+      cell: ({ payment }) => (
         <div className="max-w-[420px] whitespace-normal">
           {payment.notes || "—"}
         </div>
@@ -224,12 +298,12 @@ const TermPaymentsTable = ({
     {
       key: "actions",
       header: "Actions",
-      cell: (payment: PaymentWithDetails) => (
+      cell: (group) => (
         <div className="flex gap-2">
           <Button
             className="bg-blue-600 text-white hover:bg-blue-700"
             size="icon"
-            onClick={() => openEditDialog(payment)}
+            onClick={() => openEditDialog(group)}
             aria-label="Edit payment"
           >
             <Edit className="size-4" />
@@ -237,7 +311,7 @@ const TermPaymentsTable = ({
           <Button
             className="bg-lime-600 text-white hover:bg-lime-700"
             size="icon"
-            onClick={() => downloadInvoice(payment)}
+            onClick={() => downloadInvoice(group)}
             aria-label="Download PDF invoice"
             title="Download PDF invoice"
           >
@@ -248,7 +322,7 @@ const TermPaymentsTable = ({
             size="icon"
             onClick={(event) => {
               deletePaymentTrigger.current = event.currentTarget;
-              setPaymentToDelete(payment);
+              setPaymentGroupToDelete(group);
             }}
             aria-label="Delete payment"
           >
@@ -265,9 +339,9 @@ const TermPaymentsTable = ({
   return (
     <div className="space-y-6">
       <Dialog
-        open={paymentToDelete !== null}
+        open={paymentGroupToDelete !== null}
         onOpenChange={(open) => {
-          if (!open && !isDeletingPayment) setPaymentToDelete(null);
+          if (!open && !isDeletingPayment) setPaymentGroupToDelete(null);
         }}
       >
         <DialogContent
@@ -277,15 +351,20 @@ const TermPaymentsTable = ({
           <DialogHeader>
             <DialogTitle>Delete payment?</DialogTitle>
             <DialogDescription>
-              Payment {paymentToDelete?.receipt || paymentToDelete?.payment_id} and its follow-ups
-              will be permanently deleted. This cannot be undone.
+              Payment{" "}
+              {paymentGroupToDelete?.payment.receipt ||
+                paymentGroupToDelete?.payment.payment_id}
+              {paymentGroupToDelete?.records.length === 1
+                ? " and its follow-ups"
+                : " and all enrolment allocations"} will be permanently deleted.
+              This cannot be undone.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button
               type="button"
               variant="outline"
-              onClick={() => setPaymentToDelete(null)}
+              onClick={() => setPaymentGroupToDelete(null)}
               disabled={isDeletingPayment}
             >
               Cancel
@@ -355,9 +434,16 @@ const TermPaymentsTable = ({
         term={term}
         enrolments={enrolments}
         isOpen={editDialogOpen}
-        payment={editingPayment}
-        onClose={() => setEditDialogOpen(false)}
-        onSaved={onChange}
+        payment={editingPaymentGroup?.payment ?? null}
+        paymentGroup={editingPaymentGroup?.records}
+        onClose={() => {
+          setEditDialogOpen(false);
+          setEditingPaymentGroup(null);
+        }}
+        onSaved={() => {
+          setEditingPaymentGroup(null);
+          onChange();
+        }}
       />
 
       <section className="space-y-3">
@@ -387,8 +473,8 @@ const TermPaymentsTable = ({
 
         <ReusableTable
           columns={paymentColumns}
-          data={payments}
-          getRowKey={(payment) => payment.payment_id}
+          data={paymentGroups}
+          getRowKey={(group) => group.records[0]?.payment_id ?? "payment"}
           emptyMessage="No payments recorded for this term."
           containerClassName="border-slate-700 bg-slate-800"
           rowClassName="border-slate-700 bg-slate-800 text-white hover:bg-slate-700"
