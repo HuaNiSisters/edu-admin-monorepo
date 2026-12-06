@@ -55,6 +55,12 @@ jobs:
           source .vercel/.env.*.local
           set +a
 
+          if [ -z "$DIRECT_DB_URL" ]; then
+            echo "DIRECT_DB_URL is not set"
+            exit 1
+          fi
+          echo "DIRECT_DB_URL=$DIRECT_DB_URL"
+
           npm run prisma-migrate
 
           # npm run build
