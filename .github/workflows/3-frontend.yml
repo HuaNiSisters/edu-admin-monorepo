@@ -54,6 +54,10 @@ jobs:
           ADMIN_EMAILS: ${{ vars.ADMIN_EMAILS }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ENV: ${{ github.ref_name == 'release' && 'production' || 'preview' }}
+          
+          # FIXED: Aligned with your Team Scope and Project layout
+          VERCEL_PROJECT_NAME: "edu-admin-frontend"                 
+          VERCEL_SCOPE: "peak"       
         run: |
           RAW_BRANCH="${{ steps.meta.outputs.raw_branch_name }}"
           
@@ -65,8 +69,22 @@ jobs:
           else
             npx vercel build --token=$VERCEL_TOKEN --cwd ./frontend
             
-            # This triggers the automatic routing on Vercel's side matching your domain setting
-            npx vercel deploy --prebuilt --token=$VERCEL_TOKEN --cwd ./frontend \
-              --meta githubDeployment=1 \
-              --meta githubCommitRef="$RAW_BRANCH"
+            # 1. Capture the unique deployment URL under the 'peak' team scope
+            RAW_DEPLOY_URL=$(npx vercel deploy --prebuilt --token=$VERCEL_TOKEN --scope=$VERCEL_SCOPE --cwd ./frontend)
+            DEPLOYMENT_URL=$(echo "$RAW_DEPLOY_URL" | grep -oE "https://[a-zA-Z0-9.-]+\.vercel\.app" | head -n 1)
+            echo "Cleaned Deployment URL extracted: $DEPLOYMENT_URL"
+            
+            # 2. Sanitize the branch name for URL compliance
+            CLEAN_BRANCH=$(echo "$RAW_BRANCH" | sed 's/[^a-zA-Z0-9-]/~/g' | tr '[:upper:]' '[:lower:]')
+            
+            # 3. Target static preview URL
+            STATIC_ALIAS="edu-admin-frontend-${CLEAN_BRANCH}.vercel.app"
+            
+            # 4. Automatically add the domain to the project under the 'peak' team scope
+            echo "Registering $STATIC_ALIAS to project $VERCEL_PROJECT_NAME under scope $VERCEL_SCOPE..."
+            npx vercel domains add "$STATIC_ALIAS" "$VERCEL_PROJECT_NAME" --token=$VERCEL_TOKEN --scope=$VERCEL_SCOPE --cwd ./frontend
+            
+            # 5. Bind the static link under the 'peak' team scope
+            echo "Mapping deployment snapshot to static URL: https://$STATIC_ALIAS"
+            npx vercel alias set "$DEPLOYMENT_URL" "$STATIC_ALIAS" --token=$VERCEL_TOKEN --scope=$VERCEL_SCOPE
           fi
