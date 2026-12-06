@@ -31,6 +31,7 @@ type PaymentDialogProps = {
   enrolments: EnrolmentWithClassAndTerm[];
   isOpen: boolean;
   payment?: PaymentWithDetails | null;
+  paymentGroup?: PaymentWithDetails[];
   onClose: () => void;
   onSaved: () => void;
 };
@@ -70,9 +71,15 @@ const PaymentDialog = ({
   enrolments,
   isOpen,
   payment,
+  paymentGroup,
   onClose,
   onSaved,
 }: PaymentDialogProps) => {
+  const paymentRecords = useMemo(
+    () => paymentGroup?.length ? paymentGroup : payment ? [payment] : [],
+    [payment, paymentGroup],
+  );
+  const isEditingPayment = paymentRecords.length > 0;
   const [paymentTypes, setPaymentTypes] = useState<PaymentType[]>([]);
   const [studentEnrolments, setStudentEnrolments] = useState(enrolments);
   const [availableTerms, setAvailableTerms] = useState<Term[]>([term]);
@@ -98,19 +105,9 @@ const PaymentDialog = ({
     [enrolments, selectedClassIds],
   );
 
-  const calculatedAmountDue = useMemo(
-    () =>
-      selectedEnrolments.reduce(
-        (total, enrolment) =>
-          total + Number(enrolment.ClassTime.SubjectOffering.price_per_term),
-        0,
-      ),
-    [selectedEnrolments],
-  );
-
   const paymentAnchorEnrolmentId = useMemo(
-    () => payment?.enrolment_id ?? selectedEnrolments[0]?.enrolment_id,
-    [payment, selectedEnrolments],
+    () => paymentRecords[0]?.enrolment_id ?? selectedEnrolments[0]?.enrolment_id,
+    [paymentRecords, selectedEnrolments],
   );
 
   const [formState, setFormState] = useState<PaymentFormState>({
@@ -134,7 +131,13 @@ const PaymentDialog = ({
   useEffect(() => {
     if (!isOpen) return;
 
-    const initialClassIds = enrolments.map((enrolment) => enrolment.class_id);
+    const initialClassIds = isEditingPayment
+      ? enrolments
+          .filter((enrolment) =>
+            paymentRecords.some((record) => record.enrolment_id === enrolment.enrolment_id),
+          )
+          .map((enrolment) => enrolment.class_id)
+      : enrolments.map((enrolment) => enrolment.class_id);
     setStudentEnrolments(enrolments);
     setAvailableTerms([term]);
     setSelectedTermId(term.term_id);
@@ -167,7 +170,7 @@ const PaymentDialog = ({
     };
 
     fetchStudentPaymentOptions();
-  }, [enrolments, isOpen, term]);
+  }, [enrolments, isEditingPayment, isOpen, paymentRecords, term]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -183,19 +186,22 @@ const PaymentDialog = ({
   useEffect(() => {
     if (!isOpen) return;
 
-    const defaultPaymentType = payment?.payment_type ?? paymentTypes[0] ?? "";
+    const firstPayment = paymentRecords[0];
+    const defaultPaymentType = firstPayment?.payment_type ?? paymentTypes[0] ?? "";
     setFormState({
-      amountPaid: String(payment?.amount_paid ?? ""),
-      paymentDate: toDateInputValue(payment?.payment_date),
-      followUpNeeded: Boolean(payment?.follow_up_date),
-      followUpDate: payment?.follow_up_date ?? "",
+      amountPaid: paymentRecords.length
+        ? String(paymentRecords.reduce((total, record) => total + record.amount_paid, 0))
+        : "",
+      paymentDate: toDateInputValue(firstPayment?.payment_date),
+      followUpNeeded: Boolean(firstPayment?.follow_up_date),
+      followUpDate: firstPayment?.follow_up_date ?? "",
       useTrialFollowUp: false,
-      isTrialFollowUp: Boolean(payment?.is_trial_follow_up),
+      isTrialFollowUp: Boolean(firstPayment?.is_trial_follow_up),
       paymentType: defaultPaymentType,
-      receipt: payment?.receipt ?? "",
-      notes: payment?.notes ?? "",
+      receipt: firstPayment?.receipt ?? "",
+      notes: firstPayment?.notes ?? "",
     });
-  }, [isOpen, payment, paymentTypes]);
+  }, [isOpen, paymentRecords, paymentTypes]);
 
   const selectTerm = (termId: string) => {
     setSelectedTermId(termId);
@@ -222,7 +228,6 @@ const PaymentDialog = ({
 
   const handleConfirm = async () => {
     const amountPaid = Number(formState.amountPaid);
-    const amountDue = Number(payment?.amount_due ?? calculatedAmountDue);
     const nextErrors: PaymentDialogErrors = {};
 
     if (!formState.amountPaid.trim()) {
@@ -254,9 +259,7 @@ const PaymentDialog = ({
 
     setErrors({});
 
-    let paymentEnrolmentId = paymentAnchorEnrolmentId;
-
-    if (!payment) {
+    if (!isEditingPayment) {
       try {
         const targetEnrolments = await Promise.all(
           selectedEnrolments.map(async (enrolment) => {
@@ -275,61 +278,123 @@ const PaymentDialog = ({
             });
           }),
         );
-        paymentEnrolmentId = targetEnrolments[0]?.enrolment_id;
+
+        const totalDueInCents = selectedEnrolments.reduce(
+          (total, enrolment) =>
+            total +
+            Math.round(
+              Number(enrolment.ClassTime.SubjectOffering.price_per_term) * 100,
+            ),
+          0,
+        );
+        const amountPaidInCents = Math.round(amountPaid * 100);
+        let allocatedPaidInCents = 0;
+        const payments = selectedEnrolments.map((enrolment, index) => {
+          const targetEnrolment = targetEnrolments[index];
+          if (!targetEnrolment) {
+            throw new Error("Unable to match a selected enrolment.");
+          }
+          const amountDueInCents = Math.round(
+            Number(enrolment.ClassTime.SubjectOffering.price_per_term) * 100,
+          );
+          const amountPaidForEnrolmentInCents =
+            index === targetEnrolments.length - 1
+              ? amountPaidInCents - allocatedPaidInCents
+              : totalDueInCents > 0
+                ? Math.floor(
+                    (amountPaidInCents * amountDueInCents) / totalDueInCents,
+                  )
+                : Math.floor(amountPaidInCents / targetEnrolments.length);
+          allocatedPaidInCents += amountPaidForEnrolmentInCents;
+
+          return {
+            enrolment_id: targetEnrolment.enrolment_id,
+            amount_due: amountDueInCents / 100,
+            amount_paid: amountPaidForEnrolmentInCents / 100,
+            payment_date: formState.paymentDate
+              ? new Date(formState.paymentDate).toISOString()
+              : null,
+            follow_up_date: formState.followUpNeeded ? followUpDate : null,
+            is_trial_follow_up:
+              formState.followUpNeeded && formState.isTrialFollowUp,
+            payment_type: formState.paymentType as PaymentType,
+            status: (amountPaidForEnrolmentInCents <= 0
+              ? "unpaid"
+              : amountPaidForEnrolmentInCents >= amountDueInCents
+                ? "paid"
+                : "partial") as PaymentStatus,
+            receipt: formState.receipt.trim(),
+            notes: formState.notes.trim() || null,
+          };
+        });
+
+        await paymentService.createPaymentsAsync(payments);
       } catch (error) {
         setErrors({
           form:
             error instanceof Error
               ? error.message
-              : "Failed to create term enrolments.",
+              : "Failed to save payment.",
+        });
+        return;
+      }
+    } else {
+      if (!paymentAnchorEnrolmentId) {
+        setErrors({ form: "Unable to find the enrolment for this payment." });
+        return;
+      }
+
+      try {
+        const totalDueInCents = paymentRecords.reduce(
+          (total, record) => total + Math.round(record.amount_due * 100),
+          0,
+        );
+        const amountPaidInCents = Math.round(amountPaid * 100);
+        let allocatedPaidInCents = 0;
+        await Promise.all(
+          paymentRecords.map((record, index) => {
+            const amountDueInCents = Math.round(record.amount_due * 100);
+            const amountPaidForRecordInCents =
+              index === paymentRecords.length - 1
+                ? amountPaidInCents - allocatedPaidInCents
+                : totalDueInCents > 0
+                  ? Math.floor(
+                      (amountPaidInCents * amountDueInCents) / totalDueInCents,
+                    )
+                  : Math.floor(amountPaidInCents / paymentRecords.length);
+            allocatedPaidInCents += amountPaidForRecordInCents;
+
+            return paymentService.updatePaymentAsync(record.payment_id, {
+              enrolment_id: record.enrolment_id,
+              amount_due: record.amount_due,
+              amount_paid: amountPaidForRecordInCents / 100,
+              payment_date: formState.paymentDate
+                ? new Date(formState.paymentDate).toISOString()
+                : null,
+              follow_up_date: formState.followUpNeeded ? followUpDate : null,
+              is_trial_follow_up:
+                formState.followUpNeeded && formState.isTrialFollowUp,
+              payment_type: formState.paymentType as PaymentType,
+              status: (amountPaidForRecordInCents <= 0
+                ? "unpaid"
+                : amountPaidForRecordInCents >= amountDueInCents
+                  ? "paid"
+                  : "partial") as PaymentStatus,
+              receipt: formState.receipt.trim(),
+              notes: formState.notes.trim() || null,
+            });
+          }),
+        );
+      } catch (error) {
+        setErrors({
+          form:
+            error instanceof Error ? error.message : "Failed to save payment.",
         });
         return;
       }
     }
 
-    if (!paymentEnrolmentId) {
-      setErrors({ form: "Unable to create an enrolment for this payment." });
-      return;
-    }
-
-    const paymentData = {
-      enrolment_id: paymentEnrolmentId,
-      amount_due: amountDue,
-      amount_paid: amountPaid,
-      payment_date: formState.paymentDate
-        ? new Date(formState.paymentDate).toISOString()
-        : null,
-      follow_up_date: formState.followUpNeeded ? followUpDate : null,
-      is_trial_follow_up: formState.followUpNeeded && formState.isTrialFollowUp,
-      payment_type: formState.paymentType as PaymentType,
-      status: (amountPaid <= 0
-        ? "unpaid"
-        : amountPaid >= amountDue
-          ? "paid"
-          : "partial") as PaymentStatus,
-      receipt: formState.receipt.trim(),
-      notes: formState.notes.trim() || null,
-    };
-
-    try {
-      if (payment) {
-        await paymentService.updatePaymentAsync(
-          payment.payment_id,
-          paymentData,
-        );
-        toast.success("Payment updated.");
-      } else {
-        await paymentService.createPaymentAsync(paymentData);
-        toast.success("Payment added.");
-      }
-    } catch (error) {
-      setErrors({
-        form:
-          error instanceof Error ? error.message : "Failed to save payment.",
-      });
-      return;
-    }
-
+    toast.success(isEditingPayment ? "Payment updated." : "Payment added.");
     onSaved();
     onClose();
   };
@@ -349,13 +414,13 @@ const PaymentDialog = ({
   return (
     <ReusableDialog
       isOpen={isOpen}
-      title={payment ? "Edit payment" : "Add payment"}
+      title={isEditingPayment ? "Edit payment" : "Add payment"}
       onClose={onClose}
       onCancel={onClose}
       onConfirm={savePayment}
       confirmDisabled={isSaving}
       contentClassName="max-h-[90dvh] overflow-y-auto"
-      confirmText={payment ? "Save Payment" : "Add Payment"}
+      confirmText={isEditingPayment ? "Save Payment" : "Add Payment"}
     >
       <div className="grid gap-4">
         {errors.form && (
@@ -370,7 +435,7 @@ const PaymentDialog = ({
           <Select
             value={selectedTermId}
             onValueChange={selectTerm}
-            disabled={Boolean(payment)}
+            disabled={isEditingPayment}
           >
             <SelectTrigger className="w-full">
               <SelectValue />
@@ -386,7 +451,7 @@ const PaymentDialog = ({
               ))}
             </SelectContent>
           </Select>
-          {!payment && (
+          {!isEditingPayment && (
             <p className="text-xs text-muted-foreground">
               Saving for a future term enrols the selected classes in that term.
             </p>
@@ -411,6 +476,7 @@ const PaymentDialog = ({
                 >
                   <Checkbox
                     checked={selectedClassIds.includes(classId)}
+                    disabled={isEditingPayment}
                     onCheckedChange={(checked) =>
                       toggleEnrolment(classId, checked === true)
                     }
@@ -423,6 +489,12 @@ const PaymentDialog = ({
           {errors.enrolments && (
             <p className="text-sm text-red-600" role="alert">
               {errors.enrolments}
+            </p>
+          )}
+          {!isEditingPayment && selectedEnrolments.length > 1 && (
+            <p className="text-xs text-muted-foreground">
+              The amount paid is split across the selected enrolments in
+              proportion to their term fees.
             </p>
           )}
         </div>

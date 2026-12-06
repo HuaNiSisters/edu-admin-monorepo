@@ -53,6 +53,7 @@ type PaymentWithDetails = Payment & {
   term_name: number;
   term_year: number;
   subject_name: string;
+  subject_price: number;
   grade: number;
   location: Location;
   day_of_week: string;

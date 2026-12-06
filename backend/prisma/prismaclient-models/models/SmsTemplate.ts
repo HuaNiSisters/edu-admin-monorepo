@@ -29,6 +29,8 @@ export type SmsTemplateMinAggregateOutputType = {
   sms_provider: string | null
   provider_template_id: string | null
   name: string | null
+  category: $Enums.SmsTemplateCategory | null
+  reminder_type: $Enums.SmsReminderType | null
   created_at: Date | null
   updated_at: Date | null
 }
@@ -38,6 +40,8 @@ export type SmsTemplateMaxAggregateOutputType = {
   sms_provider: string | null
   provider_template_id: string | null
   name: string | null
+  category: $Enums.SmsTemplateCategory | null
+  reminder_type: $Enums.SmsReminderType | null
   created_at: Date | null
   updated_at: Date | null
 }
@@ -48,6 +52,8 @@ export type SmsTemplateCountAggregateOutputType = {
   provider_template_id: number
   name: number
   variable_mapping: number
+  category: number
+  reminder_type: number
   created_at: number
   updated_at: number
   _all: number
@@ -59,6 +65,8 @@ export type SmsTemplateMinAggregateInputType = {
   sms_provider?: true
   provider_template_id?: true
   name?: true
+  category?: true
+  reminder_type?: true
   created_at?: true
   updated_at?: true
 }
@@ -68,6 +76,8 @@ export type SmsTemplateMaxAggregateInputType = {
   sms_provider?: true
   provider_template_id?: true
   name?: true
+  category?: true
+  reminder_type?: true
   created_at?: true
   updated_at?: true
 }
@@ -78,6 +88,8 @@ export type SmsTemplateCountAggregateInputType = {
   provider_template_id?: true
   name?: true
   variable_mapping?: true
+  category?: true
+  reminder_type?: true
   created_at?: true
   updated_at?: true
   _all?: true
@@ -161,6 +173,8 @@ export type SmsTemplateGroupByOutputType = {
   provider_template_id: string
   name: string
   variable_mapping: runtime.JsonValue
+  category: $Enums.SmsTemplateCategory
+  reminder_type: $Enums.SmsReminderType | null
   created_at: Date
   updated_at: Date
   _count: SmsTemplateCountAggregateOutputType | null
@@ -192,9 +206,12 @@ export type SmsTemplateWhereInput = {
   provider_template_id?: Prisma.StringFilter<"SmsTemplate"> | string
   name?: Prisma.StringFilter<"SmsTemplate"> | string
   variable_mapping?: Prisma.JsonFilter<"SmsTemplate">
+  category?: Prisma.EnumSmsTemplateCategoryFilter<"SmsTemplate"> | $Enums.SmsTemplateCategory
+  reminder_type?: Prisma.EnumSmsReminderTypeNullableFilter<"SmsTemplate"> | $Enums.SmsReminderType | null
   created_at?: Prisma.DateTimeFilter<"SmsTemplate"> | Date | string
   updated_at?: Prisma.DateTimeFilter<"SmsTemplate"> | Date | string
   owingSends?: Prisma.OwingSmsSendListRelationFilter
+  sendAttempts?: Prisma.SmsSendAttemptListRelationFilter
 }
 
 export type SmsTemplateOrderByWithRelationInput = {
@@ -203,13 +220,17 @@ export type SmsTemplateOrderByWithRelationInput = {
   provider_template_id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   variable_mapping?: Prisma.SortOrder
+  category?: Prisma.SortOrder
+  reminder_type?: Prisma.SortOrderInput | Prisma.SortOrder
   created_at?: Prisma.SortOrder
   updated_at?: Prisma.SortOrder
   owingSends?: Prisma.OwingSmsSendOrderByRelationAggregateInput
+  sendAttempts?: Prisma.SmsSendAttemptOrderByRelationAggregateInput
 }
 
 export type SmsTemplateWhereUniqueInput = Prisma.AtLeast<{
   sms_template_id?: string
+  reminder_type?: $Enums.SmsReminderType
   sms_provider_provider_template_id?: Prisma.SmsTemplateSms_providerProvider_template_idCompoundUniqueInput
   AND?: Prisma.SmsTemplateWhereInput | Prisma.SmsTemplateWhereInput[]
   OR?: Prisma.SmsTemplateWhereInput[]
@@ -218,10 +239,12 @@ export type SmsTemplateWhereUniqueInput = Prisma.AtLeast<{
   provider_template_id?: Prisma.StringFilter<"SmsTemplate"> | string
   name?: Prisma.StringFilter<"SmsTemplate"> | string
   variable_mapping?: Prisma.JsonFilter<"SmsTemplate">
+  category?: Prisma.EnumSmsTemplateCategoryFilter<"SmsTemplate"> | $Enums.SmsTemplateCategory
   created_at?: Prisma.DateTimeFilter<"SmsTemplate"> | Date | string
   updated_at?: Prisma.DateTimeFilter<"SmsTemplate"> | Date | string
   owingSends?: Prisma.OwingSmsSendListRelationFilter
-}, "sms_template_id" | "sms_provider_provider_template_id">
+  sendAttempts?: Prisma.SmsSendAttemptListRelationFilter
+}, "sms_template_id" | "reminder_type" | "sms_provider_provider_template_id">
 
 export type SmsTemplateOrderByWithAggregationInput = {
   sms_template_id?: Prisma.SortOrder
@@ -229,6 +252,8 @@ export type SmsTemplateOrderByWithAggregationInput = {
   provider_template_id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   variable_mapping?: Prisma.SortOrder
+  category?: Prisma.SortOrder
+  reminder_type?: Prisma.SortOrderInput | Prisma.SortOrder
   created_at?: Prisma.SortOrder
   updated_at?: Prisma.SortOrder
   _count?: Prisma.SmsTemplateCountOrderByAggregateInput
@@ -245,6 +270,8 @@ export type SmsTemplateScalarWhereWithAggregatesInput = {
   provider_template_id?: Prisma.StringWithAggregatesFilter<"SmsTemplate"> | string
   name?: Prisma.StringWithAggregatesFilter<"SmsTemplate"> | string
   variable_mapping?: Prisma.JsonWithAggregatesFilter<"SmsTemplate">
+  category?: Prisma.EnumSmsTemplateCategoryWithAggregatesFilter<"SmsTemplate"> | $Enums.SmsTemplateCategory
+  reminder_type?: Prisma.EnumSmsReminderTypeNullableWithAggregatesFilter<"SmsTemplate"> | $Enums.SmsReminderType | null
   created_at?: Prisma.DateTimeWithAggregatesFilter<"SmsTemplate"> | Date | string
   updated_at?: Prisma.DateTimeWithAggregatesFilter<"SmsTemplate"> | Date | string
 }
@@ -255,9 +282,12 @@ export type SmsTemplateCreateInput = {
   provider_template_id: string
   name: string
   variable_mapping: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  category?: $Enums.SmsTemplateCategory
+  reminder_type?: $Enums.SmsReminderType | null
   created_at?: Date | string
   updated_at?: Date | string
   owingSends?: Prisma.OwingSmsSendCreateNestedManyWithoutTemplateInput
+  sendAttempts?: Prisma.SmsSendAttemptCreateNestedManyWithoutTemplateInput
 }
 
 export type SmsTemplateUncheckedCreateInput = {
@@ -266,9 +296,12 @@ export type SmsTemplateUncheckedCreateInput = {
   provider_template_id: string
   name: string
   variable_mapping: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  category?: $Enums.SmsTemplateCategory
+  reminder_type?: $Enums.SmsReminderType | null
   created_at?: Date | string
   updated_at?: Date | string
   owingSends?: Prisma.OwingSmsSendUncheckedCreateNestedManyWithoutTemplateInput
+  sendAttempts?: Prisma.SmsSendAttemptUncheckedCreateNestedManyWithoutTemplateInput
 }
 
 export type SmsTemplateUpdateInput = {
@@ -277,9 +310,12 @@ export type SmsTemplateUpdateInput = {
   provider_template_id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   variable_mapping?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  category?: Prisma.EnumSmsTemplateCategoryFieldUpdateOperationsInput | $Enums.SmsTemplateCategory
+  reminder_type?: Prisma.NullableEnumSmsReminderTypeFieldUpdateOperationsInput | $Enums.SmsReminderType | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owingSends?: Prisma.OwingSmsSendUpdateManyWithoutTemplateNestedInput
+  sendAttempts?: Prisma.SmsSendAttemptUpdateManyWithoutTemplateNestedInput
 }
 
 export type SmsTemplateUncheckedUpdateInput = {
@@ -288,9 +324,12 @@ export type SmsTemplateUncheckedUpdateInput = {
   provider_template_id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   variable_mapping?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  category?: Prisma.EnumSmsTemplateCategoryFieldUpdateOperationsInput | $Enums.SmsTemplateCategory
+  reminder_type?: Prisma.NullableEnumSmsReminderTypeFieldUpdateOperationsInput | $Enums.SmsReminderType | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owingSends?: Prisma.OwingSmsSendUncheckedUpdateManyWithoutTemplateNestedInput
+  sendAttempts?: Prisma.SmsSendAttemptUncheckedUpdateManyWithoutTemplateNestedInput
 }
 
 export type SmsTemplateCreateManyInput = {
@@ -299,6 +338,8 @@ export type SmsTemplateCreateManyInput = {
   provider_template_id: string
   name: string
   variable_mapping: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  category?: $Enums.SmsTemplateCategory
+  reminder_type?: $Enums.SmsReminderType | null
   created_at?: Date | string
   updated_at?: Date | string
 }
@@ -309,6 +350,8 @@ export type SmsTemplateUpdateManyMutationInput = {
   provider_template_id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   variable_mapping?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  category?: Prisma.EnumSmsTemplateCategoryFieldUpdateOperationsInput | $Enums.SmsTemplateCategory
+  reminder_type?: Prisma.NullableEnumSmsReminderTypeFieldUpdateOperationsInput | $Enums.SmsReminderType | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -319,6 +362,8 @@ export type SmsTemplateUncheckedUpdateManyInput = {
   provider_template_id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   variable_mapping?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  category?: Prisma.EnumSmsTemplateCategoryFieldUpdateOperationsInput | $Enums.SmsTemplateCategory
+  reminder_type?: Prisma.NullableEnumSmsReminderTypeFieldUpdateOperationsInput | $Enums.SmsReminderType | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -334,6 +379,8 @@ export type SmsTemplateCountOrderByAggregateInput = {
   provider_template_id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   variable_mapping?: Prisma.SortOrder
+  category?: Prisma.SortOrder
+  reminder_type?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
   updated_at?: Prisma.SortOrder
 }
@@ -343,6 +390,8 @@ export type SmsTemplateMaxOrderByAggregateInput = {
   sms_provider?: Prisma.SortOrder
   provider_template_id?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  category?: Prisma.SortOrder
+  reminder_type?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
   updated_at?: Prisma.SortOrder
 }
@@ -352,6 +401,8 @@ export type SmsTemplateMinOrderByAggregateInput = {
   sms_provider?: Prisma.SortOrder
   provider_template_id?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  category?: Prisma.SortOrder
+  reminder_type?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
   updated_at?: Prisma.SortOrder
 }
@@ -359,6 +410,14 @@ export type SmsTemplateMinOrderByAggregateInput = {
 export type SmsTemplateScalarRelationFilter = {
   is?: Prisma.SmsTemplateWhereInput
   isNot?: Prisma.SmsTemplateWhereInput
+}
+
+export type EnumSmsTemplateCategoryFieldUpdateOperationsInput = {
+  set?: $Enums.SmsTemplateCategory
+}
+
+export type NullableEnumSmsReminderTypeFieldUpdateOperationsInput = {
+  set?: $Enums.SmsReminderType | null
 }
 
 export type SmsTemplateCreateNestedOneWithoutOwingSendsInput = {
@@ -375,14 +434,31 @@ export type SmsTemplateUpdateOneRequiredWithoutOwingSendsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.SmsTemplateUpdateToOneWithWhereWithoutOwingSendsInput, Prisma.SmsTemplateUpdateWithoutOwingSendsInput>, Prisma.SmsTemplateUncheckedUpdateWithoutOwingSendsInput>
 }
 
+export type SmsTemplateCreateNestedOneWithoutSendAttemptsInput = {
+  create?: Prisma.XOR<Prisma.SmsTemplateCreateWithoutSendAttemptsInput, Prisma.SmsTemplateUncheckedCreateWithoutSendAttemptsInput>
+  connectOrCreate?: Prisma.SmsTemplateCreateOrConnectWithoutSendAttemptsInput
+  connect?: Prisma.SmsTemplateWhereUniqueInput
+}
+
+export type SmsTemplateUpdateOneRequiredWithoutSendAttemptsNestedInput = {
+  create?: Prisma.XOR<Prisma.SmsTemplateCreateWithoutSendAttemptsInput, Prisma.SmsTemplateUncheckedCreateWithoutSendAttemptsInput>
+  connectOrCreate?: Prisma.SmsTemplateCreateOrConnectWithoutSendAttemptsInput
+  upsert?: Prisma.SmsTemplateUpsertWithoutSendAttemptsInput
+  connect?: Prisma.SmsTemplateWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.SmsTemplateUpdateToOneWithWhereWithoutSendAttemptsInput, Prisma.SmsTemplateUpdateWithoutSendAttemptsInput>, Prisma.SmsTemplateUncheckedUpdateWithoutSendAttemptsInput>
+}
+
 export type SmsTemplateCreateWithoutOwingSendsInput = {
   sms_template_id?: string
   sms_provider: string
   provider_template_id: string
   name: string
   variable_mapping: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  category?: $Enums.SmsTemplateCategory
+  reminder_type?: $Enums.SmsReminderType | null
   created_at?: Date | string
   updated_at?: Date | string
+  sendAttempts?: Prisma.SmsSendAttemptCreateNestedManyWithoutTemplateInput
 }
 
 export type SmsTemplateUncheckedCreateWithoutOwingSendsInput = {
@@ -391,8 +467,11 @@ export type SmsTemplateUncheckedCreateWithoutOwingSendsInput = {
   provider_template_id: string
   name: string
   variable_mapping: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  category?: $Enums.SmsTemplateCategory
+  reminder_type?: $Enums.SmsReminderType | null
   created_at?: Date | string
   updated_at?: Date | string
+  sendAttempts?: Prisma.SmsSendAttemptUncheckedCreateNestedManyWithoutTemplateInput
 }
 
 export type SmsTemplateCreateOrConnectWithoutOwingSendsInput = {
@@ -417,8 +496,11 @@ export type SmsTemplateUpdateWithoutOwingSendsInput = {
   provider_template_id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   variable_mapping?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  category?: Prisma.EnumSmsTemplateCategoryFieldUpdateOperationsInput | $Enums.SmsTemplateCategory
+  reminder_type?: Prisma.NullableEnumSmsReminderTypeFieldUpdateOperationsInput | $Enums.SmsReminderType | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sendAttempts?: Prisma.SmsSendAttemptUpdateManyWithoutTemplateNestedInput
 }
 
 export type SmsTemplateUncheckedUpdateWithoutOwingSendsInput = {
@@ -427,8 +509,79 @@ export type SmsTemplateUncheckedUpdateWithoutOwingSendsInput = {
   provider_template_id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   variable_mapping?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  category?: Prisma.EnumSmsTemplateCategoryFieldUpdateOperationsInput | $Enums.SmsTemplateCategory
+  reminder_type?: Prisma.NullableEnumSmsReminderTypeFieldUpdateOperationsInput | $Enums.SmsReminderType | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sendAttempts?: Prisma.SmsSendAttemptUncheckedUpdateManyWithoutTemplateNestedInput
+}
+
+export type SmsTemplateCreateWithoutSendAttemptsInput = {
+  sms_template_id?: string
+  sms_provider: string
+  provider_template_id: string
+  name: string
+  variable_mapping: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  category?: $Enums.SmsTemplateCategory
+  reminder_type?: $Enums.SmsReminderType | null
+  created_at?: Date | string
+  updated_at?: Date | string
+  owingSends?: Prisma.OwingSmsSendCreateNestedManyWithoutTemplateInput
+}
+
+export type SmsTemplateUncheckedCreateWithoutSendAttemptsInput = {
+  sms_template_id?: string
+  sms_provider: string
+  provider_template_id: string
+  name: string
+  variable_mapping: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  category?: $Enums.SmsTemplateCategory
+  reminder_type?: $Enums.SmsReminderType | null
+  created_at?: Date | string
+  updated_at?: Date | string
+  owingSends?: Prisma.OwingSmsSendUncheckedCreateNestedManyWithoutTemplateInput
+}
+
+export type SmsTemplateCreateOrConnectWithoutSendAttemptsInput = {
+  where: Prisma.SmsTemplateWhereUniqueInput
+  create: Prisma.XOR<Prisma.SmsTemplateCreateWithoutSendAttemptsInput, Prisma.SmsTemplateUncheckedCreateWithoutSendAttemptsInput>
+}
+
+export type SmsTemplateUpsertWithoutSendAttemptsInput = {
+  update: Prisma.XOR<Prisma.SmsTemplateUpdateWithoutSendAttemptsInput, Prisma.SmsTemplateUncheckedUpdateWithoutSendAttemptsInput>
+  create: Prisma.XOR<Prisma.SmsTemplateCreateWithoutSendAttemptsInput, Prisma.SmsTemplateUncheckedCreateWithoutSendAttemptsInput>
+  where?: Prisma.SmsTemplateWhereInput
+}
+
+export type SmsTemplateUpdateToOneWithWhereWithoutSendAttemptsInput = {
+  where?: Prisma.SmsTemplateWhereInput
+  data: Prisma.XOR<Prisma.SmsTemplateUpdateWithoutSendAttemptsInput, Prisma.SmsTemplateUncheckedUpdateWithoutSendAttemptsInput>
+}
+
+export type SmsTemplateUpdateWithoutSendAttemptsInput = {
+  sms_template_id?: Prisma.StringFieldUpdateOperationsInput | string
+  sms_provider?: Prisma.StringFieldUpdateOperationsInput | string
+  provider_template_id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  variable_mapping?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  category?: Prisma.EnumSmsTemplateCategoryFieldUpdateOperationsInput | $Enums.SmsTemplateCategory
+  reminder_type?: Prisma.NullableEnumSmsReminderTypeFieldUpdateOperationsInput | $Enums.SmsReminderType | null
+  created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  owingSends?: Prisma.OwingSmsSendUpdateManyWithoutTemplateNestedInput
+}
+
+export type SmsTemplateUncheckedUpdateWithoutSendAttemptsInput = {
+  sms_template_id?: Prisma.StringFieldUpdateOperationsInput | string
+  sms_provider?: Prisma.StringFieldUpdateOperationsInput | string
+  provider_template_id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  variable_mapping?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  category?: Prisma.EnumSmsTemplateCategoryFieldUpdateOperationsInput | $Enums.SmsTemplateCategory
+  reminder_type?: Prisma.NullableEnumSmsReminderTypeFieldUpdateOperationsInput | $Enums.SmsReminderType | null
+  created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  owingSends?: Prisma.OwingSmsSendUncheckedUpdateManyWithoutTemplateNestedInput
 }
 
 
@@ -438,10 +591,12 @@ export type SmsTemplateUncheckedUpdateWithoutOwingSendsInput = {
 
 export type SmsTemplateCountOutputType = {
   owingSends: number
+  sendAttempts: number
 }
 
 export type SmsTemplateCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   owingSends?: boolean | SmsTemplateCountOutputTypeCountOwingSendsArgs
+  sendAttempts?: boolean | SmsTemplateCountOutputTypeCountSendAttemptsArgs
 }
 
 /**
@@ -461,6 +616,13 @@ export type SmsTemplateCountOutputTypeCountOwingSendsArgs<ExtArgs extends runtim
   where?: Prisma.OwingSmsSendWhereInput
 }
 
+/**
+ * SmsTemplateCountOutputType without action
+ */
+export type SmsTemplateCountOutputTypeCountSendAttemptsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.SmsSendAttemptWhereInput
+}
+
 
 export type SmsTemplateSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   sms_template_id?: boolean
@@ -468,9 +630,12 @@ export type SmsTemplateSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   provider_template_id?: boolean
   name?: boolean
   variable_mapping?: boolean
+  category?: boolean
+  reminder_type?: boolean
   created_at?: boolean
   updated_at?: boolean
   owingSends?: boolean | Prisma.SmsTemplate$owingSendsArgs<ExtArgs>
+  sendAttempts?: boolean | Prisma.SmsTemplate$sendAttemptsArgs<ExtArgs>
   _count?: boolean | Prisma.SmsTemplateCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["smsTemplate"]>
 
@@ -480,6 +645,8 @@ export type SmsTemplateSelectCreateManyAndReturn<ExtArgs extends runtime.Types.E
   provider_template_id?: boolean
   name?: boolean
   variable_mapping?: boolean
+  category?: boolean
+  reminder_type?: boolean
   created_at?: boolean
   updated_at?: boolean
 }, ExtArgs["result"]["smsTemplate"]>
@@ -490,6 +657,8 @@ export type SmsTemplateSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.E
   provider_template_id?: boolean
   name?: boolean
   variable_mapping?: boolean
+  category?: boolean
+  reminder_type?: boolean
   created_at?: boolean
   updated_at?: boolean
 }, ExtArgs["result"]["smsTemplate"]>
@@ -500,13 +669,16 @@ export type SmsTemplateSelectScalar = {
   provider_template_id?: boolean
   name?: boolean
   variable_mapping?: boolean
+  category?: boolean
+  reminder_type?: boolean
   created_at?: boolean
   updated_at?: boolean
 }
 
-export type SmsTemplateOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"sms_template_id" | "sms_provider" | "provider_template_id" | "name" | "variable_mapping" | "created_at" | "updated_at", ExtArgs["result"]["smsTemplate"]>
+export type SmsTemplateOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"sms_template_id" | "sms_provider" | "provider_template_id" | "name" | "variable_mapping" | "category" | "reminder_type" | "created_at" | "updated_at", ExtArgs["result"]["smsTemplate"]>
 export type SmsTemplateInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   owingSends?: boolean | Prisma.SmsTemplate$owingSendsArgs<ExtArgs>
+  sendAttempts?: boolean | Prisma.SmsTemplate$sendAttemptsArgs<ExtArgs>
   _count?: boolean | Prisma.SmsTemplateCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type SmsTemplateIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -516,6 +688,7 @@ export type $SmsTemplatePayload<ExtArgs extends runtime.Types.Extensions.Interna
   name: "SmsTemplate"
   objects: {
     owingSends: Prisma.$OwingSmsSendPayload<ExtArgs>[]
+    sendAttempts: Prisma.$SmsSendAttemptPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     sms_template_id: string
@@ -523,6 +696,8 @@ export type $SmsTemplatePayload<ExtArgs extends runtime.Types.Extensions.Interna
     provider_template_id: string
     name: string
     variable_mapping: runtime.JsonValue
+    category: $Enums.SmsTemplateCategory
+    reminder_type: $Enums.SmsReminderType | null
     created_at: Date
     updated_at: Date
   }, ExtArgs["result"]["smsTemplate"]>
@@ -920,6 +1095,7 @@ readonly fields: SmsTemplateFieldRefs;
 export interface Prisma__SmsTemplateClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   owingSends<T extends Prisma.SmsTemplate$owingSendsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.SmsTemplate$owingSendsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$OwingSmsSendPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  sendAttempts<T extends Prisma.SmsTemplate$sendAttemptsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.SmsTemplate$sendAttemptsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SmsSendAttemptPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -954,6 +1130,8 @@ export interface SmsTemplateFieldRefs {
   readonly provider_template_id: Prisma.FieldRef<"SmsTemplate", 'String'>
   readonly name: Prisma.FieldRef<"SmsTemplate", 'String'>
   readonly variable_mapping: Prisma.FieldRef<"SmsTemplate", 'Json'>
+  readonly category: Prisma.FieldRef<"SmsTemplate", 'SmsTemplateCategory'>
+  readonly reminder_type: Prisma.FieldRef<"SmsTemplate", 'SmsReminderType'>
   readonly created_at: Prisma.FieldRef<"SmsTemplate", 'DateTime'>
   readonly updated_at: Prisma.FieldRef<"SmsTemplate", 'DateTime'>
 }
@@ -1365,6 +1543,30 @@ export type SmsTemplate$owingSendsArgs<ExtArgs extends runtime.Types.Extensions.
   take?: number
   skip?: number
   distinct?: Prisma.OwingSmsSendScalarFieldEnum | Prisma.OwingSmsSendScalarFieldEnum[]
+}
+
+/**
+ * SmsTemplate.sendAttempts
+ */
+export type SmsTemplate$sendAttemptsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the SmsSendAttempt
+   */
+  select?: Prisma.SmsSendAttemptSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the SmsSendAttempt
+   */
+  omit?: Prisma.SmsSendAttemptOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SmsSendAttemptInclude<ExtArgs> | null
+  where?: Prisma.SmsSendAttemptWhereInput
+  orderBy?: Prisma.SmsSendAttemptOrderByWithRelationInput | Prisma.SmsSendAttemptOrderByWithRelationInput[]
+  cursor?: Prisma.SmsSendAttemptWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.SmsSendAttemptScalarFieldEnum | Prisma.SmsSendAttemptScalarFieldEnum[]
 }
 
 /**

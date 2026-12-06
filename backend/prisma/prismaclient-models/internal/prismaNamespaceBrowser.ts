@@ -58,12 +58,16 @@ export const ModelName = {
   ClassTime: 'ClassTime',
   SubjectOffering: 'SubjectOffering',
   Term: 'Term',
+  ClassTerm: 'ClassTerm',
+  GradeRolloverRun: 'GradeRolloverRun',
   Enrolment: 'Enrolment',
   Attendance: 'Attendance',
   Payment: 'Payment',
+  PaymentFollowUp: 'PaymentFollowUp',
   SmsTemplate: 'SmsTemplate',
   TutorDetails: 'TutorDetails',
   OwingSmsSend: 'OwingSmsSend',
+  SmsSendAttempt: 'SmsSendAttempt',
   Enquiry: 'Enquiry'
 } as const
 
@@ -172,11 +176,29 @@ export const TermScalarFieldEnum = {
 export type TermScalarFieldEnum = (typeof TermScalarFieldEnum)[keyof typeof TermScalarFieldEnum]
 
 
+export const ClassTermScalarFieldEnum = {
+  class_id: 'class_id',
+  term_id: 'term_id'
+} as const
+
+export type ClassTermScalarFieldEnum = (typeof ClassTermScalarFieldEnum)[keyof typeof ClassTermScalarFieldEnum]
+
+
+export const GradeRolloverRunScalarFieldEnum = {
+  rollover_key: 'rollover_key',
+  executed_at: 'executed_at',
+  details: 'details'
+} as const
+
+export type GradeRolloverRunScalarFieldEnum = (typeof GradeRolloverRunScalarFieldEnum)[keyof typeof GradeRolloverRunScalarFieldEnum]
+
+
 export const EnrolmentScalarFieldEnum = {
   enrolment_id: 'enrolment_id',
   student_id: 'student_id',
   class_id: 'class_id',
   term_id: 'term_id',
+  grade_at_enrolment: 'grade_at_enrolment',
   enrolment_date: 'enrolment_date',
   status: 'status'
 } as const
@@ -203,6 +225,8 @@ export const PaymentScalarFieldEnum = {
   amount_due: 'amount_due',
   amount_paid: 'amount_paid',
   payment_date: 'payment_date',
+  follow_up_date: 'follow_up_date',
+  is_trial_follow_up: 'is_trial_follow_up',
   payment_type: 'payment_type',
   status: 'status',
   receipt: 'receipt',
@@ -212,12 +236,25 @@ export const PaymentScalarFieldEnum = {
 export type PaymentScalarFieldEnum = (typeof PaymentScalarFieldEnum)[keyof typeof PaymentScalarFieldEnum]
 
 
+export const PaymentFollowUpScalarFieldEnum = {
+  follow_up_id: 'follow_up_id',
+  payment_id: 'payment_id',
+  due_date: 'due_date',
+  is_completed: 'is_completed',
+  is_trial_follow_up: 'is_trial_follow_up'
+} as const
+
+export type PaymentFollowUpScalarFieldEnum = (typeof PaymentFollowUpScalarFieldEnum)[keyof typeof PaymentFollowUpScalarFieldEnum]
+
+
 export const SmsTemplateScalarFieldEnum = {
   sms_template_id: 'sms_template_id',
   sms_provider: 'sms_provider',
   provider_template_id: 'provider_template_id',
   name: 'name',
   variable_mapping: 'variable_mapping',
+  category: 'category',
+  reminder_type: 'reminder_type',
   created_at: 'created_at',
   updated_at: 'updated_at'
 } as const
@@ -264,9 +301,30 @@ export const OwingSmsSendScalarFieldEnum = {
 export type OwingSmsSendScalarFieldEnum = (typeof OwingSmsSendScalarFieldEnum)[keyof typeof OwingSmsSendScalarFieldEnum]
 
 
+export const SmsSendAttemptScalarFieldEnum = {
+  sms_send_attempt_id: 'sms_send_attempt_id',
+  request_id: 'request_id',
+  enrolment_id: 'enrolment_id',
+  sms_template_id: 'sms_template_id',
+  reminder_type: 'reminder_type',
+  recipient_phone: 'recipient_phone',
+  recipient_role: 'recipient_role',
+  recipient_id: 'recipient_id',
+  status: 'status',
+  provider_message_id: 'provider_message_id',
+  error_message: 'error_message',
+  created_at: 'created_at',
+  sent_at: 'sent_at'
+} as const
+
+export type SmsSendAttemptScalarFieldEnum = (typeof SmsSendAttemptScalarFieldEnum)[keyof typeof SmsSendAttemptScalarFieldEnum]
+
+
 export const EnquiryScalarFieldEnum = {
   enquiry_id: 'enquiry_id',
   created_at: 'created_at',
+  is_closed: 'is_closed',
+  closed_at: 'closed_at',
   created_by: 'created_by',
   first_name: 'first_name',
   surname: 'surname',
@@ -275,6 +333,7 @@ export const EnquiryScalarFieldEnum = {
   grade: 'grade',
   subject_selection: 'subject_selection',
   suburb_of_home: 'suburb_of_home',
+  parent_2_phone_number: 'parent_2_phone_number',
   gender: 'gender',
   student_phone_number: 'student_phone_number',
   email_address: 'email_address',

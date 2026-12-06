@@ -1,5 +1,6 @@
 export const enum SMSAction {
   Owings = "Owings",
+  General = "General",
 }
 
 // export interface IOwingsSMSContext {
@@ -23,13 +24,10 @@ export const actionToSampleContext = {
       last_name: "Doe",
       mobile: "0412 345 678",
     },
-    receiver: {
-      first_name: "John",
-      last_name: "Doe",
-      full_name: "John Doe",
-    },
-    parent: {
+    parent1: {
       full_name: "Jane Doe",
+      first_name: "Jane",
+      last_name: "Doe",
       phone: "0412 345 679",
     },
     term: {
@@ -53,6 +51,20 @@ export const actionToSampleContext = {
       day_of_week: "Monday",
       start_time: "4:00 pm",
       tutor: "Alex Smith",
+    },
+  },
+  [SMSAction.General]: {
+    student: {
+      full_name: "John Doe",
+      first_name: "John",
+      last_name: "Doe",
+      mobile: "0412 345 678",
+    },
+    parent1: {
+      full_name: "Jane Doe",
+      first_name: "Jane",
+      last_name: "Doe",
+      phone: "0412 345 679",
     },
   },
 };

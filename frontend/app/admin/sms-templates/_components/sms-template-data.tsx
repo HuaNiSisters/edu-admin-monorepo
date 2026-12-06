@@ -15,6 +15,14 @@ import SmsTemplateVariableSelector, {
   getTemplateVariables,
   type SmsTemplateContext,
 } from "./sms-template-variable-selector";
+import type { SmsTemplateCategory } from "@/lib/api/types/sms";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const SMSTemplateData = ({
   templateId,
@@ -35,6 +43,7 @@ const SMSTemplateData = ({
   const [content, setContent] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [templateName, setTemplateName] = useState("");
+  const [category, setCategory] = useState<SmsTemplateCategory>("owing");
   const [toTestPhoneNumber, setToTestPhoneNumber] = useState("+61420398812");
 
   const templateVariables = useMemo(
@@ -51,12 +60,17 @@ const SMSTemplateData = ({
       : "";
 
   useEffect(() => {
-    setSampleContext(cloneTemplateContext(actionToSampleContext[smsAction]));
     smsService.getSMSTemplateByIdAsync(templateId).then((template) => {
       setTemplateName(template.name);
       setContent(template.content);
+      setCategory(template.category);
     });
   }, [smsAction, templateId]);
+
+  useEffect(() => {
+    const action = category === "general" ? SMSAction.General : SMSAction.Owings;
+    setSampleContext(cloneTemplateContext(actionToSampleContext[action]));
+  }, [category]);
 
   function saveTemplate() {
     run(async () => {
@@ -70,6 +84,7 @@ const SMSTemplateData = ({
       await smsService.updateSMSTemplateAsync(templateId, {
         name: templateName.trim(),
         content,
+        category,
       });
       toast.success("Template updated successfully!", {
         position: "top-center",
@@ -102,7 +117,9 @@ const SMSTemplateData = ({
     <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <div className="min-w-0 space-y-6">
         <div className="space-y-2">
-          <label htmlFor="sms-template-name" className="text-sm font-medium">Template name</label>
+          <label htmlFor="sms-template-name" className="text-sm font-medium">
+            Template name
+          </label>
           <Input
             id="sms-template-name"
             placeholder="Template name"
@@ -111,25 +128,45 @@ const SMSTemplateData = ({
             readOnly={!isEditing}
           />
         </div>
+        <div className="space-y-2">
+          <label htmlFor="sms-template-category" className="text-sm font-medium">
+            Template group
+          </label>
+          <Select
+            value={category}
+            onValueChange={(value) => setCategory(value as SmsTemplateCategory)}
+            disabled={!isEditing}
+          >
+            <SelectTrigger id="sms-template-category">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="owing">Owing</SelectItem>
+              <SelectItem value="general">General</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
         <SmsTemplateVariableSelector
           textareaRef={textareaRef}
           content={content}
           context={sampleContext}
           editable={Boolean(isEditing)}
           onContentChange={setContent}
-
         />
-        <p className="rounded-md border bg-muted/40 p-4 text-sm text-muted-foreground">
-          Tags are replaced with real data before sending. Receiver name tags use
-          the name of each student or parent receiving the SMS.
-        </p>
       </div>
 
       <div className="min-w-0 space-y-4 lg:sticky lg:top-6">
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-3">
-            <label htmlFor="sms-template-message" className="text-sm font-medium">Message</label>
-            <span className="text-sm text-muted-foreground">{content.length}/1600</span>
+            <label
+              htmlFor="sms-template-message"
+              className="text-sm font-medium"
+            >
+              Message
+            </label>
+            <span className="text-sm text-muted-foreground">
+              {content.length}/1600
+            </span>
           </div>
           <Textarea
             id="sms-template-message"
@@ -159,7 +196,12 @@ const SMSTemplateData = ({
         ) : (
           <div className="flex flex-wrap items-end gap-3 rounded-md border p-4">
             <div className="min-w-0 flex-1 space-y-2">
-              <label htmlFor="test-phone-number" className="text-sm font-medium">Send test SMS to</label>
+              <label
+                htmlFor="test-phone-number"
+                className="text-sm font-medium"
+              >
+                Send test SMS to
+              </label>
               <Input
                 id="test-phone-number"
                 value={toTestPhoneNumber}

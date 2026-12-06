@@ -4,6 +4,7 @@ import type {
   GetSMSTemplateResponse,
   ISmsProvider,
   SMSTemplateSummary,
+  SmsTemplateCategory,
 } from "../interfaces/ISmsWrapper.js";
 import { SmsTemplateRepositoryPrisma } from "../repositories/SmsTemplateRepositoryPrisma.js";
 import { SmsWrapperTwilio } from "../repositories/SmsWrapperTwilio.js";
@@ -41,6 +42,7 @@ async function getSMSTemplatesAsync(): Promise<SMSTemplateSummary[]> {
     provider: template.provider,
     name: template.name,
     variables: Object.values(template.variableMapping),
+    category: template.category,
   }));
 }
 
@@ -61,6 +63,7 @@ async function getSMSTemplateByIdAsync(
     name: providerTemplate.name,
     content: providerTemplate.content,
     variables: Object.values(storedTemplate.variableMapping),
+    category: storedTemplate.category,
   };
 }
 
@@ -76,6 +79,7 @@ async function createSMSTemplateAsync(
       providerTemplateId: providerTemplate.providerTemplateId,
       name: providerTemplate.name,
       variableMapping: providerTemplate.variableMapping,
+      category: requestParams.category,
     });
     return {
       id: storedTemplate.id,
@@ -83,6 +87,7 @@ async function createSMSTemplateAsync(
       name: storedTemplate.name,
       content: providerTemplate.content,
       variables: Object.values(storedTemplate.variableMapping),
+      category: storedTemplate.category,
     };
   } catch (error) {
     try {
@@ -102,6 +107,7 @@ async function updateSMSTemplateAsync(
   templateId: string,
   templateName: string,
   templateContent: string,
+  category: SmsTemplateCategory,
 ): Promise<GetSMSTemplateResponse> {
   const storedTemplate = await smsTemplateRepository.getById(templateId);
   if (!storedTemplate) throw notFound(templateId);
@@ -114,6 +120,7 @@ async function updateSMSTemplateAsync(
   const updatedTemplate = await smsTemplateRepository.update(templateId, {
     name: providerTemplate.name,
     variableMapping: providerTemplate.variableMapping,
+    category,
   });
   return {
     id: updatedTemplate.id,
@@ -121,6 +128,7 @@ async function updateSMSTemplateAsync(
     name: updatedTemplate.name,
     content: providerTemplate.content,
     variables: Object.values(updatedTemplate.variableMapping),
+    category: updatedTemplate.category,
   };
 }
 
@@ -168,7 +176,7 @@ async function sendSMSTemplateAsync(
     await prisma.owingSmsSend.upsert({
       where: { enrolment_id_term_id_template_id_phone_number: sendKey },
       create: sendKey,
-      update: {},
+      update: { sent_at: new Date() },
     });
   }
   return providerMessageId;
@@ -176,7 +184,13 @@ async function sendSMSTemplateAsync(
 
 async function getOwingSmsSendsAsync() {
   return prisma.owingSmsSend.findMany({
-    select: { enrolment_id: true, term_id: true, template_id: true, phone_number: true },
+    select: {
+      enrolment_id: true,
+      term_id: true,
+      template_id: true,
+      phone_number: true,
+      sent_at: true,
+    },
   });
 }
 

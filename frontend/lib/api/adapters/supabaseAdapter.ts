@@ -165,6 +165,7 @@ class SupabaseApiWrapper
             subject_name: string;
             grade: number;
             location: Location;
+            price_per_term: number;
           } | null;
         } | null;
       } | null;
@@ -210,6 +211,7 @@ class SupabaseApiWrapper
       term_name: term?.name ?? 0,
       term_year: term?.year ?? 0,
       subject_name: subjectOffering?.subject_name ?? "",
+      subject_price: Number(subjectOffering?.price_per_term ?? 0),
       grade: subjectOffering?.grade ?? 0,
       location: subjectOffering?.location ?? "online",
       day_of_week: classTime?.day_of_week ?? "",
@@ -423,18 +425,14 @@ async updateStudentAttendanceInClassAndTermPerWeekAsync(studentId: string, class
   }
 }
 
-async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: string) {
+async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: string, includeSmsContacts = false) {
+  const studentFields = includeSmsContacts
+    ? `student_id, first_name, last_name, gender, student_mobile,
+       parents:StudentParent (Parent (first_name, last_name, parent_mobile))`
+    : "student_id, first_name, last_name, gender";
   const { data, error } = await this.supabase
     .from("Enrolment")
-    .select(`
-      student_id,
-      Student (
-        student_id,
-        first_name,
-        last_name,
-        gender
-      )
-    `)
+    .select(`student_id, Student (${studentFields})`)
     .eq("class_id", classId);
 
   if (error) throw new Error("Failed to fetch enrolments with attendance: " + error.message);
@@ -446,7 +444,29 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
         first_name: string;
         last_name: string;
         gender: string | null;
+        student_mobile?: string;
+        parents?: {
+          Parent: {
+            first_name: string;
+            last_name: string;
+            parent_mobile: string;
+          } | {
+            first_name: string;
+            last_name: string;
+            parent_mobile: string;
+          }[] | null;
+        }[];
       };
+      const first = <T,>(relation: T | T[] | null | undefined): T | undefined =>
+        Array.isArray(relation) ? relation[0] : relation ?? undefined;
+      const parents = (student.parents ?? []).flatMap((link) => {
+        const parent = first(link.Parent);
+        return parent ? [{
+          firstName: parent.first_name,
+          lastName: parent.last_name,
+          mobile: parent.parent_mobile,
+        }] : [];
+      });
 
       const { data: attendanceData, error: attendanceError } = await this.supabase
         .from("Attendance")
@@ -463,6 +483,8 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
         firstName: student.first_name,
         lastName: student.last_name,
         gender: student.gender,
+        studentMobile: student.student_mobile ?? "",
+        parents,
         attendanceRecords: attendanceData ?? [],
       };
     })
@@ -711,7 +733,8 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
             SubjectOffering (
               subject_name,
               grade,
-              location
+              location,
+              price_per_term
             )
           )
         )
@@ -731,7 +754,7 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
         `
         enrolment_id,
         status,
-        Payment (payment_id),
+        Payment (amount_paid),
         Student (
           student_id,
           first_name,
@@ -762,6 +785,14 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
       const offering = first(classTime?.SubjectOffering);
       const tutor = first(classTime?.Tutor);
       const payments = enrolment.Payment;
+      const amountPaid = payments.reduce(
+        (total, payment) => total + Number(payment.amount_paid ?? 0),
+        0,
+      );
+      const amountOutstanding = Math.max(
+        0,
+        Number(offering?.price_per_term ?? 0) - amountPaid,
+      );
       const parents = (student?.parents ?? []).flatMap((parentLink) => {
         const parent = first(parentLink.Parent);
         return parent
@@ -774,13 +805,19 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
           : [];
       });
 
-      if (!student || !term || !classTime || !offering || payments.length > 0) {
+      if (
+        !student ||
+        !term ||
+        !classTime ||
+        !offering ||
+        amountOutstanding <= 0
+      ) {
         return [];
       }
 
       return [{
         enrolment_id: enrolment.enrolment_id,
-        amount_outstanding: Number(offering.price_per_term),
+        amount_outstanding: amountOutstanding,
         student_id: student.student_id,
         student_name: `${student.first_name} ${student.last_name}`.trim(),
         student_first_name: student.first_name,
@@ -848,7 +885,8 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
             SubjectOffering (
               subject_name,
               grade,
-              location
+              location,
+              price_per_term
             )
           )
         )
@@ -875,6 +913,18 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
     return responseData;
   }
 
+  async createPaymentsAsync(
+    data: CreatePaymentDataParams[],
+  ): Promise<Payment[]> {
+    const { data: responseData, error } = await this.supabase
+      .from("Payment")
+      .insert(data)
+      .select();
+
+    if (error) throw new Error("Failed to create payments: " + error.message);
+    return responseData ?? [];
+  }
+
   async updatePaymentAsync(
     paymentId: number,
     data: UpdatePaymentDataParams,
@@ -897,6 +947,15 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
       .eq("payment_id", paymentId);
 
     if (error) throw new Error("Failed to delete payment: " + error.message);
+  }
+
+  async deletePaymentsAsync(paymentIds: number[]): Promise<void> {
+    const { error } = await this.supabase
+      .from("Payment")
+      .delete()
+      .in("payment_id", paymentIds);
+
+    if (error) throw new Error("Failed to delete payments: " + error.message);
   }
 
   // --- Terms --------------------------------------

@@ -20,7 +20,7 @@ interface IClassRepo {
   ) => Promise<EnrolmentWithClassAndTerm[]>;  
   getAttendanceByStudentAndClassAndTermAsync: (studentId: string, classId: string, termId: string) => Promise<Attendance[]>;
   updateStudentAttendanceInClassAndTermPerWeekAsync: (studentId: string, classId: string, termId: string, week: number, status: AttendanceStatus) => Promise<void>; // Replace 'any' with the actual type for status
-  getEnrolmentsWithAttendanceByClassAndTermAsync: (classId: string, termId: string) => Promise<StudentAttendanceRow[]>;
+  getEnrolmentsWithAttendanceByClassAndTermAsync: (classId: string, termId: string, includeSmsContacts?: boolean) => Promise<StudentAttendanceRow[]>;
 // ENROL
 }
 

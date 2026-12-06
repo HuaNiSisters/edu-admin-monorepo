@@ -23,15 +23,25 @@ import SmsTemplateVariableSelector, {
   cloneTemplateContext,
   getInvalidTemplateVariables,
 } from "../_components/sms-template-variable-selector";
+import type { SmsTemplateCategory } from "@/lib/api/types/sms";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export default function CreateSMSTemplatePage() {
   const router = useRouter();
   const { run, isPending } = useAsync();
   const [templateName, setTemplateName] = useState("");
   const [content, setContent] = useState("");
+  const [category, setCategory] = useState<SmsTemplateCategory>("owing");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const [sampleContext] = useState(() =>
-    cloneTemplateContext(actionToSampleContext[SMSAction.Owings]),
+  const sampleContext = useMemo(
+    () => cloneTemplateContext(actionToSampleContext[category === "general" ? SMSAction.General : SMSAction.Owings]),
+    [category],
   );
   const invalidVariables = useMemo(
     () => getInvalidTemplateVariables(content, sampleContext),
@@ -52,6 +62,7 @@ export default function CreateSMSTemplatePage() {
       const template = await smsService.createSMSTemplateAsync({
         name: templateName.trim(),
         content: content.trim(),
+        category,
       });
       toast.success("SMS template created successfully", {
         position: "top-center",
@@ -75,72 +86,78 @@ export default function CreateSMSTemplatePage() {
         </Button>
         <div>
           <h1 className="text-2xl font-semibold">Create SMS template</h1>
-          <p className="text-muted-foreground text-sm">
-            The template will be created with the configured SMS provider and
-            assigned a local ID.
-          </p>
         </div>
       </div>
 
       <Card>
-        <CardHeader>
-          <CardTitle>Template details</CardTitle>
-          <CardDescription>
-            Use named variables such as {"{{student.full_name}}"} in the
-            message body. Use {"{{receiver.first_name}}"},
-            {" {{receiver.last_name}}"}, or {" {{receiver.full_name}}"} to address
-            each student or parent receiving the SMS.
-          </CardDescription>
-        </CardHeader>
+        <CardHeader></CardHeader>
         <CardContent>
           <form className="space-y-6" onSubmit={handleSubmit}>
             <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
               <div className="min-w-0 space-y-6">
-            <div className="space-y-2">
-              <Label htmlFor="template-name">Template name</Label>
-              <Input
-                id="template-name"
-                value={templateName}
-                onChange={(event) => setTemplateName(event.target.value)}
-                placeholder="Outstanding payment reminder"
-                autoComplete="off"
-              />
-            </div>
+                <div className="space-y-2">
+                  <Label htmlFor="template-name">Template name</Label>
+                  <Input
+                    id="template-name"
+                    value={templateName}
+                    onChange={(event) => setTemplateName(event.target.value)}
+                    placeholder="Outstanding payment reminder"
+                    autoComplete="off"
+                  />
+                </div>
 
-            <SmsTemplateVariableSelector
-              textareaRef={textareaRef}
-              content={content}
-              context={sampleContext}
-              editable
-              onContentChange={setContent}
+                <div className="space-y-2">
+                  <Label htmlFor="template-category">Template group</Label>
+                  <Select
+                    value={category}
+                    onValueChange={(value) => setCategory(value as SmsTemplateCategory)}
+                  >
+                    <SelectTrigger id="template-category">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="owing">Owing</SelectItem>
+                      <SelectItem value="general">General</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
 
-            />
-
+                <SmsTemplateVariableSelector
+                  textareaRef={textareaRef}
+                  content={content}
+                  context={sampleContext}
+                  editable
+                  onContentChange={setContent}
+                />
               </div>
               <div className="min-w-0 lg:sticky lg:top-6">
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="template-content">Message</Label>
-                <span className="text-muted-foreground text-sm">
-                  {content.length}/1600
-                </span>
-              </div>
-              <Textarea
-                ref={textareaRef}
-                id="template-content"
-                value={content}
-                onChange={(event) => setContent(event.target.value)}
-                placeholder="Hi {{student.full_name}}, your balance is {{invoice.amount_due}}."
-                maxLength={1600}
-                className="min-h-[360px] resize-y text-base leading-relaxed lg:min-h-[480px]"
-              />
-              {invalidVariables.length > 0 && (
-                <p className="text-destructive text-sm" role="alert">
-                  The following variables are not valid: {invalidVariables.join(", ")}
-                </p>
-              )}
-            </div>
-
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="template-content">Message</Label>
+                    <span className="text-muted-foreground text-sm">
+                      {content.length}/1600
+                    </span>
+                  </div>
+                  <Textarea
+                    ref={textareaRef}
+                    id="template-content"
+                    value={content}
+                    onChange={(event) => setContent(event.target.value)}
+                    placeholder={
+                      category === "owing"
+                        ? "Hi {{student.full_name}}, your balance is {{invoice.amount_due}}."
+                        : "Hi {{student.full_name}}, ..."
+                    }
+                    maxLength={1600}
+                    className="min-h-[360px] resize-y text-base leading-relaxed lg:min-h-[480px]"
+                  />
+                  {invalidVariables.length > 0 && (
+                    <p className="text-destructive text-sm" role="alert">
+                      The following variables are not valid:{" "}
+                      {invalidVariables.join(", ")}
+                    </p>
+                  )}
+                </div>
               </div>
             </div>
 

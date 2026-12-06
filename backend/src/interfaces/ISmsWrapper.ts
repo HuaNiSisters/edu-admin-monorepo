@@ -1,6 +1,7 @@
 import type { SmsReminderType } from "../../generated/prisma/enums.js";
 
 export type ReminderType = SmsReminderType;
+export type SmsTemplateCategory = "owing" | "general";
 
 // MAKE THIS SHARED
 export interface GetSMSTemplateResponse {
@@ -9,11 +10,16 @@ export interface GetSMSTemplateResponse {
   name: string;
   content: string;
   variables: string[];
+  category: SmsTemplateCategory;
 }
 
-export interface UpdateSMSTemplateRequest {
+export interface SmsTemplateContentRequest {
   name: string;
   content: string;
+}
+
+export interface UpdateSMSTemplateRequest extends SmsTemplateContentRequest {
+  category: SmsTemplateCategory;
 }
 
 export interface SMSTemplateSummary {
@@ -21,9 +27,11 @@ export interface SMSTemplateSummary {
   provider: string;
   name: string;
   variables: string[];
+  category: SmsTemplateCategory;
 }
 
 export interface CreateSMSTemplateRequest {
+  category: SmsTemplateCategory;
   name: string;
   content: string;
 }
@@ -44,11 +52,11 @@ export interface ISmsProvider {
     variableMapping: SmsTemplateVariableMapping,
   ): Promise<ProviderSMSTemplate>;
   createSMSTemplate(
-    requestParams: UpdateSMSTemplateRequest,
+    requestParams: SmsTemplateContentRequest,
   ): Promise<ProviderSMSTemplate>;
   updateSMSTemplate(
     providerTemplateId: string,
-    requestParams: UpdateSMSTemplateRequest,
+    requestParams: SmsTemplateContentRequest,
   ): Promise<ProviderSMSTemplate>;
   deleteSMSTemplate(providerTemplateId: string): Promise<void>;
   sendSMSTemplate(

@@ -44,6 +44,8 @@ export type PaymentMinAggregateOutputType = {
   amount_due: runtime.Decimal | null
   amount_paid: runtime.Decimal | null
   payment_date: Date | null
+  follow_up_date: Date | null
+  is_trial_follow_up: boolean | null
   payment_type: $Enums.PaymentType | null
   status: $Enums.PaymentStatus | null
   receipt: string | null
@@ -56,6 +58,8 @@ export type PaymentMaxAggregateOutputType = {
   amount_due: runtime.Decimal | null
   amount_paid: runtime.Decimal | null
   payment_date: Date | null
+  follow_up_date: Date | null
+  is_trial_follow_up: boolean | null
   payment_type: $Enums.PaymentType | null
   status: $Enums.PaymentStatus | null
   receipt: string | null
@@ -68,6 +72,8 @@ export type PaymentCountAggregateOutputType = {
   amount_due: number
   amount_paid: number
   payment_date: number
+  follow_up_date: number
+  is_trial_follow_up: number
   payment_type: number
   status: number
   receipt: number
@@ -94,6 +100,8 @@ export type PaymentMinAggregateInputType = {
   amount_due?: true
   amount_paid?: true
   payment_date?: true
+  follow_up_date?: true
+  is_trial_follow_up?: true
   payment_type?: true
   status?: true
   receipt?: true
@@ -106,6 +114,8 @@ export type PaymentMaxAggregateInputType = {
   amount_due?: true
   amount_paid?: true
   payment_date?: true
+  follow_up_date?: true
+  is_trial_follow_up?: true
   payment_type?: true
   status?: true
   receipt?: true
@@ -118,6 +128,8 @@ export type PaymentCountAggregateInputType = {
   amount_due?: true
   amount_paid?: true
   payment_date?: true
+  follow_up_date?: true
+  is_trial_follow_up?: true
   payment_type?: true
   status?: true
   receipt?: true
@@ -217,6 +229,8 @@ export type PaymentGroupByOutputType = {
   amount_due: runtime.Decimal
   amount_paid: runtime.Decimal
   payment_date: Date | null
+  follow_up_date: Date | null
+  is_trial_follow_up: boolean
   payment_type: $Enums.PaymentType
   status: $Enums.PaymentStatus
   receipt: string
@@ -252,10 +266,13 @@ export type PaymentWhereInput = {
   amount_due?: Prisma.DecimalFilter<"Payment"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   amount_paid?: Prisma.DecimalFilter<"Payment"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   payment_date?: Prisma.DateTimeNullableFilter<"Payment"> | Date | string | null
+  follow_up_date?: Prisma.DateTimeNullableFilter<"Payment"> | Date | string | null
+  is_trial_follow_up?: Prisma.BoolFilter<"Payment"> | boolean
   payment_type?: Prisma.EnumPaymentTypeFilter<"Payment"> | $Enums.PaymentType
   status?: Prisma.EnumPaymentStatusFilter<"Payment"> | $Enums.PaymentStatus
   receipt?: Prisma.StringFilter<"Payment"> | string
   notes?: Prisma.StringNullableFilter<"Payment"> | string | null
+  followUps?: Prisma.PaymentFollowUpListRelationFilter
   enrolment?: Prisma.XOR<Prisma.EnrolmentScalarRelationFilter, Prisma.EnrolmentWhereInput>
 }
 
@@ -265,10 +282,13 @@ export type PaymentOrderByWithRelationInput = {
   amount_due?: Prisma.SortOrder
   amount_paid?: Prisma.SortOrder
   payment_date?: Prisma.SortOrderInput | Prisma.SortOrder
+  follow_up_date?: Prisma.SortOrderInput | Prisma.SortOrder
+  is_trial_follow_up?: Prisma.SortOrder
   payment_type?: Prisma.SortOrder
   status?: Prisma.SortOrder
   receipt?: Prisma.SortOrder
   notes?: Prisma.SortOrderInput | Prisma.SortOrder
+  followUps?: Prisma.PaymentFollowUpOrderByRelationAggregateInput
   enrolment?: Prisma.EnrolmentOrderByWithRelationInput
 }
 
@@ -281,10 +301,13 @@ export type PaymentWhereUniqueInput = Prisma.AtLeast<{
   amount_due?: Prisma.DecimalFilter<"Payment"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   amount_paid?: Prisma.DecimalFilter<"Payment"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   payment_date?: Prisma.DateTimeNullableFilter<"Payment"> | Date | string | null
+  follow_up_date?: Prisma.DateTimeNullableFilter<"Payment"> | Date | string | null
+  is_trial_follow_up?: Prisma.BoolFilter<"Payment"> | boolean
   payment_type?: Prisma.EnumPaymentTypeFilter<"Payment"> | $Enums.PaymentType
   status?: Prisma.EnumPaymentStatusFilter<"Payment"> | $Enums.PaymentStatus
   receipt?: Prisma.StringFilter<"Payment"> | string
   notes?: Prisma.StringNullableFilter<"Payment"> | string | null
+  followUps?: Prisma.PaymentFollowUpListRelationFilter
   enrolment?: Prisma.XOR<Prisma.EnrolmentScalarRelationFilter, Prisma.EnrolmentWhereInput>
 }, "payment_id">
 
@@ -294,6 +317,8 @@ export type PaymentOrderByWithAggregationInput = {
   amount_due?: Prisma.SortOrder
   amount_paid?: Prisma.SortOrder
   payment_date?: Prisma.SortOrderInput | Prisma.SortOrder
+  follow_up_date?: Prisma.SortOrderInput | Prisma.SortOrder
+  is_trial_follow_up?: Prisma.SortOrder
   payment_type?: Prisma.SortOrder
   status?: Prisma.SortOrder
   receipt?: Prisma.SortOrder
@@ -314,6 +339,8 @@ export type PaymentScalarWhereWithAggregatesInput = {
   amount_due?: Prisma.DecimalWithAggregatesFilter<"Payment"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   amount_paid?: Prisma.DecimalWithAggregatesFilter<"Payment"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   payment_date?: Prisma.DateTimeNullableWithAggregatesFilter<"Payment"> | Date | string | null
+  follow_up_date?: Prisma.DateTimeNullableWithAggregatesFilter<"Payment"> | Date | string | null
+  is_trial_follow_up?: Prisma.BoolWithAggregatesFilter<"Payment"> | boolean
   payment_type?: Prisma.EnumPaymentTypeWithAggregatesFilter<"Payment"> | $Enums.PaymentType
   status?: Prisma.EnumPaymentStatusWithAggregatesFilter<"Payment"> | $Enums.PaymentStatus
   receipt?: Prisma.StringWithAggregatesFilter<"Payment"> | string
@@ -324,10 +351,13 @@ export type PaymentCreateInput = {
   amount_due: runtime.Decimal | runtime.DecimalJsLike | number | string
   amount_paid: runtime.Decimal | runtime.DecimalJsLike | number | string
   payment_date?: Date | string | null
+  follow_up_date?: Date | string | null
+  is_trial_follow_up?: boolean
   payment_type: $Enums.PaymentType
   status: $Enums.PaymentStatus
   receipt: string
   notes?: string | null
+  followUps?: Prisma.PaymentFollowUpCreateNestedManyWithoutPaymentInput
   enrolment: Prisma.EnrolmentCreateNestedOneWithoutPaymentsInput
 }
 
@@ -337,20 +367,26 @@ export type PaymentUncheckedCreateInput = {
   amount_due: runtime.Decimal | runtime.DecimalJsLike | number | string
   amount_paid: runtime.Decimal | runtime.DecimalJsLike | number | string
   payment_date?: Date | string | null
+  follow_up_date?: Date | string | null
+  is_trial_follow_up?: boolean
   payment_type: $Enums.PaymentType
   status: $Enums.PaymentStatus
   receipt: string
   notes?: string | null
+  followUps?: Prisma.PaymentFollowUpUncheckedCreateNestedManyWithoutPaymentInput
 }
 
 export type PaymentUpdateInput = {
   amount_due?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   amount_paid?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   payment_date?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  follow_up_date?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  is_trial_follow_up?: Prisma.BoolFieldUpdateOperationsInput | boolean
   payment_type?: Prisma.EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
   status?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   receipt?: Prisma.StringFieldUpdateOperationsInput | string
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  followUps?: Prisma.PaymentFollowUpUpdateManyWithoutPaymentNestedInput
   enrolment?: Prisma.EnrolmentUpdateOneRequiredWithoutPaymentsNestedInput
 }
 
@@ -360,10 +396,13 @@ export type PaymentUncheckedUpdateInput = {
   amount_due?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   amount_paid?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   payment_date?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  follow_up_date?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  is_trial_follow_up?: Prisma.BoolFieldUpdateOperationsInput | boolean
   payment_type?: Prisma.EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
   status?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   receipt?: Prisma.StringFieldUpdateOperationsInput | string
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  followUps?: Prisma.PaymentFollowUpUncheckedUpdateManyWithoutPaymentNestedInput
 }
 
 export type PaymentCreateManyInput = {
@@ -372,6 +411,8 @@ export type PaymentCreateManyInput = {
   amount_due: runtime.Decimal | runtime.DecimalJsLike | number | string
   amount_paid: runtime.Decimal | runtime.DecimalJsLike | number | string
   payment_date?: Date | string | null
+  follow_up_date?: Date | string | null
+  is_trial_follow_up?: boolean
   payment_type: $Enums.PaymentType
   status: $Enums.PaymentStatus
   receipt: string
@@ -382,6 +423,8 @@ export type PaymentUpdateManyMutationInput = {
   amount_due?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   amount_paid?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   payment_date?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  follow_up_date?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  is_trial_follow_up?: Prisma.BoolFieldUpdateOperationsInput | boolean
   payment_type?: Prisma.EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
   status?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   receipt?: Prisma.StringFieldUpdateOperationsInput | string
@@ -394,6 +437,8 @@ export type PaymentUncheckedUpdateManyInput = {
   amount_due?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   amount_paid?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   payment_date?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  follow_up_date?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  is_trial_follow_up?: Prisma.BoolFieldUpdateOperationsInput | boolean
   payment_type?: Prisma.EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
   status?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   receipt?: Prisma.StringFieldUpdateOperationsInput | string
@@ -416,6 +461,8 @@ export type PaymentCountOrderByAggregateInput = {
   amount_due?: Prisma.SortOrder
   amount_paid?: Prisma.SortOrder
   payment_date?: Prisma.SortOrder
+  follow_up_date?: Prisma.SortOrder
+  is_trial_follow_up?: Prisma.SortOrder
   payment_type?: Prisma.SortOrder
   status?: Prisma.SortOrder
   receipt?: Prisma.SortOrder
@@ -434,6 +481,8 @@ export type PaymentMaxOrderByAggregateInput = {
   amount_due?: Prisma.SortOrder
   amount_paid?: Prisma.SortOrder
   payment_date?: Prisma.SortOrder
+  follow_up_date?: Prisma.SortOrder
+  is_trial_follow_up?: Prisma.SortOrder
   payment_type?: Prisma.SortOrder
   status?: Prisma.SortOrder
   receipt?: Prisma.SortOrder
@@ -446,6 +495,8 @@ export type PaymentMinOrderByAggregateInput = {
   amount_due?: Prisma.SortOrder
   amount_paid?: Prisma.SortOrder
   payment_date?: Prisma.SortOrder
+  follow_up_date?: Prisma.SortOrder
+  is_trial_follow_up?: Prisma.SortOrder
   payment_type?: Prisma.SortOrder
   status?: Prisma.SortOrder
   receipt?: Prisma.SortOrder
@@ -456,6 +507,11 @@ export type PaymentSumOrderByAggregateInput = {
   payment_id?: Prisma.SortOrder
   amount_due?: Prisma.SortOrder
   amount_paid?: Prisma.SortOrder
+}
+
+export type PaymentScalarRelationFilter = {
+  is?: Prisma.PaymentWhereInput
+  isNot?: Prisma.PaymentWhereInput
 }
 
 export type PaymentCreateNestedManyWithoutEnrolmentInput = {
@@ -512,14 +568,31 @@ export type EnumPaymentStatusFieldUpdateOperationsInput = {
   set?: $Enums.PaymentStatus
 }
 
+export type PaymentCreateNestedOneWithoutFollowUpsInput = {
+  create?: Prisma.XOR<Prisma.PaymentCreateWithoutFollowUpsInput, Prisma.PaymentUncheckedCreateWithoutFollowUpsInput>
+  connectOrCreate?: Prisma.PaymentCreateOrConnectWithoutFollowUpsInput
+  connect?: Prisma.PaymentWhereUniqueInput
+}
+
+export type PaymentUpdateOneRequiredWithoutFollowUpsNestedInput = {
+  create?: Prisma.XOR<Prisma.PaymentCreateWithoutFollowUpsInput, Prisma.PaymentUncheckedCreateWithoutFollowUpsInput>
+  connectOrCreate?: Prisma.PaymentCreateOrConnectWithoutFollowUpsInput
+  upsert?: Prisma.PaymentUpsertWithoutFollowUpsInput
+  connect?: Prisma.PaymentWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.PaymentUpdateToOneWithWhereWithoutFollowUpsInput, Prisma.PaymentUpdateWithoutFollowUpsInput>, Prisma.PaymentUncheckedUpdateWithoutFollowUpsInput>
+}
+
 export type PaymentCreateWithoutEnrolmentInput = {
   amount_due: runtime.Decimal | runtime.DecimalJsLike | number | string
   amount_paid: runtime.Decimal | runtime.DecimalJsLike | number | string
   payment_date?: Date | string | null
+  follow_up_date?: Date | string | null
+  is_trial_follow_up?: boolean
   payment_type: $Enums.PaymentType
   status: $Enums.PaymentStatus
   receipt: string
   notes?: string | null
+  followUps?: Prisma.PaymentFollowUpCreateNestedManyWithoutPaymentInput
 }
 
 export type PaymentUncheckedCreateWithoutEnrolmentInput = {
@@ -527,10 +600,13 @@ export type PaymentUncheckedCreateWithoutEnrolmentInput = {
   amount_due: runtime.Decimal | runtime.DecimalJsLike | number | string
   amount_paid: runtime.Decimal | runtime.DecimalJsLike | number | string
   payment_date?: Date | string | null
+  follow_up_date?: Date | string | null
+  is_trial_follow_up?: boolean
   payment_type: $Enums.PaymentType
   status: $Enums.PaymentStatus
   receipt: string
   notes?: string | null
+  followUps?: Prisma.PaymentFollowUpUncheckedCreateNestedManyWithoutPaymentInput
 }
 
 export type PaymentCreateOrConnectWithoutEnrolmentInput = {
@@ -568,10 +644,82 @@ export type PaymentScalarWhereInput = {
   amount_due?: Prisma.DecimalFilter<"Payment"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   amount_paid?: Prisma.DecimalFilter<"Payment"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   payment_date?: Prisma.DateTimeNullableFilter<"Payment"> | Date | string | null
+  follow_up_date?: Prisma.DateTimeNullableFilter<"Payment"> | Date | string | null
+  is_trial_follow_up?: Prisma.BoolFilter<"Payment"> | boolean
   payment_type?: Prisma.EnumPaymentTypeFilter<"Payment"> | $Enums.PaymentType
   status?: Prisma.EnumPaymentStatusFilter<"Payment"> | $Enums.PaymentStatus
   receipt?: Prisma.StringFilter<"Payment"> | string
   notes?: Prisma.StringNullableFilter<"Payment"> | string | null
+}
+
+export type PaymentCreateWithoutFollowUpsInput = {
+  amount_due: runtime.Decimal | runtime.DecimalJsLike | number | string
+  amount_paid: runtime.Decimal | runtime.DecimalJsLike | number | string
+  payment_date?: Date | string | null
+  follow_up_date?: Date | string | null
+  is_trial_follow_up?: boolean
+  payment_type: $Enums.PaymentType
+  status: $Enums.PaymentStatus
+  receipt: string
+  notes?: string | null
+  enrolment: Prisma.EnrolmentCreateNestedOneWithoutPaymentsInput
+}
+
+export type PaymentUncheckedCreateWithoutFollowUpsInput = {
+  payment_id?: number
+  enrolment_id: string
+  amount_due: runtime.Decimal | runtime.DecimalJsLike | number | string
+  amount_paid: runtime.Decimal | runtime.DecimalJsLike | number | string
+  payment_date?: Date | string | null
+  follow_up_date?: Date | string | null
+  is_trial_follow_up?: boolean
+  payment_type: $Enums.PaymentType
+  status: $Enums.PaymentStatus
+  receipt: string
+  notes?: string | null
+}
+
+export type PaymentCreateOrConnectWithoutFollowUpsInput = {
+  where: Prisma.PaymentWhereUniqueInput
+  create: Prisma.XOR<Prisma.PaymentCreateWithoutFollowUpsInput, Prisma.PaymentUncheckedCreateWithoutFollowUpsInput>
+}
+
+export type PaymentUpsertWithoutFollowUpsInput = {
+  update: Prisma.XOR<Prisma.PaymentUpdateWithoutFollowUpsInput, Prisma.PaymentUncheckedUpdateWithoutFollowUpsInput>
+  create: Prisma.XOR<Prisma.PaymentCreateWithoutFollowUpsInput, Prisma.PaymentUncheckedCreateWithoutFollowUpsInput>
+  where?: Prisma.PaymentWhereInput
+}
+
+export type PaymentUpdateToOneWithWhereWithoutFollowUpsInput = {
+  where?: Prisma.PaymentWhereInput
+  data: Prisma.XOR<Prisma.PaymentUpdateWithoutFollowUpsInput, Prisma.PaymentUncheckedUpdateWithoutFollowUpsInput>
+}
+
+export type PaymentUpdateWithoutFollowUpsInput = {
+  amount_due?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  amount_paid?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  payment_date?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  follow_up_date?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  is_trial_follow_up?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  payment_type?: Prisma.EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
+  status?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
+  receipt?: Prisma.StringFieldUpdateOperationsInput | string
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  enrolment?: Prisma.EnrolmentUpdateOneRequiredWithoutPaymentsNestedInput
+}
+
+export type PaymentUncheckedUpdateWithoutFollowUpsInput = {
+  payment_id?: Prisma.IntFieldUpdateOperationsInput | number
+  enrolment_id?: Prisma.StringFieldUpdateOperationsInput | string
+  amount_due?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  amount_paid?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  payment_date?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  follow_up_date?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  is_trial_follow_up?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  payment_type?: Prisma.EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
+  status?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
+  receipt?: Prisma.StringFieldUpdateOperationsInput | string
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type PaymentCreateManyEnrolmentInput = {
@@ -579,6 +727,8 @@ export type PaymentCreateManyEnrolmentInput = {
   amount_due: runtime.Decimal | runtime.DecimalJsLike | number | string
   amount_paid: runtime.Decimal | runtime.DecimalJsLike | number | string
   payment_date?: Date | string | null
+  follow_up_date?: Date | string | null
+  is_trial_follow_up?: boolean
   payment_type: $Enums.PaymentType
   status: $Enums.PaymentStatus
   receipt: string
@@ -589,10 +739,13 @@ export type PaymentUpdateWithoutEnrolmentInput = {
   amount_due?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   amount_paid?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   payment_date?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  follow_up_date?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  is_trial_follow_up?: Prisma.BoolFieldUpdateOperationsInput | boolean
   payment_type?: Prisma.EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
   status?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   receipt?: Prisma.StringFieldUpdateOperationsInput | string
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  followUps?: Prisma.PaymentFollowUpUpdateManyWithoutPaymentNestedInput
 }
 
 export type PaymentUncheckedUpdateWithoutEnrolmentInput = {
@@ -600,10 +753,13 @@ export type PaymentUncheckedUpdateWithoutEnrolmentInput = {
   amount_due?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   amount_paid?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   payment_date?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  follow_up_date?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  is_trial_follow_up?: Prisma.BoolFieldUpdateOperationsInput | boolean
   payment_type?: Prisma.EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
   status?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   receipt?: Prisma.StringFieldUpdateOperationsInput | string
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  followUps?: Prisma.PaymentFollowUpUncheckedUpdateManyWithoutPaymentNestedInput
 }
 
 export type PaymentUncheckedUpdateManyWithoutEnrolmentInput = {
@@ -611,12 +767,43 @@ export type PaymentUncheckedUpdateManyWithoutEnrolmentInput = {
   amount_due?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   amount_paid?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   payment_date?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  follow_up_date?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  is_trial_follow_up?: Prisma.BoolFieldUpdateOperationsInput | boolean
   payment_type?: Prisma.EnumPaymentTypeFieldUpdateOperationsInput | $Enums.PaymentType
   status?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
   receipt?: Prisma.StringFieldUpdateOperationsInput | string
   notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
+
+/**
+ * Count Type PaymentCountOutputType
+ */
+
+export type PaymentCountOutputType = {
+  followUps: number
+}
+
+export type PaymentCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  followUps?: boolean | PaymentCountOutputTypeCountFollowUpsArgs
+}
+
+/**
+ * PaymentCountOutputType without action
+ */
+export type PaymentCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PaymentCountOutputType
+   */
+  select?: Prisma.PaymentCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * PaymentCountOutputType without action
+ */
+export type PaymentCountOutputTypeCountFollowUpsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PaymentFollowUpWhereInput
+}
 
 
 export type PaymentSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -625,11 +812,15 @@ export type PaymentSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   amount_due?: boolean
   amount_paid?: boolean
   payment_date?: boolean
+  follow_up_date?: boolean
+  is_trial_follow_up?: boolean
   payment_type?: boolean
   status?: boolean
   receipt?: boolean
   notes?: boolean
+  followUps?: boolean | Prisma.Payment$followUpsArgs<ExtArgs>
   enrolment?: boolean | Prisma.EnrolmentDefaultArgs<ExtArgs>
+  _count?: boolean | Prisma.PaymentCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["payment"]>
 
 export type PaymentSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -638,6 +829,8 @@ export type PaymentSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   amount_due?: boolean
   amount_paid?: boolean
   payment_date?: boolean
+  follow_up_date?: boolean
+  is_trial_follow_up?: boolean
   payment_type?: boolean
   status?: boolean
   receipt?: boolean
@@ -651,6 +844,8 @@ export type PaymentSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   amount_due?: boolean
   amount_paid?: boolean
   payment_date?: boolean
+  follow_up_date?: boolean
+  is_trial_follow_up?: boolean
   payment_type?: boolean
   status?: boolean
   receipt?: boolean
@@ -664,15 +859,19 @@ export type PaymentSelectScalar = {
   amount_due?: boolean
   amount_paid?: boolean
   payment_date?: boolean
+  follow_up_date?: boolean
+  is_trial_follow_up?: boolean
   payment_type?: boolean
   status?: boolean
   receipt?: boolean
   notes?: boolean
 }
 
-export type PaymentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"payment_id" | "enrolment_id" | "amount_due" | "amount_paid" | "payment_date" | "payment_type" | "status" | "receipt" | "notes", ExtArgs["result"]["payment"]>
+export type PaymentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"payment_id" | "enrolment_id" | "amount_due" | "amount_paid" | "payment_date" | "follow_up_date" | "is_trial_follow_up" | "payment_type" | "status" | "receipt" | "notes", ExtArgs["result"]["payment"]>
 export type PaymentInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  followUps?: boolean | Prisma.Payment$followUpsArgs<ExtArgs>
   enrolment?: boolean | Prisma.EnrolmentDefaultArgs<ExtArgs>
+  _count?: boolean | Prisma.PaymentCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type PaymentIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   enrolment?: boolean | Prisma.EnrolmentDefaultArgs<ExtArgs>
@@ -684,6 +883,7 @@ export type PaymentIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Exte
 export type $PaymentPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Payment"
   objects: {
+    followUps: Prisma.$PaymentFollowUpPayload<ExtArgs>[]
     enrolment: Prisma.$EnrolmentPayload<ExtArgs>
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
@@ -692,6 +892,8 @@ export type $PaymentPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     amount_due: runtime.Decimal
     amount_paid: runtime.Decimal
     payment_date: Date | null
+    follow_up_date: Date | null
+    is_trial_follow_up: boolean
     payment_type: $Enums.PaymentType
     status: $Enums.PaymentStatus
     receipt: string
@@ -1090,6 +1292,7 @@ readonly fields: PaymentFieldRefs;
  */
 export interface Prisma__PaymentClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  followUps<T extends Prisma.Payment$followUpsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Payment$followUpsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PaymentFollowUpPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   enrolment<T extends Prisma.EnrolmentDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.EnrolmentDefaultArgs<ExtArgs>>): Prisma.Prisma__EnrolmentClient<runtime.Types.Result.GetResult<Prisma.$EnrolmentPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -1125,6 +1328,8 @@ export interface PaymentFieldRefs {
   readonly amount_due: Prisma.FieldRef<"Payment", 'Decimal'>
   readonly amount_paid: Prisma.FieldRef<"Payment", 'Decimal'>
   readonly payment_date: Prisma.FieldRef<"Payment", 'DateTime'>
+  readonly follow_up_date: Prisma.FieldRef<"Payment", 'DateTime'>
+  readonly is_trial_follow_up: Prisma.FieldRef<"Payment", 'Boolean'>
   readonly payment_type: Prisma.FieldRef<"Payment", 'PaymentType'>
   readonly status: Prisma.FieldRef<"Payment", 'PaymentStatus'>
   readonly receipt: Prisma.FieldRef<"Payment", 'String'>
@@ -1522,6 +1727,30 @@ export type PaymentDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Inter
    * Limit how many Payments to delete.
    */
   limit?: number
+}
+
+/**
+ * Payment.followUps
+ */
+export type Payment$followUpsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PaymentFollowUp
+   */
+  select?: Prisma.PaymentFollowUpSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PaymentFollowUp
+   */
+  omit?: Prisma.PaymentFollowUpOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PaymentFollowUpInclude<ExtArgs> | null
+  where?: Prisma.PaymentFollowUpWhereInput
+  orderBy?: Prisma.PaymentFollowUpOrderByWithRelationInput | Prisma.PaymentFollowUpOrderByWithRelationInput[]
+  cursor?: Prisma.PaymentFollowUpWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PaymentFollowUpScalarFieldEnum | Prisma.PaymentFollowUpScalarFieldEnum[]
 }
 
 /**

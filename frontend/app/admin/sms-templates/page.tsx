@@ -2,12 +2,7 @@
 
 import { LoadingBar } from "@/components/loading-bar";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Select,
   SelectContent,
@@ -86,9 +81,6 @@ const SMSTemplatesPage = () => {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold">SMS templates</h1>
-          <p className="text-muted-foreground text-sm">
-            Select a template to view, test, or edit it.
-          </p>
         </div>
         <Button
           className="gap-2"
@@ -110,7 +102,7 @@ const SMSTemplatesPage = () => {
           <SelectContent>
             {templates.map((template) => (
               <SelectItem key={template.id} value={template.id}>
-                {template.name} ({template.provider})
+                {template.name} ({template.category === "owing" ? "Owing" : "General"} · {template.provider})
               </SelectItem>
             ))}
           </SelectContent>
@@ -126,7 +118,9 @@ const SMSTemplatesPage = () => {
       {selectedTemplate && (
         <Card>
           <CardHeader className="flex-row items-center justify-between space-y-0">
-            <CardTitle>{selectedTemplate.name}</CardTitle>
+            <CardTitle>
+              {selectedTemplate.name} ({selectedTemplate.category === "owing" ? "Owing" : "General"})
+            </CardTitle>
             {isEditing ? (
               <Button variant="outline" onClick={cancelEditing}>
                 Cancel editing

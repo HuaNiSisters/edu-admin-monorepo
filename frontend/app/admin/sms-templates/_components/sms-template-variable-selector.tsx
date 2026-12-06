@@ -107,8 +107,7 @@ export default function SmsTemplateVariableSelector({
         <h2 className="text-sm font-semibold">Tags</h2>
         {editable && (
           <p className="text-sm text-muted-foreground">
-            Place the cursor in the message, then click a variable to insert it.
-            Click again to use it more than once.
+            Click on a tag to add it to the message.
           </p>
         )}
       </div>
