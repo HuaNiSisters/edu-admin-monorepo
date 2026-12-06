@@ -57,7 +57,7 @@ jobs:
           
           # FIXED: Aligned with your Team Scope and Project layout
           VERCEL_PROJECT_NAME: "edu-admin-frontend"                 
-          VERCEL_SCOPE: "peak"       
+          VERCEL_SCOPE: "peak-7dc3adb2"       
         run: |
           RAW_BRANCH="${{ steps.meta.outputs.raw_branch_name }}"
           
