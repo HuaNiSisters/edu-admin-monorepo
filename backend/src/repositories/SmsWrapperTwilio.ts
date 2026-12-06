@@ -4,7 +4,7 @@ import type {
   ISmsProvider,
   ProviderSMSTemplate,
   SmsTemplateVariableMapping,
-  UpdateSMSTemplateRequest,
+  SmsTemplateContentRequest,
 } from "../interfaces/ISmsWrapper.js";
 
 const TWILIO_CONTENT_BASE_URL =
@@ -85,7 +85,7 @@ export class SmsWrapperTwilio implements ISmsProvider {
   }
 
   async createSMSTemplate(
-    requestParams: UpdateSMSTemplateRequest,
+    requestParams: SmsTemplateContentRequest,
   ): Promise<ProviderSMSTemplate> {
     const variableMapping = buildVariableMapping(requestParams.content);
     const numberedContent = toNumberedVariables(
@@ -112,7 +112,7 @@ export class SmsWrapperTwilio implements ISmsProvider {
 
   async updateSMSTemplate(
     providerTemplateId: string,
-    requestParams: UpdateSMSTemplateRequest,
+    requestParams: SmsTemplateContentRequest,
   ): Promise<ProviderSMSTemplate> {
     const variableMapping = buildVariableMapping(requestParams.content);
     const numberedContent = toNumberedVariables(

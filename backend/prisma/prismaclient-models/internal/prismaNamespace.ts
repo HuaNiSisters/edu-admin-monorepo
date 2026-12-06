@@ -391,12 +391,16 @@ export const ModelName = {
   ClassTime: 'ClassTime',
   SubjectOffering: 'SubjectOffering',
   Term: 'Term',
+  ClassTerm: 'ClassTerm',
+  GradeRolloverRun: 'GradeRolloverRun',
   Enrolment: 'Enrolment',
   Attendance: 'Attendance',
   Payment: 'Payment',
+  PaymentFollowUp: 'PaymentFollowUp',
   SmsTemplate: 'SmsTemplate',
   TutorDetails: 'TutorDetails',
   OwingSmsSend: 'OwingSmsSend',
+  SmsSendAttempt: 'SmsSendAttempt',
   Enquiry: 'Enquiry'
 } as const
 
@@ -413,7 +417,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "student" | "parent" | "studentParent" | "tutor" | "classTime" | "subjectOffering" | "term" | "enrolment" | "attendance" | "payment" | "smsTemplate" | "tutorDetails" | "owingSmsSend" | "enquiry"
+    modelProps: "student" | "parent" | "studentParent" | "tutor" | "classTime" | "subjectOffering" | "term" | "classTerm" | "gradeRolloverRun" | "enrolment" | "attendance" | "payment" | "paymentFollowUp" | "smsTemplate" | "tutorDetails" | "owingSmsSend" | "smsSendAttempt" | "enquiry"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -935,6 +939,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    ClassTerm: {
+      payload: Prisma.$ClassTermPayload<ExtArgs>
+      fields: Prisma.ClassTermFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ClassTermFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClassTermPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ClassTermFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClassTermPayload>
+        }
+        findFirst: {
+          args: Prisma.ClassTermFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClassTermPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ClassTermFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClassTermPayload>
+        }
+        findMany: {
+          args: Prisma.ClassTermFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClassTermPayload>[]
+        }
+        create: {
+          args: Prisma.ClassTermCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClassTermPayload>
+        }
+        createMany: {
+          args: Prisma.ClassTermCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ClassTermCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClassTermPayload>[]
+        }
+        delete: {
+          args: Prisma.ClassTermDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClassTermPayload>
+        }
+        update: {
+          args: Prisma.ClassTermUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClassTermPayload>
+        }
+        deleteMany: {
+          args: Prisma.ClassTermDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ClassTermUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ClassTermUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClassTermPayload>[]
+        }
+        upsert: {
+          args: Prisma.ClassTermUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClassTermPayload>
+        }
+        aggregate: {
+          args: Prisma.ClassTermAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateClassTerm>
+        }
+        groupBy: {
+          args: Prisma.ClassTermGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ClassTermGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ClassTermCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ClassTermCountAggregateOutputType> | number
+        }
+      }
+    }
+    GradeRolloverRun: {
+      payload: Prisma.$GradeRolloverRunPayload<ExtArgs>
+      fields: Prisma.GradeRolloverRunFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.GradeRolloverRunFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GradeRolloverRunPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.GradeRolloverRunFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GradeRolloverRunPayload>
+        }
+        findFirst: {
+          args: Prisma.GradeRolloverRunFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GradeRolloverRunPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.GradeRolloverRunFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GradeRolloverRunPayload>
+        }
+        findMany: {
+          args: Prisma.GradeRolloverRunFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GradeRolloverRunPayload>[]
+        }
+        create: {
+          args: Prisma.GradeRolloverRunCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GradeRolloverRunPayload>
+        }
+        createMany: {
+          args: Prisma.GradeRolloverRunCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.GradeRolloverRunCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GradeRolloverRunPayload>[]
+        }
+        delete: {
+          args: Prisma.GradeRolloverRunDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GradeRolloverRunPayload>
+        }
+        update: {
+          args: Prisma.GradeRolloverRunUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GradeRolloverRunPayload>
+        }
+        deleteMany: {
+          args: Prisma.GradeRolloverRunDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.GradeRolloverRunUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.GradeRolloverRunUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GradeRolloverRunPayload>[]
+        }
+        upsert: {
+          args: Prisma.GradeRolloverRunUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GradeRolloverRunPayload>
+        }
+        aggregate: {
+          args: Prisma.GradeRolloverRunAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateGradeRolloverRun>
+        }
+        groupBy: {
+          args: Prisma.GradeRolloverRunGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.GradeRolloverRunGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.GradeRolloverRunCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.GradeRolloverRunCountAggregateOutputType> | number
+        }
+      }
+    }
     Enrolment: {
       payload: Prisma.$EnrolmentPayload<ExtArgs>
       fields: Prisma.EnrolmentFieldRefs
@@ -1154,6 +1306,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.PaymentCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.PaymentCountAggregateOutputType> | number
+        }
+      }
+    }
+    PaymentFollowUp: {
+      payload: Prisma.$PaymentFollowUpPayload<ExtArgs>
+      fields: Prisma.PaymentFollowUpFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.PaymentFollowUpFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentFollowUpPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.PaymentFollowUpFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentFollowUpPayload>
+        }
+        findFirst: {
+          args: Prisma.PaymentFollowUpFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentFollowUpPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.PaymentFollowUpFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentFollowUpPayload>
+        }
+        findMany: {
+          args: Prisma.PaymentFollowUpFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentFollowUpPayload>[]
+        }
+        create: {
+          args: Prisma.PaymentFollowUpCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentFollowUpPayload>
+        }
+        createMany: {
+          args: Prisma.PaymentFollowUpCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.PaymentFollowUpCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentFollowUpPayload>[]
+        }
+        delete: {
+          args: Prisma.PaymentFollowUpDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentFollowUpPayload>
+        }
+        update: {
+          args: Prisma.PaymentFollowUpUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentFollowUpPayload>
+        }
+        deleteMany: {
+          args: Prisma.PaymentFollowUpDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.PaymentFollowUpUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.PaymentFollowUpUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentFollowUpPayload>[]
+        }
+        upsert: {
+          args: Prisma.PaymentFollowUpUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PaymentFollowUpPayload>
+        }
+        aggregate: {
+          args: Prisma.PaymentFollowUpAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePaymentFollowUp>
+        }
+        groupBy: {
+          args: Prisma.PaymentFollowUpGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PaymentFollowUpGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.PaymentFollowUpCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PaymentFollowUpCountAggregateOutputType> | number
         }
       }
     }
@@ -1379,6 +1605,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    SmsSendAttempt: {
+      payload: Prisma.$SmsSendAttemptPayload<ExtArgs>
+      fields: Prisma.SmsSendAttemptFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.SmsSendAttemptFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SmsSendAttemptPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.SmsSendAttemptFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SmsSendAttemptPayload>
+        }
+        findFirst: {
+          args: Prisma.SmsSendAttemptFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SmsSendAttemptPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.SmsSendAttemptFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SmsSendAttemptPayload>
+        }
+        findMany: {
+          args: Prisma.SmsSendAttemptFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SmsSendAttemptPayload>[]
+        }
+        create: {
+          args: Prisma.SmsSendAttemptCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SmsSendAttemptPayload>
+        }
+        createMany: {
+          args: Prisma.SmsSendAttemptCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.SmsSendAttemptCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SmsSendAttemptPayload>[]
+        }
+        delete: {
+          args: Prisma.SmsSendAttemptDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SmsSendAttemptPayload>
+        }
+        update: {
+          args: Prisma.SmsSendAttemptUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SmsSendAttemptPayload>
+        }
+        deleteMany: {
+          args: Prisma.SmsSendAttemptDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.SmsSendAttemptUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.SmsSendAttemptUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SmsSendAttemptPayload>[]
+        }
+        upsert: {
+          args: Prisma.SmsSendAttemptUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$SmsSendAttemptPayload>
+        }
+        aggregate: {
+          args: Prisma.SmsSendAttemptAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateSmsSendAttempt>
+        }
+        groupBy: {
+          args: Prisma.SmsSendAttemptGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SmsSendAttemptGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.SmsSendAttemptCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.SmsSendAttemptCountAggregateOutputType> | number
+        }
+      }
+    }
     Enquiry: {
       payload: Prisma.$EnquiryPayload<ExtArgs>
       fields: Prisma.EnquiryFieldRefs
@@ -1581,11 +1881,29 @@ export const TermScalarFieldEnum = {
 export type TermScalarFieldEnum = (typeof TermScalarFieldEnum)[keyof typeof TermScalarFieldEnum]
 
 
+export const ClassTermScalarFieldEnum = {
+  class_id: 'class_id',
+  term_id: 'term_id'
+} as const
+
+export type ClassTermScalarFieldEnum = (typeof ClassTermScalarFieldEnum)[keyof typeof ClassTermScalarFieldEnum]
+
+
+export const GradeRolloverRunScalarFieldEnum = {
+  rollover_key: 'rollover_key',
+  executed_at: 'executed_at',
+  details: 'details'
+} as const
+
+export type GradeRolloverRunScalarFieldEnum = (typeof GradeRolloverRunScalarFieldEnum)[keyof typeof GradeRolloverRunScalarFieldEnum]
+
+
 export const EnrolmentScalarFieldEnum = {
   enrolment_id: 'enrolment_id',
   student_id: 'student_id',
   class_id: 'class_id',
   term_id: 'term_id',
+  grade_at_enrolment: 'grade_at_enrolment',
   enrolment_date: 'enrolment_date',
   status: 'status'
 } as const
@@ -1612,6 +1930,8 @@ export const PaymentScalarFieldEnum = {
   amount_due: 'amount_due',
   amount_paid: 'amount_paid',
   payment_date: 'payment_date',
+  follow_up_date: 'follow_up_date',
+  is_trial_follow_up: 'is_trial_follow_up',
   payment_type: 'payment_type',
   status: 'status',
   receipt: 'receipt',
@@ -1621,12 +1941,25 @@ export const PaymentScalarFieldEnum = {
 export type PaymentScalarFieldEnum = (typeof PaymentScalarFieldEnum)[keyof typeof PaymentScalarFieldEnum]
 
 
+export const PaymentFollowUpScalarFieldEnum = {
+  follow_up_id: 'follow_up_id',
+  payment_id: 'payment_id',
+  due_date: 'due_date',
+  is_completed: 'is_completed',
+  is_trial_follow_up: 'is_trial_follow_up'
+} as const
+
+export type PaymentFollowUpScalarFieldEnum = (typeof PaymentFollowUpScalarFieldEnum)[keyof typeof PaymentFollowUpScalarFieldEnum]
+
+
 export const SmsTemplateScalarFieldEnum = {
   sms_template_id: 'sms_template_id',
   sms_provider: 'sms_provider',
   provider_template_id: 'provider_template_id',
   name: 'name',
   variable_mapping: 'variable_mapping',
+  category: 'category',
+  reminder_type: 'reminder_type',
   created_at: 'created_at',
   updated_at: 'updated_at'
 } as const
@@ -1673,9 +2006,30 @@ export const OwingSmsSendScalarFieldEnum = {
 export type OwingSmsSendScalarFieldEnum = (typeof OwingSmsSendScalarFieldEnum)[keyof typeof OwingSmsSendScalarFieldEnum]
 
 
+export const SmsSendAttemptScalarFieldEnum = {
+  sms_send_attempt_id: 'sms_send_attempt_id',
+  request_id: 'request_id',
+  enrolment_id: 'enrolment_id',
+  sms_template_id: 'sms_template_id',
+  reminder_type: 'reminder_type',
+  recipient_phone: 'recipient_phone',
+  recipient_role: 'recipient_role',
+  recipient_id: 'recipient_id',
+  status: 'status',
+  provider_message_id: 'provider_message_id',
+  error_message: 'error_message',
+  created_at: 'created_at',
+  sent_at: 'sent_at'
+} as const
+
+export type SmsSendAttemptScalarFieldEnum = (typeof SmsSendAttemptScalarFieldEnum)[keyof typeof SmsSendAttemptScalarFieldEnum]
+
+
 export const EnquiryScalarFieldEnum = {
   enquiry_id: 'enquiry_id',
   created_at: 'created_at',
+  is_closed: 'is_closed',
+  closed_at: 'closed_at',
   created_by: 'created_by',
   first_name: 'first_name',
   surname: 'surname',
@@ -1684,6 +2038,7 @@ export const EnquiryScalarFieldEnum = {
   grade: 'grade',
   subject_selection: 'subject_selection',
   suburb_of_home: 'suburb_of_home',
+  parent_2_phone_number: 'parent_2_phone_number',
   gender: 'gender',
   student_phone_number: 'student_phone_number',
   email_address: 'email_address',
@@ -1850,6 +2205,20 @@ export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaM
 
 
 /**
+ * Reference to a field of type 'Json'
+ */
+export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Json'>
+    
+
+
+/**
+ * Reference to a field of type 'QueryMode'
+ */
+export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
+    
+
+
+/**
  * Reference to a field of type 'EnrolmentStatus'
  */
 export type EnumEnrolmentStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'EnrolmentStatus'>
@@ -1906,16 +2275,58 @@ export type ListEnumPaymentStatusFieldRefInput<$PrismaModel> = FieldRefInputType
 
 
 /**
- * Reference to a field of type 'Json'
+ * Reference to a field of type 'SmsTemplateCategory'
  */
-export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Json'>
+export type EnumSmsTemplateCategoryFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SmsTemplateCategory'>
     
 
 
 /**
- * Reference to a field of type 'QueryMode'
+ * Reference to a field of type 'SmsTemplateCategory[]'
  */
-export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
+export type ListEnumSmsTemplateCategoryFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SmsTemplateCategory[]'>
+    
+
+
+/**
+ * Reference to a field of type 'SmsReminderType'
+ */
+export type EnumSmsReminderTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SmsReminderType'>
+    
+
+
+/**
+ * Reference to a field of type 'SmsReminderType[]'
+ */
+export type ListEnumSmsReminderTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SmsReminderType[]'>
+    
+
+
+/**
+ * Reference to a field of type 'SmsRecipientRole'
+ */
+export type EnumSmsRecipientRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SmsRecipientRole'>
+    
+
+
+/**
+ * Reference to a field of type 'SmsRecipientRole[]'
+ */
+export type ListEnumSmsRecipientRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SmsRecipientRole[]'>
+    
+
+
+/**
+ * Reference to a field of type 'SmsSendStatus'
+ */
+export type EnumSmsSendStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SmsSendStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'SmsSendStatus[]'
+ */
+export type ListEnumSmsSendStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SmsSendStatus[]'>
     
 
 
@@ -2034,12 +2445,16 @@ export type GlobalOmitConfig = {
   classTime?: Prisma.ClassTimeOmit
   subjectOffering?: Prisma.SubjectOfferingOmit
   term?: Prisma.TermOmit
+  classTerm?: Prisma.ClassTermOmit
+  gradeRolloverRun?: Prisma.GradeRolloverRunOmit
   enrolment?: Prisma.EnrolmentOmit
   attendance?: Prisma.AttendanceOmit
   payment?: Prisma.PaymentOmit
+  paymentFollowUp?: Prisma.PaymentFollowUpOmit
   smsTemplate?: Prisma.SmsTemplateOmit
   tutorDetails?: Prisma.TutorDetailsOmit
   owingSmsSend?: Prisma.OwingSmsSendOmit
+  smsSendAttempt?: Prisma.SmsSendAttemptOmit
   enquiry?: Prisma.EnquiryOmit
 }
 

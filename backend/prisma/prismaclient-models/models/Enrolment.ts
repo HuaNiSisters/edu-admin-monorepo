@@ -20,8 +20,18 @@ export type EnrolmentModel = runtime.Types.Result.DefaultSelection<Prisma.$Enrol
 
 export type AggregateEnrolment = {
   _count: EnrolmentCountAggregateOutputType | null
+  _avg: EnrolmentAvgAggregateOutputType | null
+  _sum: EnrolmentSumAggregateOutputType | null
   _min: EnrolmentMinAggregateOutputType | null
   _max: EnrolmentMaxAggregateOutputType | null
+}
+
+export type EnrolmentAvgAggregateOutputType = {
+  grade_at_enrolment: number | null
+}
+
+export type EnrolmentSumAggregateOutputType = {
+  grade_at_enrolment: number | null
 }
 
 export type EnrolmentMinAggregateOutputType = {
@@ -29,6 +39,7 @@ export type EnrolmentMinAggregateOutputType = {
   student_id: string | null
   class_id: string | null
   term_id: string | null
+  grade_at_enrolment: number | null
   enrolment_date: Date | null
   status: $Enums.EnrolmentStatus | null
 }
@@ -38,6 +49,7 @@ export type EnrolmentMaxAggregateOutputType = {
   student_id: string | null
   class_id: string | null
   term_id: string | null
+  grade_at_enrolment: number | null
   enrolment_date: Date | null
   status: $Enums.EnrolmentStatus | null
 }
@@ -47,17 +59,27 @@ export type EnrolmentCountAggregateOutputType = {
   student_id: number
   class_id: number
   term_id: number
+  grade_at_enrolment: number
   enrolment_date: number
   status: number
   _all: number
 }
 
 
+export type EnrolmentAvgAggregateInputType = {
+  grade_at_enrolment?: true
+}
+
+export type EnrolmentSumAggregateInputType = {
+  grade_at_enrolment?: true
+}
+
 export type EnrolmentMinAggregateInputType = {
   enrolment_id?: true
   student_id?: true
   class_id?: true
   term_id?: true
+  grade_at_enrolment?: true
   enrolment_date?: true
   status?: true
 }
@@ -67,6 +89,7 @@ export type EnrolmentMaxAggregateInputType = {
   student_id?: true
   class_id?: true
   term_id?: true
+  grade_at_enrolment?: true
   enrolment_date?: true
   status?: true
 }
@@ -76,6 +99,7 @@ export type EnrolmentCountAggregateInputType = {
   student_id?: true
   class_id?: true
   term_id?: true
+  grade_at_enrolment?: true
   enrolment_date?: true
   status?: true
   _all?: true
@@ -119,6 +143,18 @@ export type EnrolmentAggregateArgs<ExtArgs extends runtime.Types.Extensions.Inte
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
    * 
+   * Select which fields to average
+  **/
+  _avg?: EnrolmentAvgAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
+   * Select which fields to sum
+  **/
+  _sum?: EnrolmentSumAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
    * Select which fields to find the minimum value
   **/
   _min?: EnrolmentMinAggregateInputType
@@ -149,6 +185,8 @@ export type EnrolmentGroupByArgs<ExtArgs extends runtime.Types.Extensions.Intern
   take?: number
   skip?: number
   _count?: EnrolmentCountAggregateInputType | true
+  _avg?: EnrolmentAvgAggregateInputType
+  _sum?: EnrolmentSumAggregateInputType
   _min?: EnrolmentMinAggregateInputType
   _max?: EnrolmentMaxAggregateInputType
 }
@@ -158,9 +196,12 @@ export type EnrolmentGroupByOutputType = {
   student_id: string
   class_id: string
   term_id: string
+  grade_at_enrolment: number
   enrolment_date: Date
   status: $Enums.EnrolmentStatus
   _count: EnrolmentCountAggregateOutputType | null
+  _avg: EnrolmentAvgAggregateOutputType | null
+  _sum: EnrolmentSumAggregateOutputType | null
   _min: EnrolmentMinAggregateOutputType | null
   _max: EnrolmentMaxAggregateOutputType | null
 }
@@ -188,6 +229,7 @@ export type EnrolmentWhereInput = {
   student_id?: Prisma.UuidFilter<"Enrolment"> | string
   class_id?: Prisma.UuidFilter<"Enrolment"> | string
   term_id?: Prisma.UuidFilter<"Enrolment"> | string
+  grade_at_enrolment?: Prisma.IntFilter<"Enrolment"> | number
   enrolment_date?: Prisma.DateTimeFilter<"Enrolment"> | Date | string
   status?: Prisma.EnumEnrolmentStatusFilter<"Enrolment"> | $Enums.EnrolmentStatus
   student?: Prisma.XOR<Prisma.StudentScalarRelationFilter, Prisma.StudentWhereInput>
@@ -195,6 +237,7 @@ export type EnrolmentWhereInput = {
   term?: Prisma.XOR<Prisma.TermScalarRelationFilter, Prisma.TermWhereInput>
   payments?: Prisma.PaymentListRelationFilter
   smsSends?: Prisma.OwingSmsSendListRelationFilter
+  smsSendAttempts?: Prisma.SmsSendAttemptListRelationFilter
 }
 
 export type EnrolmentOrderByWithRelationInput = {
@@ -202,6 +245,7 @@ export type EnrolmentOrderByWithRelationInput = {
   student_id?: Prisma.SortOrder
   class_id?: Prisma.SortOrder
   term_id?: Prisma.SortOrder
+  grade_at_enrolment?: Prisma.SortOrder
   enrolment_date?: Prisma.SortOrder
   status?: Prisma.SortOrder
   student?: Prisma.StudentOrderByWithRelationInput
@@ -209,6 +253,7 @@ export type EnrolmentOrderByWithRelationInput = {
   term?: Prisma.TermOrderByWithRelationInput
   payments?: Prisma.PaymentOrderByRelationAggregateInput
   smsSends?: Prisma.OwingSmsSendOrderByRelationAggregateInput
+  smsSendAttempts?: Prisma.SmsSendAttemptOrderByRelationAggregateInput
 }
 
 export type EnrolmentWhereUniqueInput = Prisma.AtLeast<{
@@ -220,6 +265,7 @@ export type EnrolmentWhereUniqueInput = Prisma.AtLeast<{
   student_id?: Prisma.UuidFilter<"Enrolment"> | string
   class_id?: Prisma.UuidFilter<"Enrolment"> | string
   term_id?: Prisma.UuidFilter<"Enrolment"> | string
+  grade_at_enrolment?: Prisma.IntFilter<"Enrolment"> | number
   enrolment_date?: Prisma.DateTimeFilter<"Enrolment"> | Date | string
   status?: Prisma.EnumEnrolmentStatusFilter<"Enrolment"> | $Enums.EnrolmentStatus
   student?: Prisma.XOR<Prisma.StudentScalarRelationFilter, Prisma.StudentWhereInput>
@@ -227,6 +273,7 @@ export type EnrolmentWhereUniqueInput = Prisma.AtLeast<{
   term?: Prisma.XOR<Prisma.TermScalarRelationFilter, Prisma.TermWhereInput>
   payments?: Prisma.PaymentListRelationFilter
   smsSends?: Prisma.OwingSmsSendListRelationFilter
+  smsSendAttempts?: Prisma.SmsSendAttemptListRelationFilter
 }, "enrolment_id" | "student_id_class_id_term_id">
 
 export type EnrolmentOrderByWithAggregationInput = {
@@ -234,11 +281,14 @@ export type EnrolmentOrderByWithAggregationInput = {
   student_id?: Prisma.SortOrder
   class_id?: Prisma.SortOrder
   term_id?: Prisma.SortOrder
+  grade_at_enrolment?: Prisma.SortOrder
   enrolment_date?: Prisma.SortOrder
   status?: Prisma.SortOrder
   _count?: Prisma.EnrolmentCountOrderByAggregateInput
+  _avg?: Prisma.EnrolmentAvgOrderByAggregateInput
   _max?: Prisma.EnrolmentMaxOrderByAggregateInput
   _min?: Prisma.EnrolmentMinOrderByAggregateInput
+  _sum?: Prisma.EnrolmentSumOrderByAggregateInput
 }
 
 export type EnrolmentScalarWhereWithAggregatesInput = {
@@ -249,12 +299,14 @@ export type EnrolmentScalarWhereWithAggregatesInput = {
   student_id?: Prisma.UuidWithAggregatesFilter<"Enrolment"> | string
   class_id?: Prisma.UuidWithAggregatesFilter<"Enrolment"> | string
   term_id?: Prisma.UuidWithAggregatesFilter<"Enrolment"> | string
+  grade_at_enrolment?: Prisma.IntWithAggregatesFilter<"Enrolment"> | number
   enrolment_date?: Prisma.DateTimeWithAggregatesFilter<"Enrolment"> | Date | string
   status?: Prisma.EnumEnrolmentStatusWithAggregatesFilter<"Enrolment"> | $Enums.EnrolmentStatus
 }
 
 export type EnrolmentCreateInput = {
   enrolment_id?: string
+  grade_at_enrolment?: number
   enrolment_date?: Date | string
   status?: $Enums.EnrolmentStatus
   student: Prisma.StudentCreateNestedOneWithoutEnrolmentsInput
@@ -262,6 +314,7 @@ export type EnrolmentCreateInput = {
   term: Prisma.TermCreateNestedOneWithoutEnrolmentsInput
   payments?: Prisma.PaymentCreateNestedManyWithoutEnrolmentInput
   smsSends?: Prisma.OwingSmsSendCreateNestedManyWithoutEnrolmentInput
+  smsSendAttempts?: Prisma.SmsSendAttemptCreateNestedManyWithoutEnrolmentInput
 }
 
 export type EnrolmentUncheckedCreateInput = {
@@ -269,14 +322,17 @@ export type EnrolmentUncheckedCreateInput = {
   student_id: string
   class_id: string
   term_id: string
+  grade_at_enrolment?: number
   enrolment_date?: Date | string
   status?: $Enums.EnrolmentStatus
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutEnrolmentInput
   smsSends?: Prisma.OwingSmsSendUncheckedCreateNestedManyWithoutEnrolmentInput
+  smsSendAttempts?: Prisma.SmsSendAttemptUncheckedCreateNestedManyWithoutEnrolmentInput
 }
 
 export type EnrolmentUpdateInput = {
   enrolment_id?: Prisma.StringFieldUpdateOperationsInput | string
+  grade_at_enrolment?: Prisma.IntFieldUpdateOperationsInput | number
   enrolment_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumEnrolmentStatusFieldUpdateOperationsInput | $Enums.EnrolmentStatus
   student?: Prisma.StudentUpdateOneRequiredWithoutEnrolmentsNestedInput
@@ -284,6 +340,7 @@ export type EnrolmentUpdateInput = {
   term?: Prisma.TermUpdateOneRequiredWithoutEnrolmentsNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutEnrolmentNestedInput
   smsSends?: Prisma.OwingSmsSendUpdateManyWithoutEnrolmentNestedInput
+  smsSendAttempts?: Prisma.SmsSendAttemptUpdateManyWithoutEnrolmentNestedInput
 }
 
 export type EnrolmentUncheckedUpdateInput = {
@@ -291,10 +348,12 @@ export type EnrolmentUncheckedUpdateInput = {
   student_id?: Prisma.StringFieldUpdateOperationsInput | string
   class_id?: Prisma.StringFieldUpdateOperationsInput | string
   term_id?: Prisma.StringFieldUpdateOperationsInput | string
+  grade_at_enrolment?: Prisma.IntFieldUpdateOperationsInput | number
   enrolment_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumEnrolmentStatusFieldUpdateOperationsInput | $Enums.EnrolmentStatus
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutEnrolmentNestedInput
   smsSends?: Prisma.OwingSmsSendUncheckedUpdateManyWithoutEnrolmentNestedInput
+  smsSendAttempts?: Prisma.SmsSendAttemptUncheckedUpdateManyWithoutEnrolmentNestedInput
 }
 
 export type EnrolmentCreateManyInput = {
@@ -302,12 +361,14 @@ export type EnrolmentCreateManyInput = {
   student_id: string
   class_id: string
   term_id: string
+  grade_at_enrolment?: number
   enrolment_date?: Date | string
   status?: $Enums.EnrolmentStatus
 }
 
 export type EnrolmentUpdateManyMutationInput = {
   enrolment_id?: Prisma.StringFieldUpdateOperationsInput | string
+  grade_at_enrolment?: Prisma.IntFieldUpdateOperationsInput | number
   enrolment_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumEnrolmentStatusFieldUpdateOperationsInput | $Enums.EnrolmentStatus
 }
@@ -317,6 +378,7 @@ export type EnrolmentUncheckedUpdateManyInput = {
   student_id?: Prisma.StringFieldUpdateOperationsInput | string
   class_id?: Prisma.StringFieldUpdateOperationsInput | string
   term_id?: Prisma.StringFieldUpdateOperationsInput | string
+  grade_at_enrolment?: Prisma.IntFieldUpdateOperationsInput | number
   enrolment_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumEnrolmentStatusFieldUpdateOperationsInput | $Enums.EnrolmentStatus
 }
@@ -342,8 +404,13 @@ export type EnrolmentCountOrderByAggregateInput = {
   student_id?: Prisma.SortOrder
   class_id?: Prisma.SortOrder
   term_id?: Prisma.SortOrder
+  grade_at_enrolment?: Prisma.SortOrder
   enrolment_date?: Prisma.SortOrder
   status?: Prisma.SortOrder
+}
+
+export type EnrolmentAvgOrderByAggregateInput = {
+  grade_at_enrolment?: Prisma.SortOrder
 }
 
 export type EnrolmentMaxOrderByAggregateInput = {
@@ -351,6 +418,7 @@ export type EnrolmentMaxOrderByAggregateInput = {
   student_id?: Prisma.SortOrder
   class_id?: Prisma.SortOrder
   term_id?: Prisma.SortOrder
+  grade_at_enrolment?: Prisma.SortOrder
   enrolment_date?: Prisma.SortOrder
   status?: Prisma.SortOrder
 }
@@ -360,8 +428,13 @@ export type EnrolmentMinOrderByAggregateInput = {
   student_id?: Prisma.SortOrder
   class_id?: Prisma.SortOrder
   term_id?: Prisma.SortOrder
+  grade_at_enrolment?: Prisma.SortOrder
   enrolment_date?: Prisma.SortOrder
   status?: Prisma.SortOrder
+}
+
+export type EnrolmentSumOrderByAggregateInput = {
+  grade_at_enrolment?: Prisma.SortOrder
 }
 
 export type EnrolmentScalarRelationFilter = {
@@ -527,24 +600,42 @@ export type EnrolmentUpdateOneRequiredWithoutSmsSendsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.EnrolmentUpdateToOneWithWhereWithoutSmsSendsInput, Prisma.EnrolmentUpdateWithoutSmsSendsInput>, Prisma.EnrolmentUncheckedUpdateWithoutSmsSendsInput>
 }
 
+export type EnrolmentCreateNestedOneWithoutSmsSendAttemptsInput = {
+  create?: Prisma.XOR<Prisma.EnrolmentCreateWithoutSmsSendAttemptsInput, Prisma.EnrolmentUncheckedCreateWithoutSmsSendAttemptsInput>
+  connectOrCreate?: Prisma.EnrolmentCreateOrConnectWithoutSmsSendAttemptsInput
+  connect?: Prisma.EnrolmentWhereUniqueInput
+}
+
+export type EnrolmentUpdateOneRequiredWithoutSmsSendAttemptsNestedInput = {
+  create?: Prisma.XOR<Prisma.EnrolmentCreateWithoutSmsSendAttemptsInput, Prisma.EnrolmentUncheckedCreateWithoutSmsSendAttemptsInput>
+  connectOrCreate?: Prisma.EnrolmentCreateOrConnectWithoutSmsSendAttemptsInput
+  upsert?: Prisma.EnrolmentUpsertWithoutSmsSendAttemptsInput
+  connect?: Prisma.EnrolmentWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.EnrolmentUpdateToOneWithWhereWithoutSmsSendAttemptsInput, Prisma.EnrolmentUpdateWithoutSmsSendAttemptsInput>, Prisma.EnrolmentUncheckedUpdateWithoutSmsSendAttemptsInput>
+}
+
 export type EnrolmentCreateWithoutStudentInput = {
   enrolment_id?: string
+  grade_at_enrolment?: number
   enrolment_date?: Date | string
   status?: $Enums.EnrolmentStatus
   class: Prisma.ClassTimeCreateNestedOneWithoutEnrolmentsInput
   term: Prisma.TermCreateNestedOneWithoutEnrolmentsInput
   payments?: Prisma.PaymentCreateNestedManyWithoutEnrolmentInput
   smsSends?: Prisma.OwingSmsSendCreateNestedManyWithoutEnrolmentInput
+  smsSendAttempts?: Prisma.SmsSendAttemptCreateNestedManyWithoutEnrolmentInput
 }
 
 export type EnrolmentUncheckedCreateWithoutStudentInput = {
   enrolment_id?: string
   class_id: string
   term_id: string
+  grade_at_enrolment?: number
   enrolment_date?: Date | string
   status?: $Enums.EnrolmentStatus
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutEnrolmentInput
   smsSends?: Prisma.OwingSmsSendUncheckedCreateNestedManyWithoutEnrolmentInput
+  smsSendAttempts?: Prisma.SmsSendAttemptUncheckedCreateNestedManyWithoutEnrolmentInput
 }
 
 export type EnrolmentCreateOrConnectWithoutStudentInput = {
@@ -581,28 +672,33 @@ export type EnrolmentScalarWhereInput = {
   student_id?: Prisma.UuidFilter<"Enrolment"> | string
   class_id?: Prisma.UuidFilter<"Enrolment"> | string
   term_id?: Prisma.UuidFilter<"Enrolment"> | string
+  grade_at_enrolment?: Prisma.IntFilter<"Enrolment"> | number
   enrolment_date?: Prisma.DateTimeFilter<"Enrolment"> | Date | string
   status?: Prisma.EnumEnrolmentStatusFilter<"Enrolment"> | $Enums.EnrolmentStatus
 }
 
 export type EnrolmentCreateWithoutClassInput = {
   enrolment_id?: string
+  grade_at_enrolment?: number
   enrolment_date?: Date | string
   status?: $Enums.EnrolmentStatus
   student: Prisma.StudentCreateNestedOneWithoutEnrolmentsInput
   term: Prisma.TermCreateNestedOneWithoutEnrolmentsInput
   payments?: Prisma.PaymentCreateNestedManyWithoutEnrolmentInput
   smsSends?: Prisma.OwingSmsSendCreateNestedManyWithoutEnrolmentInput
+  smsSendAttempts?: Prisma.SmsSendAttemptCreateNestedManyWithoutEnrolmentInput
 }
 
 export type EnrolmentUncheckedCreateWithoutClassInput = {
   enrolment_id?: string
   student_id: string
   term_id: string
+  grade_at_enrolment?: number
   enrolment_date?: Date | string
   status?: $Enums.EnrolmentStatus
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutEnrolmentInput
   smsSends?: Prisma.OwingSmsSendUncheckedCreateNestedManyWithoutEnrolmentInput
+  smsSendAttempts?: Prisma.SmsSendAttemptUncheckedCreateNestedManyWithoutEnrolmentInput
 }
 
 export type EnrolmentCreateOrConnectWithoutClassInput = {
@@ -633,22 +729,26 @@ export type EnrolmentUpdateManyWithWhereWithoutClassInput = {
 
 export type EnrolmentCreateWithoutTermInput = {
   enrolment_id?: string
+  grade_at_enrolment?: number
   enrolment_date?: Date | string
   status?: $Enums.EnrolmentStatus
   student: Prisma.StudentCreateNestedOneWithoutEnrolmentsInput
   class: Prisma.ClassTimeCreateNestedOneWithoutEnrolmentsInput
   payments?: Prisma.PaymentCreateNestedManyWithoutEnrolmentInput
   smsSends?: Prisma.OwingSmsSendCreateNestedManyWithoutEnrolmentInput
+  smsSendAttempts?: Prisma.SmsSendAttemptCreateNestedManyWithoutEnrolmentInput
 }
 
 export type EnrolmentUncheckedCreateWithoutTermInput = {
   enrolment_id?: string
   student_id: string
   class_id: string
+  grade_at_enrolment?: number
   enrolment_date?: Date | string
   status?: $Enums.EnrolmentStatus
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutEnrolmentInput
   smsSends?: Prisma.OwingSmsSendUncheckedCreateNestedManyWithoutEnrolmentInput
+  smsSendAttempts?: Prisma.SmsSendAttemptUncheckedCreateNestedManyWithoutEnrolmentInput
 }
 
 export type EnrolmentCreateOrConnectWithoutTermInput = {
@@ -679,12 +779,14 @@ export type EnrolmentUpdateManyWithWhereWithoutTermInput = {
 
 export type EnrolmentCreateWithoutPaymentsInput = {
   enrolment_id?: string
+  grade_at_enrolment?: number
   enrolment_date?: Date | string
   status?: $Enums.EnrolmentStatus
   student: Prisma.StudentCreateNestedOneWithoutEnrolmentsInput
   class: Prisma.ClassTimeCreateNestedOneWithoutEnrolmentsInput
   term: Prisma.TermCreateNestedOneWithoutEnrolmentsInput
   smsSends?: Prisma.OwingSmsSendCreateNestedManyWithoutEnrolmentInput
+  smsSendAttempts?: Prisma.SmsSendAttemptCreateNestedManyWithoutEnrolmentInput
 }
 
 export type EnrolmentUncheckedCreateWithoutPaymentsInput = {
@@ -692,9 +794,11 @@ export type EnrolmentUncheckedCreateWithoutPaymentsInput = {
   student_id: string
   class_id: string
   term_id: string
+  grade_at_enrolment?: number
   enrolment_date?: Date | string
   status?: $Enums.EnrolmentStatus
   smsSends?: Prisma.OwingSmsSendUncheckedCreateNestedManyWithoutEnrolmentInput
+  smsSendAttempts?: Prisma.SmsSendAttemptUncheckedCreateNestedManyWithoutEnrolmentInput
 }
 
 export type EnrolmentCreateOrConnectWithoutPaymentsInput = {
@@ -715,12 +819,14 @@ export type EnrolmentUpdateToOneWithWhereWithoutPaymentsInput = {
 
 export type EnrolmentUpdateWithoutPaymentsInput = {
   enrolment_id?: Prisma.StringFieldUpdateOperationsInput | string
+  grade_at_enrolment?: Prisma.IntFieldUpdateOperationsInput | number
   enrolment_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumEnrolmentStatusFieldUpdateOperationsInput | $Enums.EnrolmentStatus
   student?: Prisma.StudentUpdateOneRequiredWithoutEnrolmentsNestedInput
   class?: Prisma.ClassTimeUpdateOneRequiredWithoutEnrolmentsNestedInput
   term?: Prisma.TermUpdateOneRequiredWithoutEnrolmentsNestedInput
   smsSends?: Prisma.OwingSmsSendUpdateManyWithoutEnrolmentNestedInput
+  smsSendAttempts?: Prisma.SmsSendAttemptUpdateManyWithoutEnrolmentNestedInput
 }
 
 export type EnrolmentUncheckedUpdateWithoutPaymentsInput = {
@@ -728,19 +834,23 @@ export type EnrolmentUncheckedUpdateWithoutPaymentsInput = {
   student_id?: Prisma.StringFieldUpdateOperationsInput | string
   class_id?: Prisma.StringFieldUpdateOperationsInput | string
   term_id?: Prisma.StringFieldUpdateOperationsInput | string
+  grade_at_enrolment?: Prisma.IntFieldUpdateOperationsInput | number
   enrolment_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumEnrolmentStatusFieldUpdateOperationsInput | $Enums.EnrolmentStatus
   smsSends?: Prisma.OwingSmsSendUncheckedUpdateManyWithoutEnrolmentNestedInput
+  smsSendAttempts?: Prisma.SmsSendAttemptUncheckedUpdateManyWithoutEnrolmentNestedInput
 }
 
 export type EnrolmentCreateWithoutSmsSendsInput = {
   enrolment_id?: string
+  grade_at_enrolment?: number
   enrolment_date?: Date | string
   status?: $Enums.EnrolmentStatus
   student: Prisma.StudentCreateNestedOneWithoutEnrolmentsInput
   class: Prisma.ClassTimeCreateNestedOneWithoutEnrolmentsInput
   term: Prisma.TermCreateNestedOneWithoutEnrolmentsInput
   payments?: Prisma.PaymentCreateNestedManyWithoutEnrolmentInput
+  smsSendAttempts?: Prisma.SmsSendAttemptCreateNestedManyWithoutEnrolmentInput
 }
 
 export type EnrolmentUncheckedCreateWithoutSmsSendsInput = {
@@ -748,9 +858,11 @@ export type EnrolmentUncheckedCreateWithoutSmsSendsInput = {
   student_id: string
   class_id: string
   term_id: string
+  grade_at_enrolment?: number
   enrolment_date?: Date | string
   status?: $Enums.EnrolmentStatus
   payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutEnrolmentInput
+  smsSendAttempts?: Prisma.SmsSendAttemptUncheckedCreateNestedManyWithoutEnrolmentInput
 }
 
 export type EnrolmentCreateOrConnectWithoutSmsSendsInput = {
@@ -771,12 +883,14 @@ export type EnrolmentUpdateToOneWithWhereWithoutSmsSendsInput = {
 
 export type EnrolmentUpdateWithoutSmsSendsInput = {
   enrolment_id?: Prisma.StringFieldUpdateOperationsInput | string
+  grade_at_enrolment?: Prisma.IntFieldUpdateOperationsInput | number
   enrolment_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumEnrolmentStatusFieldUpdateOperationsInput | $Enums.EnrolmentStatus
   student?: Prisma.StudentUpdateOneRequiredWithoutEnrolmentsNestedInput
   class?: Prisma.ClassTimeUpdateOneRequiredWithoutEnrolmentsNestedInput
   term?: Prisma.TermUpdateOneRequiredWithoutEnrolmentsNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutEnrolmentNestedInput
+  smsSendAttempts?: Prisma.SmsSendAttemptUpdateManyWithoutEnrolmentNestedInput
 }
 
 export type EnrolmentUncheckedUpdateWithoutSmsSendsInput = {
@@ -784,43 +898,115 @@ export type EnrolmentUncheckedUpdateWithoutSmsSendsInput = {
   student_id?: Prisma.StringFieldUpdateOperationsInput | string
   class_id?: Prisma.StringFieldUpdateOperationsInput | string
   term_id?: Prisma.StringFieldUpdateOperationsInput | string
+  grade_at_enrolment?: Prisma.IntFieldUpdateOperationsInput | number
   enrolment_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumEnrolmentStatusFieldUpdateOperationsInput | $Enums.EnrolmentStatus
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutEnrolmentNestedInput
+  smsSendAttempts?: Prisma.SmsSendAttemptUncheckedUpdateManyWithoutEnrolmentNestedInput
 }
 
-export type EnrolmentCreateManyStudentInput = {
+export type EnrolmentCreateWithoutSmsSendAttemptsInput = {
   enrolment_id?: string
-  class_id: string
-  term_id: string
+  grade_at_enrolment?: number
   enrolment_date?: Date | string
   status?: $Enums.EnrolmentStatus
+  student: Prisma.StudentCreateNestedOneWithoutEnrolmentsInput
+  class: Prisma.ClassTimeCreateNestedOneWithoutEnrolmentsInput
+  term: Prisma.TermCreateNestedOneWithoutEnrolmentsInput
+  payments?: Prisma.PaymentCreateNestedManyWithoutEnrolmentInput
+  smsSends?: Prisma.OwingSmsSendCreateNestedManyWithoutEnrolmentInput
 }
 
-export type EnrolmentUpdateWithoutStudentInput = {
+export type EnrolmentUncheckedCreateWithoutSmsSendAttemptsInput = {
+  enrolment_id?: string
+  student_id: string
+  class_id: string
+  term_id: string
+  grade_at_enrolment?: number
+  enrolment_date?: Date | string
+  status?: $Enums.EnrolmentStatus
+  payments?: Prisma.PaymentUncheckedCreateNestedManyWithoutEnrolmentInput
+  smsSends?: Prisma.OwingSmsSendUncheckedCreateNestedManyWithoutEnrolmentInput
+}
+
+export type EnrolmentCreateOrConnectWithoutSmsSendAttemptsInput = {
+  where: Prisma.EnrolmentWhereUniqueInput
+  create: Prisma.XOR<Prisma.EnrolmentCreateWithoutSmsSendAttemptsInput, Prisma.EnrolmentUncheckedCreateWithoutSmsSendAttemptsInput>
+}
+
+export type EnrolmentUpsertWithoutSmsSendAttemptsInput = {
+  update: Prisma.XOR<Prisma.EnrolmentUpdateWithoutSmsSendAttemptsInput, Prisma.EnrolmentUncheckedUpdateWithoutSmsSendAttemptsInput>
+  create: Prisma.XOR<Prisma.EnrolmentCreateWithoutSmsSendAttemptsInput, Prisma.EnrolmentUncheckedCreateWithoutSmsSendAttemptsInput>
+  where?: Prisma.EnrolmentWhereInput
+}
+
+export type EnrolmentUpdateToOneWithWhereWithoutSmsSendAttemptsInput = {
+  where?: Prisma.EnrolmentWhereInput
+  data: Prisma.XOR<Prisma.EnrolmentUpdateWithoutSmsSendAttemptsInput, Prisma.EnrolmentUncheckedUpdateWithoutSmsSendAttemptsInput>
+}
+
+export type EnrolmentUpdateWithoutSmsSendAttemptsInput = {
   enrolment_id?: Prisma.StringFieldUpdateOperationsInput | string
+  grade_at_enrolment?: Prisma.IntFieldUpdateOperationsInput | number
   enrolment_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumEnrolmentStatusFieldUpdateOperationsInput | $Enums.EnrolmentStatus
+  student?: Prisma.StudentUpdateOneRequiredWithoutEnrolmentsNestedInput
   class?: Prisma.ClassTimeUpdateOneRequiredWithoutEnrolmentsNestedInput
   term?: Prisma.TermUpdateOneRequiredWithoutEnrolmentsNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutEnrolmentNestedInput
   smsSends?: Prisma.OwingSmsSendUpdateManyWithoutEnrolmentNestedInput
 }
 
-export type EnrolmentUncheckedUpdateWithoutStudentInput = {
+export type EnrolmentUncheckedUpdateWithoutSmsSendAttemptsInput = {
   enrolment_id?: Prisma.StringFieldUpdateOperationsInput | string
+  student_id?: Prisma.StringFieldUpdateOperationsInput | string
   class_id?: Prisma.StringFieldUpdateOperationsInput | string
   term_id?: Prisma.StringFieldUpdateOperationsInput | string
+  grade_at_enrolment?: Prisma.IntFieldUpdateOperationsInput | number
   enrolment_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumEnrolmentStatusFieldUpdateOperationsInput | $Enums.EnrolmentStatus
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutEnrolmentNestedInput
   smsSends?: Prisma.OwingSmsSendUncheckedUpdateManyWithoutEnrolmentNestedInput
 }
 
+export type EnrolmentCreateManyStudentInput = {
+  enrolment_id?: string
+  class_id: string
+  term_id: string
+  grade_at_enrolment?: number
+  enrolment_date?: Date | string
+  status?: $Enums.EnrolmentStatus
+}
+
+export type EnrolmentUpdateWithoutStudentInput = {
+  enrolment_id?: Prisma.StringFieldUpdateOperationsInput | string
+  grade_at_enrolment?: Prisma.IntFieldUpdateOperationsInput | number
+  enrolment_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  status?: Prisma.EnumEnrolmentStatusFieldUpdateOperationsInput | $Enums.EnrolmentStatus
+  class?: Prisma.ClassTimeUpdateOneRequiredWithoutEnrolmentsNestedInput
+  term?: Prisma.TermUpdateOneRequiredWithoutEnrolmentsNestedInput
+  payments?: Prisma.PaymentUpdateManyWithoutEnrolmentNestedInput
+  smsSends?: Prisma.OwingSmsSendUpdateManyWithoutEnrolmentNestedInput
+  smsSendAttempts?: Prisma.SmsSendAttemptUpdateManyWithoutEnrolmentNestedInput
+}
+
+export type EnrolmentUncheckedUpdateWithoutStudentInput = {
+  enrolment_id?: Prisma.StringFieldUpdateOperationsInput | string
+  class_id?: Prisma.StringFieldUpdateOperationsInput | string
+  term_id?: Prisma.StringFieldUpdateOperationsInput | string
+  grade_at_enrolment?: Prisma.IntFieldUpdateOperationsInput | number
+  enrolment_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  status?: Prisma.EnumEnrolmentStatusFieldUpdateOperationsInput | $Enums.EnrolmentStatus
+  payments?: Prisma.PaymentUncheckedUpdateManyWithoutEnrolmentNestedInput
+  smsSends?: Prisma.OwingSmsSendUncheckedUpdateManyWithoutEnrolmentNestedInput
+  smsSendAttempts?: Prisma.SmsSendAttemptUncheckedUpdateManyWithoutEnrolmentNestedInput
+}
+
 export type EnrolmentUncheckedUpdateManyWithoutStudentInput = {
   enrolment_id?: Prisma.StringFieldUpdateOperationsInput | string
   class_id?: Prisma.StringFieldUpdateOperationsInput | string
   term_id?: Prisma.StringFieldUpdateOperationsInput | string
+  grade_at_enrolment?: Prisma.IntFieldUpdateOperationsInput | number
   enrolment_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumEnrolmentStatusFieldUpdateOperationsInput | $Enums.EnrolmentStatus
 }
@@ -829,34 +1015,40 @@ export type EnrolmentCreateManyClassInput = {
   enrolment_id?: string
   student_id: string
   term_id: string
+  grade_at_enrolment?: number
   enrolment_date?: Date | string
   status?: $Enums.EnrolmentStatus
 }
 
 export type EnrolmentUpdateWithoutClassInput = {
   enrolment_id?: Prisma.StringFieldUpdateOperationsInput | string
+  grade_at_enrolment?: Prisma.IntFieldUpdateOperationsInput | number
   enrolment_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumEnrolmentStatusFieldUpdateOperationsInput | $Enums.EnrolmentStatus
   student?: Prisma.StudentUpdateOneRequiredWithoutEnrolmentsNestedInput
   term?: Prisma.TermUpdateOneRequiredWithoutEnrolmentsNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutEnrolmentNestedInput
   smsSends?: Prisma.OwingSmsSendUpdateManyWithoutEnrolmentNestedInput
+  smsSendAttempts?: Prisma.SmsSendAttemptUpdateManyWithoutEnrolmentNestedInput
 }
 
 export type EnrolmentUncheckedUpdateWithoutClassInput = {
   enrolment_id?: Prisma.StringFieldUpdateOperationsInput | string
   student_id?: Prisma.StringFieldUpdateOperationsInput | string
   term_id?: Prisma.StringFieldUpdateOperationsInput | string
+  grade_at_enrolment?: Prisma.IntFieldUpdateOperationsInput | number
   enrolment_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumEnrolmentStatusFieldUpdateOperationsInput | $Enums.EnrolmentStatus
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutEnrolmentNestedInput
   smsSends?: Prisma.OwingSmsSendUncheckedUpdateManyWithoutEnrolmentNestedInput
+  smsSendAttempts?: Prisma.SmsSendAttemptUncheckedUpdateManyWithoutEnrolmentNestedInput
 }
 
 export type EnrolmentUncheckedUpdateManyWithoutClassInput = {
   enrolment_id?: Prisma.StringFieldUpdateOperationsInput | string
   student_id?: Prisma.StringFieldUpdateOperationsInput | string
   term_id?: Prisma.StringFieldUpdateOperationsInput | string
+  grade_at_enrolment?: Prisma.IntFieldUpdateOperationsInput | number
   enrolment_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumEnrolmentStatusFieldUpdateOperationsInput | $Enums.EnrolmentStatus
 }
@@ -865,34 +1057,40 @@ export type EnrolmentCreateManyTermInput = {
   enrolment_id?: string
   student_id: string
   class_id: string
+  grade_at_enrolment?: number
   enrolment_date?: Date | string
   status?: $Enums.EnrolmentStatus
 }
 
 export type EnrolmentUpdateWithoutTermInput = {
   enrolment_id?: Prisma.StringFieldUpdateOperationsInput | string
+  grade_at_enrolment?: Prisma.IntFieldUpdateOperationsInput | number
   enrolment_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumEnrolmentStatusFieldUpdateOperationsInput | $Enums.EnrolmentStatus
   student?: Prisma.StudentUpdateOneRequiredWithoutEnrolmentsNestedInput
   class?: Prisma.ClassTimeUpdateOneRequiredWithoutEnrolmentsNestedInput
   payments?: Prisma.PaymentUpdateManyWithoutEnrolmentNestedInput
   smsSends?: Prisma.OwingSmsSendUpdateManyWithoutEnrolmentNestedInput
+  smsSendAttempts?: Prisma.SmsSendAttemptUpdateManyWithoutEnrolmentNestedInput
 }
 
 export type EnrolmentUncheckedUpdateWithoutTermInput = {
   enrolment_id?: Prisma.StringFieldUpdateOperationsInput | string
   student_id?: Prisma.StringFieldUpdateOperationsInput | string
   class_id?: Prisma.StringFieldUpdateOperationsInput | string
+  grade_at_enrolment?: Prisma.IntFieldUpdateOperationsInput | number
   enrolment_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumEnrolmentStatusFieldUpdateOperationsInput | $Enums.EnrolmentStatus
   payments?: Prisma.PaymentUncheckedUpdateManyWithoutEnrolmentNestedInput
   smsSends?: Prisma.OwingSmsSendUncheckedUpdateManyWithoutEnrolmentNestedInput
+  smsSendAttempts?: Prisma.SmsSendAttemptUncheckedUpdateManyWithoutEnrolmentNestedInput
 }
 
 export type EnrolmentUncheckedUpdateManyWithoutTermInput = {
   enrolment_id?: Prisma.StringFieldUpdateOperationsInput | string
   student_id?: Prisma.StringFieldUpdateOperationsInput | string
   class_id?: Prisma.StringFieldUpdateOperationsInput | string
+  grade_at_enrolment?: Prisma.IntFieldUpdateOperationsInput | number
   enrolment_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   status?: Prisma.EnumEnrolmentStatusFieldUpdateOperationsInput | $Enums.EnrolmentStatus
 }
@@ -905,11 +1103,13 @@ export type EnrolmentUncheckedUpdateManyWithoutTermInput = {
 export type EnrolmentCountOutputType = {
   payments: number
   smsSends: number
+  smsSendAttempts: number
 }
 
 export type EnrolmentCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   payments?: boolean | EnrolmentCountOutputTypeCountPaymentsArgs
   smsSends?: boolean | EnrolmentCountOutputTypeCountSmsSendsArgs
+  smsSendAttempts?: boolean | EnrolmentCountOutputTypeCountSmsSendAttemptsArgs
 }
 
 /**
@@ -936,12 +1136,20 @@ export type EnrolmentCountOutputTypeCountSmsSendsArgs<ExtArgs extends runtime.Ty
   where?: Prisma.OwingSmsSendWhereInput
 }
 
+/**
+ * EnrolmentCountOutputType without action
+ */
+export type EnrolmentCountOutputTypeCountSmsSendAttemptsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.SmsSendAttemptWhereInput
+}
+
 
 export type EnrolmentSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   enrolment_id?: boolean
   student_id?: boolean
   class_id?: boolean
   term_id?: boolean
+  grade_at_enrolment?: boolean
   enrolment_date?: boolean
   status?: boolean
   student?: boolean | Prisma.StudentDefaultArgs<ExtArgs>
@@ -949,6 +1157,7 @@ export type EnrolmentSelect<ExtArgs extends runtime.Types.Extensions.InternalArg
   term?: boolean | Prisma.TermDefaultArgs<ExtArgs>
   payments?: boolean | Prisma.Enrolment$paymentsArgs<ExtArgs>
   smsSends?: boolean | Prisma.Enrolment$smsSendsArgs<ExtArgs>
+  smsSendAttempts?: boolean | Prisma.Enrolment$smsSendAttemptsArgs<ExtArgs>
   _count?: boolean | Prisma.EnrolmentCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["enrolment"]>
 
@@ -957,6 +1166,7 @@ export type EnrolmentSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ext
   student_id?: boolean
   class_id?: boolean
   term_id?: boolean
+  grade_at_enrolment?: boolean
   enrolment_date?: boolean
   status?: boolean
   student?: boolean | Prisma.StudentDefaultArgs<ExtArgs>
@@ -969,6 +1179,7 @@ export type EnrolmentSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ext
   student_id?: boolean
   class_id?: boolean
   term_id?: boolean
+  grade_at_enrolment?: boolean
   enrolment_date?: boolean
   status?: boolean
   student?: boolean | Prisma.StudentDefaultArgs<ExtArgs>
@@ -981,17 +1192,19 @@ export type EnrolmentSelectScalar = {
   student_id?: boolean
   class_id?: boolean
   term_id?: boolean
+  grade_at_enrolment?: boolean
   enrolment_date?: boolean
   status?: boolean
 }
 
-export type EnrolmentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"enrolment_id" | "student_id" | "class_id" | "term_id" | "enrolment_date" | "status", ExtArgs["result"]["enrolment"]>
+export type EnrolmentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"enrolment_id" | "student_id" | "class_id" | "term_id" | "grade_at_enrolment" | "enrolment_date" | "status", ExtArgs["result"]["enrolment"]>
 export type EnrolmentInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   student?: boolean | Prisma.StudentDefaultArgs<ExtArgs>
   class?: boolean | Prisma.ClassTimeDefaultArgs<ExtArgs>
   term?: boolean | Prisma.TermDefaultArgs<ExtArgs>
   payments?: boolean | Prisma.Enrolment$paymentsArgs<ExtArgs>
   smsSends?: boolean | Prisma.Enrolment$smsSendsArgs<ExtArgs>
+  smsSendAttempts?: boolean | Prisma.Enrolment$smsSendAttemptsArgs<ExtArgs>
   _count?: boolean | Prisma.EnrolmentCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type EnrolmentIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1013,12 +1226,14 @@ export type $EnrolmentPayload<ExtArgs extends runtime.Types.Extensions.InternalA
     term: Prisma.$TermPayload<ExtArgs>
     payments: Prisma.$PaymentPayload<ExtArgs>[]
     smsSends: Prisma.$OwingSmsSendPayload<ExtArgs>[]
+    smsSendAttempts: Prisma.$SmsSendAttemptPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     enrolment_id: string
     student_id: string
     class_id: string
     term_id: string
+    grade_at_enrolment: number
     enrolment_date: Date
     status: $Enums.EnrolmentStatus
   }, ExtArgs["result"]["enrolment"]>
@@ -1420,6 +1635,7 @@ export interface Prisma__EnrolmentClient<T, Null = never, ExtArgs extends runtim
   term<T extends Prisma.TermDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.TermDefaultArgs<ExtArgs>>): Prisma.Prisma__TermClient<runtime.Types.Result.GetResult<Prisma.$TermPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   payments<T extends Prisma.Enrolment$paymentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Enrolment$paymentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PaymentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   smsSends<T extends Prisma.Enrolment$smsSendsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Enrolment$smsSendsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$OwingSmsSendPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  smsSendAttempts<T extends Prisma.Enrolment$smsSendAttemptsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Enrolment$smsSendAttemptsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SmsSendAttemptPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1453,6 +1669,7 @@ export interface EnrolmentFieldRefs {
   readonly student_id: Prisma.FieldRef<"Enrolment", 'String'>
   readonly class_id: Prisma.FieldRef<"Enrolment", 'String'>
   readonly term_id: Prisma.FieldRef<"Enrolment", 'String'>
+  readonly grade_at_enrolment: Prisma.FieldRef<"Enrolment", 'Int'>
   readonly enrolment_date: Prisma.FieldRef<"Enrolment", 'DateTime'>
   readonly status: Prisma.FieldRef<"Enrolment", 'EnrolmentStatus'>
 }
@@ -1896,6 +2113,30 @@ export type Enrolment$smsSendsArgs<ExtArgs extends runtime.Types.Extensions.Inte
   take?: number
   skip?: number
   distinct?: Prisma.OwingSmsSendScalarFieldEnum | Prisma.OwingSmsSendScalarFieldEnum[]
+}
+
+/**
+ * Enrolment.smsSendAttempts
+ */
+export type Enrolment$smsSendAttemptsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the SmsSendAttempt
+   */
+  select?: Prisma.SmsSendAttemptSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the SmsSendAttempt
+   */
+  omit?: Prisma.SmsSendAttemptOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SmsSendAttemptInclude<ExtArgs> | null
+  where?: Prisma.SmsSendAttemptWhereInput
+  orderBy?: Prisma.SmsSendAttemptOrderByWithRelationInput | Prisma.SmsSendAttemptOrderByWithRelationInput[]
+  cursor?: Prisma.SmsSendAttemptWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.SmsSendAttemptScalarFieldEnum | Prisma.SmsSendAttemptScalarFieldEnum[]
 }
 
 /**

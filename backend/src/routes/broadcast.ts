@@ -32,11 +32,12 @@ async function routes(
       schema: {
         body: {
           type: "object",
-          required: ["name", "content"],
+          required: ["name", "content", "category"],
           additionalProperties: false,
           properties: {
             name: { type: "string", minLength: 1 },
             content: { type: "string", minLength: 1 },
+            category: { type: "string", enum: ["owing", "general"] },
           },
         },
       },
@@ -46,6 +47,7 @@ async function routes(
         Body: {
           name: string;
           content: string;
+          category: "owing" | "general";
         };
       }>,
       reply,
@@ -91,6 +93,16 @@ async function routes(
             templateId: { type: "string" },
           },
         },
+        body: {
+          type: "object",
+          required: ["name", "content", "category"],
+          additionalProperties: false,
+          properties: {
+            name: { type: "string", minLength: 1 },
+            content: { type: "string", minLength: 1 },
+            category: { type: "string", enum: ["owing", "general"] },
+          },
+        },
       },
     },
     async (
@@ -101,12 +113,13 @@ async function routes(
         Body: {
           name: string;
           content: string;
+          category: "owing" | "general";
         };
       }>,
     ) => {
       const { templateId } = request.params;
-      const { name, content } = request.body;
-      const result = await updateSMSTemplateAsync(templateId, name, content);
+      const { name, content, category } = request.body;
+      const result = await updateSMSTemplateAsync(templateId, name, content, category);
       return result;
     },
   );

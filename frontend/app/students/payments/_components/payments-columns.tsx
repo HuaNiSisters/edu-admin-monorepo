@@ -25,7 +25,11 @@ const formatDate = (date: string | null) => {
   return dateFormatter.format(new Date(date));
 };
 
-export const createPaymentColumns = (): ColumnDef<PaymentWithDetails>[] => [
+export type PaymentListRow = PaymentWithDetails & {
+  records: PaymentWithDetails[];
+};
+
+export const createPaymentColumns = (): ColumnDef<PaymentListRow>[] => [
   {
     accessorKey: "student_name",
     size: 180,
@@ -74,33 +78,55 @@ export const createPaymentColumns = (): ColumnDef<PaymentWithDetails>[] => [
     accessorKey: "term_label",
     size: 110,
     header: "Term",
-    filterFn: "arrIncludesSome",
+    filterFn: (row, _columnId, filterValue: string[]) =>
+      row.original.records.some((payment) =>
+        filterValue.includes(payment.term_label),
+      ),
   },
   {
     accessorKey: "grade",
     header: "Grade",
-    filterFn: (row, columnId, filterValue: string[]) =>
-      filterValue.includes(String(row.getValue(columnId))),
+    filterFn: (row, _columnId, filterValue: string[]) =>
+      row.original.records.some((payment) =>
+        filterValue.includes(String(payment.grade)),
+      ),
+    cell: ({ row }) => {
+      const grades = [
+        ...new Set(row.original.records.map((payment) => payment.grade)),
+      ];
+      return grades.join(", ");
+    },
   },
   {
     accessorKey: "subject_name",
     size: 160,
     header: "Subject",
-    filterFn: "arrIncludesSome",
-    cell: ({ row }) => (
-      <div className="space-y-1">
-        <div>{row.original.subject_name || "—"}</div>
-        <div className="text-xs text-muted-foreground">
-          {row.original.grade ? `Grade ${row.original.grade}` : "—"}
-        </div>
-      </div>
-    ),
+    filterFn: (row, _columnId, filterValue: string[]) =>
+      row.original.records.some((payment) =>
+        filterValue.includes(payment.subject_name),
+      ),
+    cell: ({ row }) => row.original.subject_name || "—",
   },
   {
     accessorKey: "day_of_week",
     size: 110,
     header: "Day",
-    filterFn: "arrIncludesSome",
+    filterFn: (row, _columnId, filterValue: string[]) =>
+      row.original.records.some((payment) =>
+        filterValue.includes(payment.day_of_week),
+      ),
+    cell: ({ row }) => {
+      const days = [
+        ...new Set(row.original.records.map((payment) => payment.day_of_week)),
+      ];
+      return days.join(", ");
+    },
+  },
+  {
+    accessorKey: "amount_due",
+    size: 130,
+    header: "Term Fees",
+    cell: ({ row }) => formatCurrency(row.original.amount_due),
   },
   {
     accessorKey: "amount_paid",
@@ -112,7 +138,16 @@ export const createPaymentColumns = (): ColumnDef<PaymentWithDetails>[] => [
     accessorKey: "payment_date",
     size: 120,
     header: "Paid At",
-    cell: ({ row }) => formatDate(row.original.payment_date),
+    cell: ({ row }) => {
+      const dates = [
+        ...new Set(
+          row.original.records
+            .map(({ payment_date }) => payment_date)
+            .filter((date): date is string => Boolean(date)),
+        ),
+      ];
+      return dates.length ? dates.map(formatDate).join(", ") : "—";
+    },
   },
   {
     accessorKey: "receipt",
@@ -125,8 +160,16 @@ export const createPaymentColumns = (): ColumnDef<PaymentWithDetails>[] => [
     accessorKey: "payment_type",
     size: 140,
     header: "Type",
-    filterFn: "arrIncludesSome",
-    cell: ({ row }) => formatValuesRemoveUnderscores(row.original.payment_type),
+    filterFn: (row, _columnId, filterValue: string[]) =>
+      row.original.records.some((payment) =>
+        filterValue.includes(payment.payment_type),
+      ),
+    cell: ({ row }) => {
+      const types = [
+        ...new Set(row.original.records.map(({ payment_type }) => payment_type)),
+      ];
+      return types.map(formatValuesRemoveUnderscores).join(", ");
+    },
   },
   {
     accessorKey: "notes",

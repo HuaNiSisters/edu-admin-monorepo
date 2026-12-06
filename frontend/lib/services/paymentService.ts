@@ -27,6 +27,12 @@ function PaymentService(paymentRepo: IPaymentRepo) {
     return await paymentRepo.createPaymentAsync(data);
   }
 
+  async function createPaymentsAsync(
+    data: Parameters<IPaymentRepo["createPaymentsAsync"]>[0],
+  ) {
+    return await paymentRepo.createPaymentsAsync(data);
+  }
+
   async function updatePaymentAsync(
     paymentId: number,
     data: Parameters<IPaymentRepo["updatePaymentAsync"]>[1],
@@ -38,9 +44,15 @@ function PaymentService(paymentRepo: IPaymentRepo) {
     return await paymentRepo.deletePaymentAsync(paymentId);
   }
 
+  async function deletePaymentsAsync(paymentIds: number[]) {
+    return await paymentRepo.deletePaymentsAsync(paymentIds);
+  }
+
   return {
     createPaymentAsync,
+    createPaymentsAsync,
     deletePaymentAsync,
+    deletePaymentsAsync,
     getPaymentStatusesAsync,
     getPaymentTypesAsync,
     getPaymentsAsync,

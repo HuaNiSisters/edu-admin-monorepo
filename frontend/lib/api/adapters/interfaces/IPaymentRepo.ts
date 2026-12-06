@@ -15,11 +15,13 @@ interface IPaymentRepo {
   getPaymentStatusesAsync: () => Promise<GetPaymentStatusesResponse>;
   getPaymentsByStudentIdAsync: (studentId: string) => Promise<GetPaymentsResponse>;
   createPaymentAsync: (data: CreatePaymentDataParams) => Promise<Payment>;
+  createPaymentsAsync: (data: CreatePaymentDataParams[]) => Promise<Payment[]>;
   updatePaymentAsync: (
     paymentId: number,
     data: UpdatePaymentDataParams,
   ) => Promise<Payment>;
   deletePaymentAsync: (paymentId: number) => Promise<void>;
+  deletePaymentsAsync: (paymentIds: number[]) => Promise<void>;
 }
 
 export type { IPaymentRepo };
