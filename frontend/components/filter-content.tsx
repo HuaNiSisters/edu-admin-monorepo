@@ -21,6 +21,7 @@ const FilterContent = ({
   options,
   columnFilters,
   setColumnFilters,
+  disabled = false,
 }: {
   filterValue: string;
   filterName: string;
@@ -28,6 +29,7 @@ const FilterContent = ({
   options: string[];
   columnFilters: ColumnFiltersState;
   setColumnFilters: React.Dispatch<React.SetStateAction<ColumnFiltersState>>;
+  disabled?: boolean;
 }) => {
   const getSelected = (id: string): string[] =>
     (columnFilters.find((f) => f.id === id)?.value as string[]) ?? [];
@@ -58,6 +60,7 @@ const FilterContent = ({
           variant="outline"
           size="sm"
           className="h-auto gap-1.5 border-dashed py-1.5"
+          disabled={disabled}
         >
           {selected.length === 0 ? (
             filterName

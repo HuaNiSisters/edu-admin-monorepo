@@ -412,11 +412,10 @@ async getAttendanceByStudentAndClassAndTermAsync(studentId: string, classId: str
 async updateStudentAttendanceInClassAndTermPerWeekAsync(studentId: string, classId: string, termId: string, week: number, attendanceStatus: AttendanceStatus ) {
   const { error } = await this.supabase
       .from("Attendance")
-      .update({ status: attendanceStatus })
-      .eq("student_id", studentId)
-      .eq("class_id", classId)
-      .eq("term_id", termId)
-      .eq("week", week)
+      .upsert(
+        { student_id: studentId, class_id: classId, term_id: termId, week, status: attendanceStatus },
+        { onConflict: "student_id,class_id,term_id,week" },
+      )
 
   if (error) {
     throw new Error("Failed to update attendance: " + error.message);
@@ -435,7 +434,8 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
         gender
       )
     `)
-    .eq("class_id", classId);
+    .eq("class_id", classId)
+    .eq("term_id", termId);
 
   if (error) throw new Error("Failed to fetch enrolments with attendance: " + error.message);
 
