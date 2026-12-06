@@ -554,14 +554,6 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
           These checkmarks persist even after mock mode is disabled.
         </p>
       )}
-      <div className="flex justify-end">
-        <Button
-          disabled={statusLoading || Boolean(statusError)}
-          onClick={() => setSendDialogOpen(true)}
-        >
-          Send message
-        </Button>
-      </div>
       {statusError && (
         <div
           role="alert"
@@ -676,8 +668,16 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
           </Button>
         )}
       </div>
-      <div className="text-sm text-muted-foreground" aria-live="polite">
-        {selectedIds.size} selected
+      <div className="flex items-center justify-between gap-3">
+        <div className="text-sm text-muted-foreground" aria-live="polite">
+          {selectedIds.size} selected
+        </div>
+        <Button
+          disabled={statusLoading || Boolean(statusError)}
+          onClick={() => setSendDialogOpen(true)}
+        >
+          Send message
+        </Button>
       </div>
       <DataTable
         columns={columns}
