@@ -55,7 +55,9 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ENV: ${{ github.ref_name == 'release' && 'production' || 'preview' }}
         run: |
-          # 2. FIX: Move into frontend to run the local next build script safely
+          RAW_BRANCH="${{ steps.meta.outputs.raw_branch_name }}"
+          
+          # Move into frontend to run the local next build script safely
           cd ./frontend && npm run build && cd ..
           
           if [ "$VERCEL_ENV" == "production" ]; then
@@ -63,5 +65,17 @@ jobs:
             npx vercel deploy --prebuilt --prod --token=$VERCEL_TOKEN --cwd ./frontend
           else
             npx vercel build --token=$VERCEL_TOKEN --cwd ./frontend
-            npx vercel deploy --prebuilt --token=$VERCEL_TOKEN --cwd ./frontend
+            
+            # 1. Deploy the prebuilt artifacts and capture the unique hashed URL output
+            DEPLOYMENT_URL=$(npx vercel deploy --prebuilt --token=$VERCEL_TOKEN --cwd ./frontend)
+            echo "Deployment successful at: $DEPLOYMENT_URL"
+            
+            # 2. Sanitize the branch name for URLs (replace slashes/characters with hyphens)
+            CLEAN_BRANCH=$(echo "$RAW_BRANCH" | sed 's/[^a-zA-Z0-9-]/~/g' | tr '[:upper:]' '[:lower:]')
+            
+            # 3. Explicitly set your persistent, static branch preview domain
+            STATIC_ALIAS="edu-admin-frontend-git-${CLEAN_BRANCH}-peak.vercel.app"
+            echo "Mapping deployment to static URL: https://$STATIC_ALIAS"
+            
+            npx vercel alias set "$DEPLOYMENT_URL" "$STATIC_ALIAS" --token=$VERCEL_TOKEN
           fi
