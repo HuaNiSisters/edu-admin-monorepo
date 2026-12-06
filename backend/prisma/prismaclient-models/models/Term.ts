@@ -223,6 +223,7 @@ export type TermWhereInput = {
   enrolments?: Prisma.EnrolmentListRelationFilter
   attendances?: Prisma.AttendanceListRelationFilter
   classes?: Prisma.ClassTermListRelationFilter
+  studentSmsSends?: Prisma.StudentSmsSendListRelationFilter
 }
 
 export type TermOrderByWithRelationInput = {
@@ -234,6 +235,7 @@ export type TermOrderByWithRelationInput = {
   enrolments?: Prisma.EnrolmentOrderByRelationAggregateInput
   attendances?: Prisma.AttendanceOrderByRelationAggregateInput
   classes?: Prisma.ClassTermOrderByRelationAggregateInput
+  studentSmsSends?: Prisma.StudentSmsSendOrderByRelationAggregateInput
 }
 
 export type TermWhereUniqueInput = Prisma.AtLeast<{
@@ -249,6 +251,7 @@ export type TermWhereUniqueInput = Prisma.AtLeast<{
   enrolments?: Prisma.EnrolmentListRelationFilter
   attendances?: Prisma.AttendanceListRelationFilter
   classes?: Prisma.ClassTermListRelationFilter
+  studentSmsSends?: Prisma.StudentSmsSendListRelationFilter
 }, "term_id" | "year_name">
 
 export type TermOrderByWithAggregationInput = {
@@ -284,6 +287,7 @@ export type TermCreateInput = {
   enrolments?: Prisma.EnrolmentCreateNestedManyWithoutTermInput
   attendances?: Prisma.AttendanceCreateNestedManyWithoutTermInput
   classes?: Prisma.ClassTermCreateNestedManyWithoutTermInput
+  studentSmsSends?: Prisma.StudentSmsSendCreateNestedManyWithoutTermInput
 }
 
 export type TermUncheckedCreateInput = {
@@ -295,6 +299,7 @@ export type TermUncheckedCreateInput = {
   enrolments?: Prisma.EnrolmentUncheckedCreateNestedManyWithoutTermInput
   attendances?: Prisma.AttendanceUncheckedCreateNestedManyWithoutTermInput
   classes?: Prisma.ClassTermUncheckedCreateNestedManyWithoutTermInput
+  studentSmsSends?: Prisma.StudentSmsSendUncheckedCreateNestedManyWithoutTermInput
 }
 
 export type TermUpdateInput = {
@@ -306,6 +311,7 @@ export type TermUpdateInput = {
   enrolments?: Prisma.EnrolmentUpdateManyWithoutTermNestedInput
   attendances?: Prisma.AttendanceUpdateManyWithoutTermNestedInput
   classes?: Prisma.ClassTermUpdateManyWithoutTermNestedInput
+  studentSmsSends?: Prisma.StudentSmsSendUpdateManyWithoutTermNestedInput
 }
 
 export type TermUncheckedUpdateInput = {
@@ -317,6 +323,7 @@ export type TermUncheckedUpdateInput = {
   enrolments?: Prisma.EnrolmentUncheckedUpdateManyWithoutTermNestedInput
   attendances?: Prisma.AttendanceUncheckedUpdateManyWithoutTermNestedInput
   classes?: Prisma.ClassTermUncheckedUpdateManyWithoutTermNestedInput
+  studentSmsSends?: Prisma.StudentSmsSendUncheckedUpdateManyWithoutTermNestedInput
 }
 
 export type TermCreateManyInput = {
@@ -433,6 +440,20 @@ export type TermUpdateOneRequiredWithoutAttendancesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.TermUpdateToOneWithWhereWithoutAttendancesInput, Prisma.TermUpdateWithoutAttendancesInput>, Prisma.TermUncheckedUpdateWithoutAttendancesInput>
 }
 
+export type TermCreateNestedOneWithoutStudentSmsSendsInput = {
+  create?: Prisma.XOR<Prisma.TermCreateWithoutStudentSmsSendsInput, Prisma.TermUncheckedCreateWithoutStudentSmsSendsInput>
+  connectOrCreate?: Prisma.TermCreateOrConnectWithoutStudentSmsSendsInput
+  connect?: Prisma.TermWhereUniqueInput
+}
+
+export type TermUpdateOneRequiredWithoutStudentSmsSendsNestedInput = {
+  create?: Prisma.XOR<Prisma.TermCreateWithoutStudentSmsSendsInput, Prisma.TermUncheckedCreateWithoutStudentSmsSendsInput>
+  connectOrCreate?: Prisma.TermCreateOrConnectWithoutStudentSmsSendsInput
+  upsert?: Prisma.TermUpsertWithoutStudentSmsSendsInput
+  connect?: Prisma.TermWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.TermUpdateToOneWithWhereWithoutStudentSmsSendsInput, Prisma.TermUpdateWithoutStudentSmsSendsInput>, Prisma.TermUncheckedUpdateWithoutStudentSmsSendsInput>
+}
+
 export type TermCreateWithoutClassesInput = {
   term_id?: string
   name: number
@@ -441,6 +462,7 @@ export type TermCreateWithoutClassesInput = {
   end_date: Date | string
   enrolments?: Prisma.EnrolmentCreateNestedManyWithoutTermInput
   attendances?: Prisma.AttendanceCreateNestedManyWithoutTermInput
+  studentSmsSends?: Prisma.StudentSmsSendCreateNestedManyWithoutTermInput
 }
 
 export type TermUncheckedCreateWithoutClassesInput = {
@@ -451,6 +473,7 @@ export type TermUncheckedCreateWithoutClassesInput = {
   end_date: Date | string
   enrolments?: Prisma.EnrolmentUncheckedCreateNestedManyWithoutTermInput
   attendances?: Prisma.AttendanceUncheckedCreateNestedManyWithoutTermInput
+  studentSmsSends?: Prisma.StudentSmsSendUncheckedCreateNestedManyWithoutTermInput
 }
 
 export type TermCreateOrConnectWithoutClassesInput = {
@@ -477,6 +500,7 @@ export type TermUpdateWithoutClassesInput = {
   end_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   enrolments?: Prisma.EnrolmentUpdateManyWithoutTermNestedInput
   attendances?: Prisma.AttendanceUpdateManyWithoutTermNestedInput
+  studentSmsSends?: Prisma.StudentSmsSendUpdateManyWithoutTermNestedInput
 }
 
 export type TermUncheckedUpdateWithoutClassesInput = {
@@ -487,6 +511,7 @@ export type TermUncheckedUpdateWithoutClassesInput = {
   end_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   enrolments?: Prisma.EnrolmentUncheckedUpdateManyWithoutTermNestedInput
   attendances?: Prisma.AttendanceUncheckedUpdateManyWithoutTermNestedInput
+  studentSmsSends?: Prisma.StudentSmsSendUncheckedUpdateManyWithoutTermNestedInput
 }
 
 export type TermCreateWithoutEnrolmentsInput = {
@@ -497,6 +522,7 @@ export type TermCreateWithoutEnrolmentsInput = {
   end_date: Date | string
   attendances?: Prisma.AttendanceCreateNestedManyWithoutTermInput
   classes?: Prisma.ClassTermCreateNestedManyWithoutTermInput
+  studentSmsSends?: Prisma.StudentSmsSendCreateNestedManyWithoutTermInput
 }
 
 export type TermUncheckedCreateWithoutEnrolmentsInput = {
@@ -507,6 +533,7 @@ export type TermUncheckedCreateWithoutEnrolmentsInput = {
   end_date: Date | string
   attendances?: Prisma.AttendanceUncheckedCreateNestedManyWithoutTermInput
   classes?: Prisma.ClassTermUncheckedCreateNestedManyWithoutTermInput
+  studentSmsSends?: Prisma.StudentSmsSendUncheckedCreateNestedManyWithoutTermInput
 }
 
 export type TermCreateOrConnectWithoutEnrolmentsInput = {
@@ -533,6 +560,7 @@ export type TermUpdateWithoutEnrolmentsInput = {
   end_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   attendances?: Prisma.AttendanceUpdateManyWithoutTermNestedInput
   classes?: Prisma.ClassTermUpdateManyWithoutTermNestedInput
+  studentSmsSends?: Prisma.StudentSmsSendUpdateManyWithoutTermNestedInput
 }
 
 export type TermUncheckedUpdateWithoutEnrolmentsInput = {
@@ -543,6 +571,7 @@ export type TermUncheckedUpdateWithoutEnrolmentsInput = {
   end_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   attendances?: Prisma.AttendanceUncheckedUpdateManyWithoutTermNestedInput
   classes?: Prisma.ClassTermUncheckedUpdateManyWithoutTermNestedInput
+  studentSmsSends?: Prisma.StudentSmsSendUncheckedUpdateManyWithoutTermNestedInput
 }
 
 export type TermCreateWithoutAttendancesInput = {
@@ -553,6 +582,7 @@ export type TermCreateWithoutAttendancesInput = {
   end_date: Date | string
   enrolments?: Prisma.EnrolmentCreateNestedManyWithoutTermInput
   classes?: Prisma.ClassTermCreateNestedManyWithoutTermInput
+  studentSmsSends?: Prisma.StudentSmsSendCreateNestedManyWithoutTermInput
 }
 
 export type TermUncheckedCreateWithoutAttendancesInput = {
@@ -563,6 +593,7 @@ export type TermUncheckedCreateWithoutAttendancesInput = {
   end_date: Date | string
   enrolments?: Prisma.EnrolmentUncheckedCreateNestedManyWithoutTermInput
   classes?: Prisma.ClassTermUncheckedCreateNestedManyWithoutTermInput
+  studentSmsSends?: Prisma.StudentSmsSendUncheckedCreateNestedManyWithoutTermInput
 }
 
 export type TermCreateOrConnectWithoutAttendancesInput = {
@@ -589,6 +620,7 @@ export type TermUpdateWithoutAttendancesInput = {
   end_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   enrolments?: Prisma.EnrolmentUpdateManyWithoutTermNestedInput
   classes?: Prisma.ClassTermUpdateManyWithoutTermNestedInput
+  studentSmsSends?: Prisma.StudentSmsSendUpdateManyWithoutTermNestedInput
 }
 
 export type TermUncheckedUpdateWithoutAttendancesInput = {
@@ -598,6 +630,67 @@ export type TermUncheckedUpdateWithoutAttendancesInput = {
   start_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   end_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   enrolments?: Prisma.EnrolmentUncheckedUpdateManyWithoutTermNestedInput
+  classes?: Prisma.ClassTermUncheckedUpdateManyWithoutTermNestedInput
+  studentSmsSends?: Prisma.StudentSmsSendUncheckedUpdateManyWithoutTermNestedInput
+}
+
+export type TermCreateWithoutStudentSmsSendsInput = {
+  term_id?: string
+  name: number
+  year: number
+  start_date: Date | string
+  end_date: Date | string
+  enrolments?: Prisma.EnrolmentCreateNestedManyWithoutTermInput
+  attendances?: Prisma.AttendanceCreateNestedManyWithoutTermInput
+  classes?: Prisma.ClassTermCreateNestedManyWithoutTermInput
+}
+
+export type TermUncheckedCreateWithoutStudentSmsSendsInput = {
+  term_id?: string
+  name: number
+  year: number
+  start_date: Date | string
+  end_date: Date | string
+  enrolments?: Prisma.EnrolmentUncheckedCreateNestedManyWithoutTermInput
+  attendances?: Prisma.AttendanceUncheckedCreateNestedManyWithoutTermInput
+  classes?: Prisma.ClassTermUncheckedCreateNestedManyWithoutTermInput
+}
+
+export type TermCreateOrConnectWithoutStudentSmsSendsInput = {
+  where: Prisma.TermWhereUniqueInput
+  create: Prisma.XOR<Prisma.TermCreateWithoutStudentSmsSendsInput, Prisma.TermUncheckedCreateWithoutStudentSmsSendsInput>
+}
+
+export type TermUpsertWithoutStudentSmsSendsInput = {
+  update: Prisma.XOR<Prisma.TermUpdateWithoutStudentSmsSendsInput, Prisma.TermUncheckedUpdateWithoutStudentSmsSendsInput>
+  create: Prisma.XOR<Prisma.TermCreateWithoutStudentSmsSendsInput, Prisma.TermUncheckedCreateWithoutStudentSmsSendsInput>
+  where?: Prisma.TermWhereInput
+}
+
+export type TermUpdateToOneWithWhereWithoutStudentSmsSendsInput = {
+  where?: Prisma.TermWhereInput
+  data: Prisma.XOR<Prisma.TermUpdateWithoutStudentSmsSendsInput, Prisma.TermUncheckedUpdateWithoutStudentSmsSendsInput>
+}
+
+export type TermUpdateWithoutStudentSmsSendsInput = {
+  term_id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.IntFieldUpdateOperationsInput | number
+  year?: Prisma.IntFieldUpdateOperationsInput | number
+  start_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  end_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  enrolments?: Prisma.EnrolmentUpdateManyWithoutTermNestedInput
+  attendances?: Prisma.AttendanceUpdateManyWithoutTermNestedInput
+  classes?: Prisma.ClassTermUpdateManyWithoutTermNestedInput
+}
+
+export type TermUncheckedUpdateWithoutStudentSmsSendsInput = {
+  term_id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.IntFieldUpdateOperationsInput | number
+  year?: Prisma.IntFieldUpdateOperationsInput | number
+  start_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  end_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  enrolments?: Prisma.EnrolmentUncheckedUpdateManyWithoutTermNestedInput
+  attendances?: Prisma.AttendanceUncheckedUpdateManyWithoutTermNestedInput
   classes?: Prisma.ClassTermUncheckedUpdateManyWithoutTermNestedInput
 }
 
@@ -610,12 +703,14 @@ export type TermCountOutputType = {
   enrolments: number
   attendances: number
   classes: number
+  studentSmsSends: number
 }
 
 export type TermCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   enrolments?: boolean | TermCountOutputTypeCountEnrolmentsArgs
   attendances?: boolean | TermCountOutputTypeCountAttendancesArgs
   classes?: boolean | TermCountOutputTypeCountClassesArgs
+  studentSmsSends?: boolean | TermCountOutputTypeCountStudentSmsSendsArgs
 }
 
 /**
@@ -649,6 +744,13 @@ export type TermCountOutputTypeCountClassesArgs<ExtArgs extends runtime.Types.Ex
   where?: Prisma.ClassTermWhereInput
 }
 
+/**
+ * TermCountOutputType without action
+ */
+export type TermCountOutputTypeCountStudentSmsSendsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.StudentSmsSendWhereInput
+}
+
 
 export type TermSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   term_id?: boolean
@@ -659,6 +761,7 @@ export type TermSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   enrolments?: boolean | Prisma.Term$enrolmentsArgs<ExtArgs>
   attendances?: boolean | Prisma.Term$attendancesArgs<ExtArgs>
   classes?: boolean | Prisma.Term$classesArgs<ExtArgs>
+  studentSmsSends?: boolean | Prisma.Term$studentSmsSendsArgs<ExtArgs>
   _count?: boolean | Prisma.TermCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["term"]>
 
@@ -691,6 +794,7 @@ export type TermInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   enrolments?: boolean | Prisma.Term$enrolmentsArgs<ExtArgs>
   attendances?: boolean | Prisma.Term$attendancesArgs<ExtArgs>
   classes?: boolean | Prisma.Term$classesArgs<ExtArgs>
+  studentSmsSends?: boolean | Prisma.Term$studentSmsSendsArgs<ExtArgs>
   _count?: boolean | Prisma.TermCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type TermIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -702,6 +806,7 @@ export type $TermPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     enrolments: Prisma.$EnrolmentPayload<ExtArgs>[]
     attendances: Prisma.$AttendancePayload<ExtArgs>[]
     classes: Prisma.$ClassTermPayload<ExtArgs>[]
+    studentSmsSends: Prisma.$StudentSmsSendPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     term_id: string
@@ -1106,6 +1211,7 @@ export interface Prisma__TermClient<T, Null = never, ExtArgs extends runtime.Typ
   enrolments<T extends Prisma.Term$enrolmentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Term$enrolmentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$EnrolmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   attendances<T extends Prisma.Term$attendancesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Term$attendancesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AttendancePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   classes<T extends Prisma.Term$classesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Term$classesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ClassTermPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  studentSmsSends<T extends Prisma.Term$studentSmsSendsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Term$studentSmsSendsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StudentSmsSendPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1597,6 +1703,30 @@ export type Term$classesArgs<ExtArgs extends runtime.Types.Extensions.InternalAr
   take?: number
   skip?: number
   distinct?: Prisma.ClassTermScalarFieldEnum | Prisma.ClassTermScalarFieldEnum[]
+}
+
+/**
+ * Term.studentSmsSends
+ */
+export type Term$studentSmsSendsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the StudentSmsSend
+   */
+  select?: Prisma.StudentSmsSendSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the StudentSmsSend
+   */
+  omit?: Prisma.StudentSmsSendOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.StudentSmsSendInclude<ExtArgs> | null
+  where?: Prisma.StudentSmsSendWhereInput
+  orderBy?: Prisma.StudentSmsSendOrderByWithRelationInput | Prisma.StudentSmsSendOrderByWithRelationInput[]
+  cursor?: Prisma.StudentSmsSendWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.StudentSmsSendScalarFieldEnum | Prisma.StudentSmsSendScalarFieldEnum[]
 }
 
 /**

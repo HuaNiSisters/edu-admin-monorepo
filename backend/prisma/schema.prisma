@@ -124,6 +124,7 @@ model Student {
   parents     StudentParent[]
   enrolments  Enrolment[]
   attendances Attendance[]
+  smsSends    StudentSmsSend[]
 }
 
 model Parent {
@@ -205,6 +206,7 @@ model Term {
   enrolments  Enrolment[]
   attendances Attendance[]
   classes     ClassTerm[]
+  studentSmsSends StudentSmsSend[]
 
   @@unique([year, name])
 }
@@ -308,6 +310,7 @@ model SmsTemplate {
   updated_at           DateTime @updatedAt
 
   owingSends OwingSmsSend[]
+  studentSends StudentSmsSend[]
   sendAttempts SmsSendAttempt[]
 
   @@unique([sms_provider, provider_template_id])
@@ -367,6 +370,20 @@ model OwingSmsSend {
   template SmsTemplate @relation(fields: [template_id], references: [sms_template_id], onDelete: Cascade)
 
   @@id([enrolment_id, term_id, template_id, phone_number])
+}
+
+model StudentSmsSend {
+  student_id  String   @db.Uuid
+  term_id     String   @db.Uuid
+  template_id String   @db.Uuid
+  phone_number String
+  sent_at     DateTime @default(now())
+
+  student Student @relation(fields: [student_id], references: [student_id], onDelete: Cascade)
+  term    Term    @relation(fields: [term_id], references: [term_id], onDelete: Cascade)
+  template SmsTemplate @relation(fields: [template_id], references: [sms_template_id], onDelete: Cascade)
+
+  @@id([student_id, term_id, template_id, phone_number])
 }
 
 model SmsSendAttempt {

@@ -400,6 +400,7 @@ export const ModelName = {
   SmsTemplate: 'SmsTemplate',
   TutorDetails: 'TutorDetails',
   OwingSmsSend: 'OwingSmsSend',
+  StudentSmsSend: 'StudentSmsSend',
   SmsSendAttempt: 'SmsSendAttempt',
   Enquiry: 'Enquiry'
 } as const
@@ -417,7 +418,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "student" | "parent" | "studentParent" | "tutor" | "classTime" | "subjectOffering" | "term" | "classTerm" | "gradeRolloverRun" | "enrolment" | "attendance" | "payment" | "paymentFollowUp" | "smsTemplate" | "tutorDetails" | "owingSmsSend" | "smsSendAttempt" | "enquiry"
+    modelProps: "student" | "parent" | "studentParent" | "tutor" | "classTime" | "subjectOffering" | "term" | "classTerm" | "gradeRolloverRun" | "enrolment" | "attendance" | "payment" | "paymentFollowUp" | "smsTemplate" | "tutorDetails" | "owingSmsSend" | "studentSmsSend" | "smsSendAttempt" | "enquiry"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1605,6 +1606,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    StudentSmsSend: {
+      payload: Prisma.$StudentSmsSendPayload<ExtArgs>
+      fields: Prisma.StudentSmsSendFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.StudentSmsSendFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentSmsSendPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.StudentSmsSendFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentSmsSendPayload>
+        }
+        findFirst: {
+          args: Prisma.StudentSmsSendFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentSmsSendPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.StudentSmsSendFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentSmsSendPayload>
+        }
+        findMany: {
+          args: Prisma.StudentSmsSendFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentSmsSendPayload>[]
+        }
+        create: {
+          args: Prisma.StudentSmsSendCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentSmsSendPayload>
+        }
+        createMany: {
+          args: Prisma.StudentSmsSendCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.StudentSmsSendCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentSmsSendPayload>[]
+        }
+        delete: {
+          args: Prisma.StudentSmsSendDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentSmsSendPayload>
+        }
+        update: {
+          args: Prisma.StudentSmsSendUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentSmsSendPayload>
+        }
+        deleteMany: {
+          args: Prisma.StudentSmsSendDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.StudentSmsSendUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.StudentSmsSendUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentSmsSendPayload>[]
+        }
+        upsert: {
+          args: Prisma.StudentSmsSendUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentSmsSendPayload>
+        }
+        aggregate: {
+          args: Prisma.StudentSmsSendAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateStudentSmsSend>
+        }
+        groupBy: {
+          args: Prisma.StudentSmsSendGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.StudentSmsSendGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.StudentSmsSendCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.StudentSmsSendCountAggregateOutputType> | number
+        }
+      }
+    }
     SmsSendAttempt: {
       payload: Prisma.$SmsSendAttemptPayload<ExtArgs>
       fields: Prisma.SmsSendAttemptFieldRefs
@@ -2004,6 +2079,17 @@ export const OwingSmsSendScalarFieldEnum = {
 } as const
 
 export type OwingSmsSendScalarFieldEnum = (typeof OwingSmsSendScalarFieldEnum)[keyof typeof OwingSmsSendScalarFieldEnum]
+
+
+export const StudentSmsSendScalarFieldEnum = {
+  student_id: 'student_id',
+  term_id: 'term_id',
+  template_id: 'template_id',
+  phone_number: 'phone_number',
+  sent_at: 'sent_at'
+} as const
+
+export type StudentSmsSendScalarFieldEnum = (typeof StudentSmsSendScalarFieldEnum)[keyof typeof StudentSmsSendScalarFieldEnum]
 
 
 export const SmsSendAttemptScalarFieldEnum = {
@@ -2454,6 +2540,7 @@ export type GlobalOmitConfig = {
   smsTemplate?: Prisma.SmsTemplateOmit
   tutorDetails?: Prisma.TutorDetailsOmit
   owingSmsSend?: Prisma.OwingSmsSendOmit
+  studentSmsSend?: Prisma.StudentSmsSendOmit
   smsSendAttempt?: Prisma.SmsSendAttemptOmit
   enquiry?: Prisma.EnquiryOmit
 }

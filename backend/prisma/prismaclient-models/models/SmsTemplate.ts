@@ -211,6 +211,7 @@ export type SmsTemplateWhereInput = {
   created_at?: Prisma.DateTimeFilter<"SmsTemplate"> | Date | string
   updated_at?: Prisma.DateTimeFilter<"SmsTemplate"> | Date | string
   owingSends?: Prisma.OwingSmsSendListRelationFilter
+  studentSends?: Prisma.StudentSmsSendListRelationFilter
   sendAttempts?: Prisma.SmsSendAttemptListRelationFilter
 }
 
@@ -225,6 +226,7 @@ export type SmsTemplateOrderByWithRelationInput = {
   created_at?: Prisma.SortOrder
   updated_at?: Prisma.SortOrder
   owingSends?: Prisma.OwingSmsSendOrderByRelationAggregateInput
+  studentSends?: Prisma.StudentSmsSendOrderByRelationAggregateInput
   sendAttempts?: Prisma.SmsSendAttemptOrderByRelationAggregateInput
 }
 
@@ -243,6 +245,7 @@ export type SmsTemplateWhereUniqueInput = Prisma.AtLeast<{
   created_at?: Prisma.DateTimeFilter<"SmsTemplate"> | Date | string
   updated_at?: Prisma.DateTimeFilter<"SmsTemplate"> | Date | string
   owingSends?: Prisma.OwingSmsSendListRelationFilter
+  studentSends?: Prisma.StudentSmsSendListRelationFilter
   sendAttempts?: Prisma.SmsSendAttemptListRelationFilter
 }, "sms_template_id" | "reminder_type" | "sms_provider_provider_template_id">
 
@@ -287,6 +290,7 @@ export type SmsTemplateCreateInput = {
   created_at?: Date | string
   updated_at?: Date | string
   owingSends?: Prisma.OwingSmsSendCreateNestedManyWithoutTemplateInput
+  studentSends?: Prisma.StudentSmsSendCreateNestedManyWithoutTemplateInput
   sendAttempts?: Prisma.SmsSendAttemptCreateNestedManyWithoutTemplateInput
 }
 
@@ -301,6 +305,7 @@ export type SmsTemplateUncheckedCreateInput = {
   created_at?: Date | string
   updated_at?: Date | string
   owingSends?: Prisma.OwingSmsSendUncheckedCreateNestedManyWithoutTemplateInput
+  studentSends?: Prisma.StudentSmsSendUncheckedCreateNestedManyWithoutTemplateInput
   sendAttempts?: Prisma.SmsSendAttemptUncheckedCreateNestedManyWithoutTemplateInput
 }
 
@@ -315,6 +320,7 @@ export type SmsTemplateUpdateInput = {
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owingSends?: Prisma.OwingSmsSendUpdateManyWithoutTemplateNestedInput
+  studentSends?: Prisma.StudentSmsSendUpdateManyWithoutTemplateNestedInput
   sendAttempts?: Prisma.SmsSendAttemptUpdateManyWithoutTemplateNestedInput
 }
 
@@ -329,6 +335,7 @@ export type SmsTemplateUncheckedUpdateInput = {
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owingSends?: Prisma.OwingSmsSendUncheckedUpdateManyWithoutTemplateNestedInput
+  studentSends?: Prisma.StudentSmsSendUncheckedUpdateManyWithoutTemplateNestedInput
   sendAttempts?: Prisma.SmsSendAttemptUncheckedUpdateManyWithoutTemplateNestedInput
 }
 
@@ -434,6 +441,20 @@ export type SmsTemplateUpdateOneRequiredWithoutOwingSendsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.SmsTemplateUpdateToOneWithWhereWithoutOwingSendsInput, Prisma.SmsTemplateUpdateWithoutOwingSendsInput>, Prisma.SmsTemplateUncheckedUpdateWithoutOwingSendsInput>
 }
 
+export type SmsTemplateCreateNestedOneWithoutStudentSendsInput = {
+  create?: Prisma.XOR<Prisma.SmsTemplateCreateWithoutStudentSendsInput, Prisma.SmsTemplateUncheckedCreateWithoutStudentSendsInput>
+  connectOrCreate?: Prisma.SmsTemplateCreateOrConnectWithoutStudentSendsInput
+  connect?: Prisma.SmsTemplateWhereUniqueInput
+}
+
+export type SmsTemplateUpdateOneRequiredWithoutStudentSendsNestedInput = {
+  create?: Prisma.XOR<Prisma.SmsTemplateCreateWithoutStudentSendsInput, Prisma.SmsTemplateUncheckedCreateWithoutStudentSendsInput>
+  connectOrCreate?: Prisma.SmsTemplateCreateOrConnectWithoutStudentSendsInput
+  upsert?: Prisma.SmsTemplateUpsertWithoutStudentSendsInput
+  connect?: Prisma.SmsTemplateWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.SmsTemplateUpdateToOneWithWhereWithoutStudentSendsInput, Prisma.SmsTemplateUpdateWithoutStudentSendsInput>, Prisma.SmsTemplateUncheckedUpdateWithoutStudentSendsInput>
+}
+
 export type SmsTemplateCreateNestedOneWithoutSendAttemptsInput = {
   create?: Prisma.XOR<Prisma.SmsTemplateCreateWithoutSendAttemptsInput, Prisma.SmsTemplateUncheckedCreateWithoutSendAttemptsInput>
   connectOrCreate?: Prisma.SmsTemplateCreateOrConnectWithoutSendAttemptsInput
@@ -458,6 +479,7 @@ export type SmsTemplateCreateWithoutOwingSendsInput = {
   reminder_type?: $Enums.SmsReminderType | null
   created_at?: Date | string
   updated_at?: Date | string
+  studentSends?: Prisma.StudentSmsSendCreateNestedManyWithoutTemplateInput
   sendAttempts?: Prisma.SmsSendAttemptCreateNestedManyWithoutTemplateInput
 }
 
@@ -471,6 +493,7 @@ export type SmsTemplateUncheckedCreateWithoutOwingSendsInput = {
   reminder_type?: $Enums.SmsReminderType | null
   created_at?: Date | string
   updated_at?: Date | string
+  studentSends?: Prisma.StudentSmsSendUncheckedCreateNestedManyWithoutTemplateInput
   sendAttempts?: Prisma.SmsSendAttemptUncheckedCreateNestedManyWithoutTemplateInput
 }
 
@@ -500,6 +523,7 @@ export type SmsTemplateUpdateWithoutOwingSendsInput = {
   reminder_type?: Prisma.NullableEnumSmsReminderTypeFieldUpdateOperationsInput | $Enums.SmsReminderType | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  studentSends?: Prisma.StudentSmsSendUpdateManyWithoutTemplateNestedInput
   sendAttempts?: Prisma.SmsSendAttemptUpdateManyWithoutTemplateNestedInput
 }
 
@@ -513,6 +537,79 @@ export type SmsTemplateUncheckedUpdateWithoutOwingSendsInput = {
   reminder_type?: Prisma.NullableEnumSmsReminderTypeFieldUpdateOperationsInput | $Enums.SmsReminderType | null
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  studentSends?: Prisma.StudentSmsSendUncheckedUpdateManyWithoutTemplateNestedInput
+  sendAttempts?: Prisma.SmsSendAttemptUncheckedUpdateManyWithoutTemplateNestedInput
+}
+
+export type SmsTemplateCreateWithoutStudentSendsInput = {
+  sms_template_id?: string
+  sms_provider: string
+  provider_template_id: string
+  name: string
+  variable_mapping: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  category?: $Enums.SmsTemplateCategory
+  reminder_type?: $Enums.SmsReminderType | null
+  created_at?: Date | string
+  updated_at?: Date | string
+  owingSends?: Prisma.OwingSmsSendCreateNestedManyWithoutTemplateInput
+  sendAttempts?: Prisma.SmsSendAttemptCreateNestedManyWithoutTemplateInput
+}
+
+export type SmsTemplateUncheckedCreateWithoutStudentSendsInput = {
+  sms_template_id?: string
+  sms_provider: string
+  provider_template_id: string
+  name: string
+  variable_mapping: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  category?: $Enums.SmsTemplateCategory
+  reminder_type?: $Enums.SmsReminderType | null
+  created_at?: Date | string
+  updated_at?: Date | string
+  owingSends?: Prisma.OwingSmsSendUncheckedCreateNestedManyWithoutTemplateInput
+  sendAttempts?: Prisma.SmsSendAttemptUncheckedCreateNestedManyWithoutTemplateInput
+}
+
+export type SmsTemplateCreateOrConnectWithoutStudentSendsInput = {
+  where: Prisma.SmsTemplateWhereUniqueInput
+  create: Prisma.XOR<Prisma.SmsTemplateCreateWithoutStudentSendsInput, Prisma.SmsTemplateUncheckedCreateWithoutStudentSendsInput>
+}
+
+export type SmsTemplateUpsertWithoutStudentSendsInput = {
+  update: Prisma.XOR<Prisma.SmsTemplateUpdateWithoutStudentSendsInput, Prisma.SmsTemplateUncheckedUpdateWithoutStudentSendsInput>
+  create: Prisma.XOR<Prisma.SmsTemplateCreateWithoutStudentSendsInput, Prisma.SmsTemplateUncheckedCreateWithoutStudentSendsInput>
+  where?: Prisma.SmsTemplateWhereInput
+}
+
+export type SmsTemplateUpdateToOneWithWhereWithoutStudentSendsInput = {
+  where?: Prisma.SmsTemplateWhereInput
+  data: Prisma.XOR<Prisma.SmsTemplateUpdateWithoutStudentSendsInput, Prisma.SmsTemplateUncheckedUpdateWithoutStudentSendsInput>
+}
+
+export type SmsTemplateUpdateWithoutStudentSendsInput = {
+  sms_template_id?: Prisma.StringFieldUpdateOperationsInput | string
+  sms_provider?: Prisma.StringFieldUpdateOperationsInput | string
+  provider_template_id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  variable_mapping?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  category?: Prisma.EnumSmsTemplateCategoryFieldUpdateOperationsInput | $Enums.SmsTemplateCategory
+  reminder_type?: Prisma.NullableEnumSmsReminderTypeFieldUpdateOperationsInput | $Enums.SmsReminderType | null
+  created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  owingSends?: Prisma.OwingSmsSendUpdateManyWithoutTemplateNestedInput
+  sendAttempts?: Prisma.SmsSendAttemptUpdateManyWithoutTemplateNestedInput
+}
+
+export type SmsTemplateUncheckedUpdateWithoutStudentSendsInput = {
+  sms_template_id?: Prisma.StringFieldUpdateOperationsInput | string
+  sms_provider?: Prisma.StringFieldUpdateOperationsInput | string
+  provider_template_id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  variable_mapping?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  category?: Prisma.EnumSmsTemplateCategoryFieldUpdateOperationsInput | $Enums.SmsTemplateCategory
+  reminder_type?: Prisma.NullableEnumSmsReminderTypeFieldUpdateOperationsInput | $Enums.SmsReminderType | null
+  created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  owingSends?: Prisma.OwingSmsSendUncheckedUpdateManyWithoutTemplateNestedInput
   sendAttempts?: Prisma.SmsSendAttemptUncheckedUpdateManyWithoutTemplateNestedInput
 }
 
@@ -527,6 +624,7 @@ export type SmsTemplateCreateWithoutSendAttemptsInput = {
   created_at?: Date | string
   updated_at?: Date | string
   owingSends?: Prisma.OwingSmsSendCreateNestedManyWithoutTemplateInput
+  studentSends?: Prisma.StudentSmsSendCreateNestedManyWithoutTemplateInput
 }
 
 export type SmsTemplateUncheckedCreateWithoutSendAttemptsInput = {
@@ -540,6 +638,7 @@ export type SmsTemplateUncheckedCreateWithoutSendAttemptsInput = {
   created_at?: Date | string
   updated_at?: Date | string
   owingSends?: Prisma.OwingSmsSendUncheckedCreateNestedManyWithoutTemplateInput
+  studentSends?: Prisma.StudentSmsSendUncheckedCreateNestedManyWithoutTemplateInput
 }
 
 export type SmsTemplateCreateOrConnectWithoutSendAttemptsInput = {
@@ -569,6 +668,7 @@ export type SmsTemplateUpdateWithoutSendAttemptsInput = {
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owingSends?: Prisma.OwingSmsSendUpdateManyWithoutTemplateNestedInput
+  studentSends?: Prisma.StudentSmsSendUpdateManyWithoutTemplateNestedInput
 }
 
 export type SmsTemplateUncheckedUpdateWithoutSendAttemptsInput = {
@@ -582,6 +682,7 @@ export type SmsTemplateUncheckedUpdateWithoutSendAttemptsInput = {
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updated_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   owingSends?: Prisma.OwingSmsSendUncheckedUpdateManyWithoutTemplateNestedInput
+  studentSends?: Prisma.StudentSmsSendUncheckedUpdateManyWithoutTemplateNestedInput
 }
 
 
@@ -591,11 +692,13 @@ export type SmsTemplateUncheckedUpdateWithoutSendAttemptsInput = {
 
 export type SmsTemplateCountOutputType = {
   owingSends: number
+  studentSends: number
   sendAttempts: number
 }
 
 export type SmsTemplateCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   owingSends?: boolean | SmsTemplateCountOutputTypeCountOwingSendsArgs
+  studentSends?: boolean | SmsTemplateCountOutputTypeCountStudentSendsArgs
   sendAttempts?: boolean | SmsTemplateCountOutputTypeCountSendAttemptsArgs
 }
 
@@ -619,6 +722,13 @@ export type SmsTemplateCountOutputTypeCountOwingSendsArgs<ExtArgs extends runtim
 /**
  * SmsTemplateCountOutputType without action
  */
+export type SmsTemplateCountOutputTypeCountStudentSendsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.StudentSmsSendWhereInput
+}
+
+/**
+ * SmsTemplateCountOutputType without action
+ */
 export type SmsTemplateCountOutputTypeCountSendAttemptsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.SmsSendAttemptWhereInput
 }
@@ -635,6 +745,7 @@ export type SmsTemplateSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   created_at?: boolean
   updated_at?: boolean
   owingSends?: boolean | Prisma.SmsTemplate$owingSendsArgs<ExtArgs>
+  studentSends?: boolean | Prisma.SmsTemplate$studentSendsArgs<ExtArgs>
   sendAttempts?: boolean | Prisma.SmsTemplate$sendAttemptsArgs<ExtArgs>
   _count?: boolean | Prisma.SmsTemplateCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["smsTemplate"]>
@@ -678,6 +789,7 @@ export type SmsTemplateSelectScalar = {
 export type SmsTemplateOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"sms_template_id" | "sms_provider" | "provider_template_id" | "name" | "variable_mapping" | "category" | "reminder_type" | "created_at" | "updated_at", ExtArgs["result"]["smsTemplate"]>
 export type SmsTemplateInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   owingSends?: boolean | Prisma.SmsTemplate$owingSendsArgs<ExtArgs>
+  studentSends?: boolean | Prisma.SmsTemplate$studentSendsArgs<ExtArgs>
   sendAttempts?: boolean | Prisma.SmsTemplate$sendAttemptsArgs<ExtArgs>
   _count?: boolean | Prisma.SmsTemplateCountOutputTypeDefaultArgs<ExtArgs>
 }
@@ -688,6 +800,7 @@ export type $SmsTemplatePayload<ExtArgs extends runtime.Types.Extensions.Interna
   name: "SmsTemplate"
   objects: {
     owingSends: Prisma.$OwingSmsSendPayload<ExtArgs>[]
+    studentSends: Prisma.$StudentSmsSendPayload<ExtArgs>[]
     sendAttempts: Prisma.$SmsSendAttemptPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
@@ -1095,6 +1208,7 @@ readonly fields: SmsTemplateFieldRefs;
 export interface Prisma__SmsTemplateClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   owingSends<T extends Prisma.SmsTemplate$owingSendsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.SmsTemplate$owingSendsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$OwingSmsSendPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  studentSends<T extends Prisma.SmsTemplate$studentSendsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.SmsTemplate$studentSendsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StudentSmsSendPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   sendAttempts<T extends Prisma.SmsTemplate$sendAttemptsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.SmsTemplate$sendAttemptsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SmsSendAttemptPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -1543,6 +1657,30 @@ export type SmsTemplate$owingSendsArgs<ExtArgs extends runtime.Types.Extensions.
   take?: number
   skip?: number
   distinct?: Prisma.OwingSmsSendScalarFieldEnum | Prisma.OwingSmsSendScalarFieldEnum[]
+}
+
+/**
+ * SmsTemplate.studentSends
+ */
+export type SmsTemplate$studentSendsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the StudentSmsSend
+   */
+  select?: Prisma.StudentSmsSendSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the StudentSmsSend
+   */
+  omit?: Prisma.StudentSmsSendOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.StudentSmsSendInclude<ExtArgs> | null
+  where?: Prisma.StudentSmsSendWhereInput
+  orderBy?: Prisma.StudentSmsSendOrderByWithRelationInput | Prisma.StudentSmsSendOrderByWithRelationInput[]
+  cursor?: Prisma.StudentSmsSendWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.StudentSmsSendScalarFieldEnum | Prisma.StudentSmsSendScalarFieldEnum[]
 }
 
 /**

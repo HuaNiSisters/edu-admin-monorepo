@@ -137,10 +137,14 @@ async function sendSMSTemplateAsync(
   toPhoneNumber: string,
   variables: Record<string, string> = {},
   owing?: { enrolmentId: string; termId: string },
+  student?: { studentId: string; termId: string },
 ): Promise<string | null> {
   const { mock } = getSmsSendMode();
   const storedTemplate = await smsTemplateRepository.getById(templateId);
   if (!storedTemplate) throw notFound(templateId);
+  if (student && storedTemplate.category !== "general") {
+    throw Object.assign(new Error("Attendance sends require a general SMS template"), { statusCode: 400 });
+  }
 
   const sendKey = owing ? {
     enrolment_id: owing.enrolmentId,
@@ -159,6 +163,20 @@ async function sendSMSTemplateAsync(
       where: { enrolment_id_term_id_template_id_phone_number: sendKey },
     });
     if (previous) return null;
+  }
+  const studentSendKey = student ? {
+    student_id: student.studentId,
+    term_id: student.termId,
+    template_id: templateId,
+    phone_number: toPhoneNumber,
+  } : undefined;
+  if (studentSendKey) {
+    const enrolment = await prisma.enrolment.findFirst({
+      where: { student_id: studentSendKey.student_id, term_id: studentSendKey.term_id },
+    });
+    if (!enrolment) {
+      throw Object.assign(new Error("Student is not enrolled in this term"), { statusCode: 400 });
+    }
   }
   let providerMessageId: string | null = null;
   if (!mock) {
@@ -179,7 +197,27 @@ async function sendSMSTemplateAsync(
       update: { sent_at: new Date() },
     });
   }
+  if (studentSendKey) {
+    await prisma.studentSmsSend.upsert({
+      where: { student_id_term_id_template_id_phone_number: studentSendKey },
+      create: studentSendKey,
+      update: { sent_at: new Date() },
+    });
+  }
   return providerMessageId;
+}
+
+async function getStudentSmsSendsAsync(termId: string) {
+  return prisma.studentSmsSend.findMany({
+    where: { term_id: termId },
+    select: {
+      student_id: true,
+      term_id: true,
+      template_id: true,
+      phone_number: true,
+      sent_at: true,
+    },
+  });
 }
 
 async function getOwingSmsSendsAsync() {
@@ -197,6 +235,7 @@ async function getOwingSmsSendsAsync() {
 export {
   getSmsSendMode,
   getOwingSmsSendsAsync,
+  getStudentSmsSendsAsync,
   createSMSTemplateAsync,
   getSMSTemplateByIdAsync,
   getSMSTemplatesAsync,

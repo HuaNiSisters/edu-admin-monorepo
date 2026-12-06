@@ -100,6 +100,11 @@ export type TutorDetails = Prisma.TutorDetailsModel
  */
 export type OwingSmsSend = Prisma.OwingSmsSendModel
 /**
+ * Model StudentSmsSend
+ * 
+ */
+export type StudentSmsSend = Prisma.StudentSmsSendModel
+/**
  * Model SmsSendAttempt
  * 
  */

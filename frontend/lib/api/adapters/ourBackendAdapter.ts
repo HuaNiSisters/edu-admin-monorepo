@@ -2,6 +2,8 @@ import axios from "axios";
 import {
   OwingSmsContext,
   OwingSmsSend,
+  StudentSmsSend,
+  StudentSmsContext,
   CreateSMSTemplateRequest,
   GetSMSTemplateResponse,
   SMSTemplateSummary,
@@ -20,6 +22,10 @@ function ourBackendAdapter(): ISMSRepo {
 
   async function getOwingSmsSendsAsync(): Promise<OwingSmsSend[]> {
     return (await axios.get(`${API_BASE_URL}/owing-sms-sends`)).data;
+  }
+
+  async function getStudentSmsSendsAsync(termId: string): Promise<StudentSmsSend[]> {
+    return (await axios.get(`${API_BASE_URL}/student-sms-sends`, { params: { termId } })).data;
   }
 
   // ERROR HANDLING
@@ -66,18 +72,21 @@ function ourBackendAdapter(): ISMSRepo {
     toPhoneNumber: string,
     templateVariables?: Record<string, string>,
     owing?: OwingSmsContext,
+    student?: StudentSmsContext,
   ): Promise<void> {
     await axios.post(`${API_BASE_URL}/send-sms`, {
       templateId,
       toPhoneNumber,
       templateVariables,
       owing,
+      student,
     });
   }
 
   return {
     getSmsSendMode,
     getOwingSmsSendsAsync,
+    getStudentSmsSendsAsync,
     getSMSTemplatesAsync,
     createSMSTemplateAsync,
     getSMSTemplateByIdAsync,

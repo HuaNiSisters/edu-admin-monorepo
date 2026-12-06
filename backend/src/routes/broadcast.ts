@@ -6,6 +6,7 @@ import type {
 import {
   getSmsSendMode,
   getOwingSmsSendsAsync,
+  getStudentSmsSendsAsync,
   createSMSTemplateAsync,
   getSMSTemplateByIdAsync,
   getSMSTemplatesAsync,
@@ -23,6 +24,13 @@ async function routes(
   app.get("/sms-send-mode", async () => getSmsSendMode());
 
   app.get("/owing-sms-sends", async () => getOwingSmsSendsAsync());
+
+  app.get(
+    "/student-sms-sends",
+    { schema: { querystring: { type: "object", required: ["termId"], properties: { termId: { type: "string", format: "uuid" } } } } },
+    async (request: FastifyRequest<{ Querystring: { termId: string } }>) =>
+      getStudentSmsSendsAsync(request.query.termId),
+  );
 
   app.get("/template/sms", async () => getSMSTemplatesAsync());
 
@@ -142,6 +150,13 @@ async function routes(
                 termId: { type: "string", format: "uuid" },
               },
             },
+            student: {
+              type: "object", required: ["studentId", "termId"], additionalProperties: false,
+              properties: {
+                studentId: { type: "string", format: "uuid" },
+                termId: { type: "string", format: "uuid" },
+              },
+            },
           },
         },
       },
@@ -153,11 +168,12 @@ async function routes(
           toPhoneNumber: string;
           templateVariables?: Record<string, string>;
           owing?: { enrolmentId: string; termId: string };
+          student?: { studentId: string; termId: string };
         };
       }>,
     ) => {
-      const { templateId, toPhoneNumber, templateVariables, owing } = request.body;
-      await sendSMSTemplateAsync(templateId, toPhoneNumber, templateVariables, owing);
+      const { templateId, toPhoneNumber, templateVariables, owing, student } = request.body;
+      await sendSMSTemplateAsync(templateId, toPhoneNumber, templateVariables, owing, student);
       return { message: getSmsSendMode().mock ? "Mock send saved; no SMS sent" : "SMS sent successfully" };
     },
   );
