@@ -54,6 +54,7 @@ jobs:
           ADMIN_EMAILS: ${{ vars.ADMIN_EMAILS }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ENV: ${{ github.ref_name == 'release' && 'production' || 'preview' }}
+          VERCEL_PROJECT_NAME: "edu-admin-frontend"
         run: |
           RAW_BRANCH="${{ steps.meta.outputs.raw_branch_name }}"
           
@@ -66,16 +67,22 @@ jobs:
           else
             npx vercel build --token=$VERCEL_TOKEN --cwd ./frontend
             
-            # 1. Deploy the prebuilt artifacts and capture the unique hashed URL output
-            DEPLOYMENT_URL=$(npx vercel deploy --prebuilt --token=$VERCEL_TOKEN --cwd ./frontend)
-            echo "Deployment successful at: $DEPLOYMENT_URL"
+            # 1. Cleanly capture ONLY the deployment URL by filtering out the log noise
+            RAW_DEPLOY_URL=$(npx vercel deploy --prebuilt --token=$VERCEL_TOKEN --cwd ./frontend)
+            DEPLOYMENT_URL=$(echo "$RAW_DEPLOY_URL" | grep -oE "https://[a-zA-Z0-9.-]+\.vercel\.app" | head -n 1)
+            echo "Cleaned Deployment URL extracted: $DEPLOYMENT_URL"
             
-            # 2. Sanitize the branch name for URLs (replace slashes/characters with hyphens)
+            # 2. Sanitize the branch name for URL compatibility
             CLEAN_BRANCH=$(echo "$RAW_BRANCH" | sed 's/[^a-zA-Z0-9-]/~/g' | tr '[:upper:]' '[:lower:]')
             
-            # 3. Explicitly set your persistent, static branch preview domain
-            STATIC_ALIAS="edu-admin-frontend-git-${CLEAN_BRANCH}-peak.vercel.app"
-            echo "Mapping deployment to static URL: https://$STATIC_ALIAS"
+            # 3. Define your target static preview domain
+            STATIC_ALIAS="edu-admin-frontend-${CLEAN_BRANCH}.vercel.app"
             
+            # 4. AUTOMATION STEP: Programmatically add the subdomain to the project
+            echo "Registering $STATIC_ALIAS to project $VERCEL_PROJECT_NAME..."
+            npx vercel domains add "$STATIC_ALIAS" "$VERCEL_PROJECT_NAME" --token=$VERCEL_TOKEN --cwd ./frontend
+            
+            # 5. Bind the hashed deployment to your persistent preview URL
+            echo "Mapping deployment snapshot to static URL: https://$STATIC_ALIAS"
             npx vercel alias set "$DEPLOYMENT_URL" "$STATIC_ALIAS" --token=$VERCEL_TOKEN
           fi
