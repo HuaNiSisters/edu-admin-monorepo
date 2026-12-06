@@ -84,7 +84,7 @@ jobs:
           fi
 
           POOLER_URL="postgresql://postgres.${PROJECT_REF}:${DB_PASSWORD}@${POOLER_HOST}:5432/postgres?pgbouncer=true"
-          DIRECT_URL="postgresql://postgres:${DB_PASSWORD}@db.${PROJECT_REF}.supabase.co:5432/postgres"
+          DIRECT_URL="postgresql://postgres.${PROJECT_REF}:${DB_PASSWORD}@${POOLER_HOST}:5432/postgres"
 
           echo "POOLER_URL derived successfully."
 
