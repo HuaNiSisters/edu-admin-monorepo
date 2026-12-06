@@ -25,6 +25,7 @@ import { toSmsPhoneNumber } from "@/utils/phone-utils";
 import { toast } from "sonner";
 import { Check, X } from "lucide-react";
 import AttendanceGrid, { type AttendanceGridClass, type AttendanceGridStudent } from "./attendance-grid";
+import AttendanceSmsDialog from "./attendance-sms-dialog";
 
 export type AttendanceStatus = "present" | "absent" | null;
 
@@ -326,23 +327,7 @@ const AttendanceTable = ({ classData, term }: AttendanceTableProps) => {
         toolbar={isAdmin ? (
           <div className="flex flex-wrap items-center gap-2 px-1">
           <span className="text-sm text-muted-foreground">{selectedStudentIds.size} selected</span>
-          <Select value={selectedTemplateId} onValueChange={setSelectedTemplateId}>
-            <SelectTrigger className="w-[220px]">
-              <SelectValue placeholder="Choose general message" />
-            </SelectTrigger>
-            <SelectContent>
-              {generalTemplates.map((template) => (
-                <SelectItem key={template.id} value={template.id}>{template.name}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button
-            size="sm"
-            disabled={!selectedStudentIds.size || !selectedTemplateId || sending || Boolean(smsStatusError)}
-            onClick={() => void sendToSelected()}
-          >
-            {sending ? "Sending…" : "Send to selected"}
-          </Button>
+          <AttendanceSmsDialog students={studentAndAttendanceMap} selectedIds={selectedStudentIds} templates={generalTemplates} termId={term?.term_id ?? ""} onSent={(sends) => setStudentSmsSends((previous) => [...previous.filter((item) => !sends.some((send) => send.student_id === item.student_id && send.term_id === item.term_id && send.template_id === item.template_id && send.phone_number === item.phone_number)), ...sends])} />
           {smsStatusError && <span className="text-sm text-destructive" role="alert">{smsStatusError}</span>}
           </div>
         ) : null}

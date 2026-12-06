@@ -15,6 +15,7 @@ import { formatPhoneNumber, toSmsPhoneNumber } from "@/utils/phone-utils";
 import type { SMSTemplateSummary, StudentSmsSend } from "@/lib/api/types/sms";
 import { toast } from "sonner";
 import AttendanceGrid, { type AttendanceGridClass, type AttendanceGridWeek } from "./attendance-grid";
+import AttendanceSmsDialog from "./attendance-sms-dialog";
 
 type AttendanceFilters = {
   days: string[];
@@ -247,13 +248,13 @@ const AttendanceFilteredResults = ({ classes, terms, filters }: Props) => {
           toolbar={isAdmin ? (
             <div className="flex flex-wrap items-center gap-2 px-1">
               <span className="text-sm text-muted-foreground">{selectedCount} selected</span>
-              <Select value={selectedTemplateId} onValueChange={setSelectedTemplateId}>
-                <SelectTrigger className="w-[220px]"><SelectValue placeholder="Choose general message" /></SelectTrigger>
-                <SelectContent>{templates.map((template) => <SelectItem key={template.id} value={template.id}>{template.name}</SelectItem>)}</SelectContent>
-              </Select>
-              <Button size="sm" disabled={!selectedCount || !selectedTemplateId || sending || smsStatusLoading || Boolean(smsStatusError)} onClick={() => void sendToSelected()}>
-                {sending ? "Sending…" : "Send to selected"}
-              </Button>
+              <AttendanceSmsDialog
+                students={results}
+                selectedIds={selectedStudentIds}
+                templates={templates}
+                termId={filters.termId}
+                onSent={(sends) => setStudentSmsSends((previous) => [...previous.filter((item) => !sends.some((send) => send.student_id === item.student_id && send.term_id === item.term_id && send.template_id === item.template_id && send.phone_number === item.phone_number)), ...sends])}
+              />
               {smsStatusError && <span className="text-sm text-destructive" role="alert">{smsStatusError}</span>}
             </div>
           ) : null}
