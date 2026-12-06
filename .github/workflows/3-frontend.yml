@@ -1,4 +1,4 @@
-name: Build and Deploy the Backend
+name: Build and Deploy the Frontend
 on:
   workflow_call:
   workflow_dispatch:
@@ -6,9 +6,6 @@ on:
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
-    # defaults:
-    #   run:
-    #     working-directory: ./frontend
     environment: ${{ github.ref_name }}
     steps:
       - name: Checkout Code
@@ -18,6 +15,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '24'
+          # If using pnpm or yarn workspaces, configure caching here
 
       - name: Resolve Environment
         id: meta
@@ -25,30 +23,28 @@ jobs:
           RAW_BRANCH_NAME="${{ github.ref_name }}"
           echo "raw_branch_name=$RAW_BRANCH_NAME" >> $GITHUB_OUTPUT
 
+      # Install dependencies from the MONOREPO ROOT so hoisting works correctly
+      - name: Install Dependencies
+        run: npm install
+
       - name: Pull Vercel Environment Variables
         env:
-          # VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
-          # VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ENV: ${{ github.ref_name == 'release' && 'production' || 'preview' }}
           VERCEL_PROJECT_NAME: "edu-admin-frontend"
         run: |
           RAW_BRANCH="${{ steps.meta.outputs.raw_branch_name }}"
 
-          npx vercel link --yes --project "$VERCEL_PROJECT_NAME" --token "$VERCEL_TOKEN"
+          # Use --cwd to tell Vercel to target the frontend subdirectory while executing from root
+          npx vercel link --yes --project "$VERCEL_PROJECT_NAME" --token "$VERCEL_TOKEN" --cwd ./frontend
 
           echo "Pulling Vercel env vars for environment: $VERCEL_ENV (branch: $RAW_BRANCH)"
 
           if [ "$VERCEL_ENV" == "production" ]; then
-            npx vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+            npx vercel pull --yes --environment=production --token="$VERCEL_TOKEN" --cwd ./frontend
           else
-            npx vercel pull --yes --environment=preview --git-branch="$RAW_BRANCH" --token="$VERCEL_TOKEN"
+            npx vercel pull --yes --environment=preview --git-branch="$RAW_BRANCH" --token="$VERCEL_TOKEN" --cwd ./frontend
           fi
-
-      - name: Install Dependencies
-        run: |
-          cd ./frontend
-          npm install
 
       - name: Build & Deploy to Vercel
         env:
@@ -56,13 +52,19 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
           ADMIN_EMAILS: ${{ vars.ADMIN_EMAILS }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ENV: ${{ github.ref_name == 'release' && 'production' || 'preview' }}
 
         run: |
-          npm run build
+          # Build your Next.js app using your monorepo's build command
+          # e.g., if using npm workspaces: npm run build -w frontend
+          # or if frontend has its own build script but needs root node_modules:
+          npm run build --prefix ./frontend
+          
           if [ "$VERCEL_ENV" == "production" ]; then
-            npx vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
-            npx vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}
+            npx vercel build --prod --token=$VERCEL_TOKEN --cwd ./frontend
+            npx vercel deploy --prebuilt --prod --token=$VERCEL_TOKEN --cwd ./frontend
           else
-            npx vercel build --token=${{ secrets.VERCEL_TOKEN }}
-            npx vercel deploy --prebuilt --token=${{ secrets.VERCEL_TOKEN }}
+            npx vercel build --token=$VERCEL_TOKEN --cwd ./frontend
+            npx vercel deploy --prebuilt --token=$VERCEL_TOKEN --cwd ./frontend
           fi
