@@ -38,7 +38,10 @@ const start = async () => {
     });
 
     await fastify.register(cors, {
-      origin: ['http://localhost:3000'], // TODO: Use env vars for final URLs
+      origin: [
+        'http://localhost:3000',
+        'https://edu-admin-frontend-mh.vercel.app'
+      ], // TODO: Use env vars for final URLs
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'Authorization'],
     });

@@ -22,7 +22,7 @@
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "Access-Control-Allow-Origin", "value": "https://edu-admin-monorepo.vercel.app,https://edu-admin-frontend-mh.vercel.app,https://edu-admin-frontend-dev.vercel.app,https://edu-admin-frontend.vercel.app/" },
+        { "key": "Access-Control-Allow-Origin", "value": "*" },
         { "key": "Access-Control-Allow-Methods", "value": "GET, POST, OPTIONS" },
         { "key": "Access-Control-Allow-Headers", "value": "Content-Type, Authorization" }
       ]
