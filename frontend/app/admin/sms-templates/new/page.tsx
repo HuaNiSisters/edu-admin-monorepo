@@ -23,15 +23,25 @@ import SmsTemplateVariableSelector, {
   cloneTemplateContext,
   getInvalidTemplateVariables,
 } from "../_components/sms-template-variable-selector";
+import type { SmsTemplateCategory } from "@/lib/api/types/sms";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export default function CreateSMSTemplatePage() {
   const router = useRouter();
   const { run, isPending } = useAsync();
   const [templateName, setTemplateName] = useState("");
   const [content, setContent] = useState("");
+  const [category, setCategory] = useState<SmsTemplateCategory>("owing");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const [sampleContext] = useState(() =>
-    cloneTemplateContext(actionToSampleContext[SMSAction.Owings]),
+  const sampleContext = useMemo(
+    () => cloneTemplateContext(actionToSampleContext[category === "general" ? SMSAction.General : SMSAction.Owings]),
+    [category],
   );
   const invalidVariables = useMemo(
     () => getInvalidTemplateVariables(content, sampleContext),
@@ -52,6 +62,7 @@ export default function CreateSMSTemplatePage() {
       const template = await smsService.createSMSTemplateAsync({
         name: templateName.trim(),
         content: content.trim(),
+        category,
       });
       toast.success("SMS template created successfully", {
         position: "top-center",
@@ -95,6 +106,22 @@ export default function CreateSMSTemplatePage() {
                   />
                 </div>
 
+                <div className="space-y-2">
+                  <Label htmlFor="template-category">Template group</Label>
+                  <Select
+                    value={category}
+                    onValueChange={(value) => setCategory(value as SmsTemplateCategory)}
+                  >
+                    <SelectTrigger id="template-category">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="owing">Owing</SelectItem>
+                      <SelectItem value="general">General</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
                 <SmsTemplateVariableSelector
                   textareaRef={textareaRef}
                   content={content}
@@ -116,7 +143,11 @@ export default function CreateSMSTemplatePage() {
                     id="template-content"
                     value={content}
                     onChange={(event) => setContent(event.target.value)}
-                    placeholder="Hi {{student.full_name}}, your balance is {{invoice.amount_due}}."
+                    placeholder={
+                      category === "owing"
+                        ? "Hi {{student.full_name}}, your balance is {{invoice.amount_due}}."
+                        : "Hi {{student.full_name}}, ..."
+                    }
                     maxLength={1600}
                     className="min-h-[360px] resize-y text-base leading-relaxed lg:min-h-[480px]"
                   />

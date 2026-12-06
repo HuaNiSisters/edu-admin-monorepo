@@ -60,6 +60,11 @@ enum SmsReminderType {
   overdue_no_class_entry
 }
 
+enum SmsTemplateCategory {
+  owing
+  general
+}
+
 enum SmsSendStatus {
   pending
   sent
@@ -297,6 +302,7 @@ model SmsTemplate {
   provider_template_id String
   name                 String
   variable_mapping     Json
+  category             SmsTemplateCategory @default(owing)
   reminder_type        SmsReminderType? @unique
   created_at           DateTime @default(now())
   updated_at           DateTime @updatedAt

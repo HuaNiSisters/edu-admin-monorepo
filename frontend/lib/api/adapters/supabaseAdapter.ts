@@ -425,18 +425,14 @@ async updateStudentAttendanceInClassAndTermPerWeekAsync(studentId: string, class
   }
 }
 
-async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: string) {
+async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: string, includeSmsContacts = false) {
+  const studentFields = includeSmsContacts
+    ? `student_id, first_name, last_name, gender, student_mobile,
+       parents:StudentParent (Parent (first_name, last_name, parent_mobile))`
+    : "student_id, first_name, last_name, gender";
   const { data, error } = await this.supabase
     .from("Enrolment")
-    .select(`
-      student_id,
-      Student (
-        student_id,
-        first_name,
-        last_name,
-        gender
-      )
-    `)
+    .select(`student_id, Student (${studentFields})`)
     .eq("class_id", classId);
 
   if (error) throw new Error("Failed to fetch enrolments with attendance: " + error.message);
@@ -448,7 +444,29 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
         first_name: string;
         last_name: string;
         gender: string | null;
+        student_mobile?: string;
+        parents?: {
+          Parent: {
+            first_name: string;
+            last_name: string;
+            parent_mobile: string;
+          } | {
+            first_name: string;
+            last_name: string;
+            parent_mobile: string;
+          }[] | null;
+        }[];
       };
+      const first = <T,>(relation: T | T[] | null | undefined): T | undefined =>
+        Array.isArray(relation) ? relation[0] : relation ?? undefined;
+      const parents = (student.parents ?? []).flatMap((link) => {
+        const parent = first(link.Parent);
+        return parent ? [{
+          firstName: parent.first_name,
+          lastName: parent.last_name,
+          mobile: parent.parent_mobile,
+        }] : [];
+      });
 
       const { data: attendanceData, error: attendanceError } = await this.supabase
         .from("Attendance")
@@ -465,6 +483,8 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
         firstName: student.first_name,
         lastName: student.last_name,
         gender: student.gender,
+        studentMobile: student.student_mobile ?? "",
+        parents,
         attendanceRecords: attendanceData ?? [],
       };
     })

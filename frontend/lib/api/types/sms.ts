@@ -1,12 +1,15 @@
 
 
 // TO BE SHARED
+export type SmsTemplateCategory = "owing" | "general";
+
 export interface GetSMSTemplateResponse {
   id: string;
   provider: string;
   name: string;
   content: string;
   variables: string[];
+  category: SmsTemplateCategory;
 }
 
 export interface SMSTemplateSummary {
@@ -14,11 +17,13 @@ export interface SMSTemplateSummary {
   provider: string;
   name: string;
   variables: string[];
+  category: SmsTemplateCategory;
 }
 
 export interface UpdateSMSTemplateRequest {
   name: string;
   content: string;
+  category: SmsTemplateCategory;
 }
 
 export type CreateSMSTemplateRequest = UpdateSMSTemplateRequest;
@@ -29,4 +34,5 @@ export type OwingSmsSend = {
   term_id: string;
   template_id: string;
   phone_number: string;
+  sent_at: string;
 };

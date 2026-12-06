@@ -44,8 +44,8 @@ async function updateStudentAttendanceInClassAndTermPerWeekAsync(
   return await classRepo.updateStudentAttendanceInClassAndTermPerWeekAsync(studentId, classId, termId, week, status );
 } 
 
-async function getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: string) {
-  return await classRepo.getEnrolmentsWithAttendanceByClassAndTermAsync(classId, termId);
+async function getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: string, includeSmsContacts = false) {
+  return await classRepo.getEnrolmentsWithAttendanceByClassAndTermAsync(classId, termId, includeSmsContacts);
 }
 
   return {

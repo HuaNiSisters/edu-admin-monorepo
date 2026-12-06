@@ -1,4 +1,4 @@
-import type { ReminderType, SmsTemplateVariableMapping } from "../interfaces/ISmsWrapper.js";
+import type { ReminderType, SmsTemplateCategory, SmsTemplateVariableMapping } from "../interfaces/ISmsWrapper.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { prisma } from "../lib/prisma.js";
 
@@ -9,6 +9,7 @@ const templateSelect = {
   provider_template_id: true,
   name: true,
   variable_mapping: true,
+  category: true,
 } satisfies Prisma.SmsTemplateSelect;
 
 export interface SmsTemplateRecord {
@@ -17,6 +18,7 @@ export interface SmsTemplateRecord {
   providerTemplateId: string;
   name: string;
   variableMapping: SmsTemplateVariableMapping;
+  category: SmsTemplateCategory;
 }
 
 function toRecord(template: {
@@ -25,6 +27,7 @@ function toRecord(template: {
   provider_template_id: string;
   name: string;
   variable_mapping: unknown;
+  category: SmsTemplateCategory;
 }): SmsTemplateRecord {
   return {
     id: template.sms_template_id,
@@ -32,6 +35,7 @@ function toRecord(template: {
     providerTemplateId: template.provider_template_id,
     name: template.name,
     variableMapping: template.variable_mapping as SmsTemplateVariableMapping,
+    category: template.category,
   };
 }
 
@@ -65,6 +69,7 @@ export class SmsTemplateRepositoryPrisma {
     providerTemplateId: string;
     name: string;
     variableMapping: SmsTemplateVariableMapping;
+    category: SmsTemplateCategory;
   }): Promise<SmsTemplateRecord> {
     const template = await prisma.smsTemplate.create({
       select: templateSelect,
@@ -73,6 +78,7 @@ export class SmsTemplateRepositoryPrisma {
         provider_template_id: params.providerTemplateId,
         name: params.name,
         variable_mapping: params.variableMapping,
+        category: params.category,
       },
     });
     return toRecord(template);
@@ -80,7 +86,7 @@ export class SmsTemplateRepositoryPrisma {
 
   async update(
     id: string,
-    params: { name: string; variableMapping: SmsTemplateVariableMapping },
+    params: { name: string; variableMapping: SmsTemplateVariableMapping; category: SmsTemplateCategory },
   ): Promise<SmsTemplateRecord> {
     const template = await prisma.smsTemplate.update({
       select: templateSelect,
@@ -88,6 +94,7 @@ export class SmsTemplateRepositoryPrisma {
       data: {
         name: params.name,
         variable_mapping: params.variableMapping,
+        category: params.category,
       },
     });
     return toRecord(template);

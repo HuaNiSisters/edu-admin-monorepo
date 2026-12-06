@@ -30,7 +30,7 @@ import {
 } from "./owings-columns";
 import { useRouter } from "next/navigation";
 import { smsService } from "@/lib/services";
-import type { SMSTemplateSummary } from "@/lib/api/types/sms";
+import type { OwingSmsSend, SMSTemplateSummary } from "@/lib/api/types/sms";
 import { formatPhoneNumber, toSmsPhoneNumber } from "@/utils/phone-utils";
 import { toast } from "sonner";
 
@@ -46,6 +46,15 @@ const dateFormatter = new Intl.DateTimeFormat("en-AU", {
   timeZone: "UTC",
 });
 const dayInMilliseconds = 24 * 60 * 60 * 1000;
+const DAY_ORDER = [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+];
 
 function formatOwingLocation(location: string) {
   return location === "cabramatta_and_canley_vale"
@@ -80,6 +89,7 @@ function groupOwings(owings: StudentOwing[]): StudentOwingRow[] {
       row_key: rowKey,
       enrolments,
       class_summaries: classSummaries,
+      last_sent_at_by_template: {},
       amount_outstanding: enrolments.reduce(
         (total, owing) => total + owing.amount_outstanding,
         0,
@@ -197,9 +207,17 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
   const [isSending, setIsSending] = useState(false);
   const [sendError, setSendError] = useState("");
   const [previewRecipientIndex, setPreviewRecipientIndex] = useState(0);
-  const [completedRecipientKeys, setCompletedRecipientKeys] = useState<
-    Set<string>
-  >(new Set());
+  const [owingSmsSends, setOwingSmsSends] = useState<OwingSmsSend[]>([]);
+  const completedRecipientKeys = useMemo(
+    () =>
+      new Set(
+        owingSmsSends.map(
+          (send) =>
+            `${send.template_id}:${send.enrolment_id}:${send.term_id}:${send.phone_number}`,
+        ),
+      ),
+    [owingSmsSends],
+  );
   const [mockSend, setMockSend] = useState(false);
   const [statusLoading, setStatusLoading] = useState(true);
   const [statusError, setStatusError] = useState("");
@@ -207,25 +225,51 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
   const owingRows = useMemo(() => groupOwings(owings), [owings]);
   const owingsWithStatus = useMemo(
     () =>
-      owingRows.map((owing) => ({
-        ...owing,
-        sent_templates: templates
-          .filter((template) => {
-            const recipients = getOwingRecipients(owing);
-            return (
-              recipients.length > 0 &&
-              recipients.every(
-                (recipient) => recipient.phoneNumber && owing.enrolments.some(
-                  (enrolment) => completedRecipientKeys.has(
+      owingRows.map((owing) => {
+        const recipients = getOwingRecipients(owing);
+        const lastSentAtByTemplate: Record<string, string> = {};
+        const sentTemplates = templates.filter((template) => {
+          const templateSends = owingSmsSends.filter(
+            (send) =>
+              send.template_id === template.id &&
+              send.term_id === owing.term_id &&
+              owing.enrolments.some(
+                (enrolment) => enrolment.enrolment_id === send.enrolment_id,
+              ) &&
+              recipients.some(
+                (recipient) => recipient.phoneNumber === send.phone_number,
+              ),
+          );
+          const lastSentAt = templateSends.reduce<string | undefined>(
+            (latest, send) =>
+              !latest || Date.parse(send.sent_at) > Date.parse(latest)
+                ? send.sent_at
+                : latest,
+            undefined,
+          );
+          if (lastSentAt) lastSentAtByTemplate[template.id] = lastSentAt;
+
+          return (
+            recipients.length > 0 &&
+            recipients.every(
+              (recipient) =>
+                recipient.phoneNumber &&
+                owing.enrolments.some((enrolment) =>
+                  completedRecipientKeys.has(
                     `${template.id}:${enrolment.enrolment_id}:${owing.term_id}:${recipient.phoneNumber}`,
                   ),
                 ),
-              )
-            );
-          })
-          .map(({ id }) => id),
-      })),
-    [owingRows, templates, completedRecipientKeys],
+            )
+          );
+        });
+
+        return {
+          ...owing,
+          last_sent_at_by_template: lastSentAtByTemplate,
+          sent_templates: sentTemplates.map(({ id }) => id),
+        };
+      }),
+    [owingRows, templates, owingSmsSends, completedRecipientKeys],
   );
   const allSelected =
     owingsWithStatus.length > 0 && selectedIds.size === owingsWithStatus.length;
@@ -272,6 +316,24 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
     () => [...new Set(owings.map((owing) => owing.subject_name))].sort(),
     [owings],
   );
+  const classDayOptions = useMemo(
+    () =>
+      [...new Set(owings.map((owing) => owing.day_of_week))].sort(
+        (a, b) => DAY_ORDER.indexOf(a) - DAY_ORDER.indexOf(b),
+      ),
+    [owings],
+  );
+  const classStartTimeOptions = useMemo(
+    () =>
+      [...new Set(owings.map((owing) => owing.start_time))].sort((a, b) =>
+        a.localeCompare(b, undefined, { numeric: true }),
+      ),
+    [owings],
+  );
+  const tutorOptions = useMemo(
+    () => [...new Set(owings.map(({ tutor }) => tutor).filter(Boolean))].sort(),
+    [owings],
+  );
   const locationOptions = useMemo(
     () =>
       [
@@ -297,20 +359,16 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
     ])
       .then(([loadedTemplates, sends, mode]) => {
         if (cancelled) return;
-        setTemplates(loadedTemplates);
-        setMockSend(mode.mock);
-        setCompletedRecipientKeys(
-          new Set(
-            sends.map(
-              (send) =>
-                `${send.template_id}:${send.enrolment_id}:${send.term_id}:${send.phone_number}`,
-            ),
-          ),
+        const owingTemplates = loadedTemplates.filter(
+          (template) => template.category === "owing",
         );
+        setTemplates(owingTemplates);
+        setMockSend(mode.mock);
+        setOwingSmsSends(sends);
         setSelectedTemplate((current) =>
-          loadedTemplates.some(({ id }) => id === current)
+          owingTemplates.some(({ id }) => id === current)
             ? current
-            : (loadedTemplates[0]?.id ?? ""),
+            : (owingTemplates[0]?.id ?? ""),
         );
       })
       .catch(() => {
@@ -373,10 +431,9 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
     selectedIds.has(row_key),
   );
   const sendTargets = selectedOwings.flatMap((owing) =>
-    getOwingRecipients(owing).map((recipient, index) => ({
+    getOwingRecipients(owing).map((recipient) => ({
       owing,
       recipient,
-      key: `${selectedTemplate}:${owing.enrolment_id}:${owing.term_id}:${recipient.phoneNumber ?? `invalid-${index}`}`,
       completed: Boolean(
         recipient.phoneNumber &&
           owing.enrolments.some((enrolment) =>
@@ -425,10 +482,11 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
     setIsSending(true);
     setSendError("");
     const failed: typeof pendingTargets = [];
-    const newlyCompletedKeys = new Set<string>();
+    const newlyCompletedSends: OwingSmsSend[] = [];
     for (const target of pendingTargets) {
-      const { owing, recipient, key } = target;
-      if (!recipient.phoneNumber) {
+      const { owing, recipient } = target;
+      const phoneNumber = recipient.phoneNumber;
+      if (!phoneNumber) {
         failed.push(target);
         continue;
       }
@@ -439,22 +497,40 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
       try {
         await smsService.sendSMSTemplateAsync(
           selectedTemplate,
-          recipient.phoneNumber,
+          phoneNumber,
           variables,
           { enrolmentId: owing.enrolment_id, termId: owing.term_id },
         );
-        newlyCompletedKeys.add(key);
+        newlyCompletedSends.push({
+          template_id: selectedTemplate,
+          enrolment_id: owing.enrolment_id,
+          term_id: owing.term_id,
+          phone_number: phoneNumber,
+          sent_at: new Date().toISOString(),
+        });
       } catch {
         failed.push(target);
       }
     }
 
-    const allCompletedKeys = new Set([
-      ...completedRecipientKeys,
-      ...newlyCompletedKeys,
-    ]);
-    setCompletedRecipientKeys(allCompletedKeys);
-    const sentCount = newlyCompletedKeys.size;
+    if (newlyCompletedSends.length) {
+      setOwingSmsSends((previous) => {
+        const sendsByKey = new Map(
+          previous.map((send) => [
+            `${send.template_id}:${send.enrolment_id}:${send.term_id}:${send.phone_number}`,
+            send,
+          ]),
+        );
+        for (const send of newlyCompletedSends) {
+          sendsByKey.set(
+            `${send.template_id}:${send.enrolment_id}:${send.term_id}:${send.phone_number}`,
+            send,
+          );
+        }
+        return [...sendsByKey.values()];
+      });
+    }
+    const sentCount = newlyCompletedSends.length;
     if (sentCount) {
       toast.success(
         mockSend
@@ -534,6 +610,30 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
           setColumnFilters={setColumnFilters}
         />
         <FilterContent
+          filterValue="class_day"
+          filterName="Days"
+          placeholderName="Day"
+          options={classDayOptions}
+          columnFilters={columnFilters}
+          setColumnFilters={setColumnFilters}
+        />
+        <FilterContent
+          filterValue="class_start_time"
+          filterName="Start times"
+          placeholderName="Start time"
+          options={classStartTimeOptions}
+          columnFilters={columnFilters}
+          setColumnFilters={setColumnFilters}
+        />
+        <FilterContent
+          filterValue="tutor"
+          filterName="Tutors"
+          placeholderName="Tutor"
+          options={tutorOptions}
+          columnFilters={columnFilters}
+          setColumnFilters={setColumnFilters}
+        />
+        <FilterContent
           filterValue="location"
           filterName="Locations"
           placeholderName="Location"
@@ -581,6 +681,8 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
           grade: false,
           subject_name: false,
           location: false,
+          class_day: false,
+          class_start_time: false,
           [OWING_SENT_FILTER_ID]: false,
         }}
       />

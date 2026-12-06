@@ -11,6 +11,18 @@ const currency = new Intl.NumberFormat("en-AU", {
   currency: "AUD",
   maximumFractionDigits: 0,
 });
+const sentAtDateFormatter = new Intl.DateTimeFormat("en-AU", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  timeZone: "Australia/Sydney",
+});
+const sentAtTimeFormatter = new Intl.DateTimeFormat("en-AU", {
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+  timeZone: "Australia/Sydney",
+});
 
 export const OWING_SENT_FILTER_ID = "sent_templates";
 
@@ -18,6 +30,7 @@ export type StudentOwingRow = StudentOwing & {
   row_key: string;
   enrolments: StudentOwing[];
   class_summaries: string[];
+  last_sent_at_by_template: Record<string, string>;
 };
 
 type OwingColumnOptions = {
@@ -73,21 +86,31 @@ export const createOwingColumns = ({
       return (
         <div className="space-y-2 whitespace-normal">
           {templates.map((template) => (
-            <div
-              key={template.id}
-              className="flex items-center justify-start gap-2"
-            >
-              <span className="text-base font-medium">{template.name}</span>
-              {sent.has(template.id) ? (
-                <Check
-                  className="size-4 shrink-0 text-green-600"
-                  aria-label="Sent"
-                />
-              ) : (
-                <X
-                  className="size-4 shrink-0 text-red-600"
-                  aria-label="Not sent"
-                />
+            <div key={template.id}>
+              <div className="flex items-center justify-start gap-2">
+                <span className="text-base font-medium">{template.name}</span>
+                {sent.has(template.id) ? (
+                  <Check
+                    className="size-4 shrink-0 text-green-600"
+                    aria-label="Sent"
+                  />
+                ) : (
+                  <X
+                    className="size-4 shrink-0 text-red-600"
+                    aria-label="Not sent"
+                  />
+                )}
+              </div>
+              {row.original.last_sent_at_by_template[template.id] && (
+                <div className="text-xs text-muted-foreground">
+                  Last sent on{" "}
+                  {sentAtDateFormatter.format(
+                    new Date(row.original.last_sent_at_by_template[template.id]),
+                  )}{" "}
+                  {sentAtTimeFormatter.format(
+                    new Date(row.original.last_sent_at_by_template[template.id]),
+                  )}
+                </div>
               )}
             </div>
           ))}
@@ -142,6 +165,20 @@ export const createOwingColumns = ({
       ),
   },
   {
+    id: "class_day",
+    accessorFn: (row) => row.enrolments.map(({ day_of_week }) => day_of_week),
+    header: "Class Day",
+    filterFn: (row, _columnId, values: string[]) =>
+      row.original.enrolments.some((owing) => values.includes(owing.day_of_week)),
+  },
+  {
+    id: "class_start_time",
+    accessorFn: (row) => row.enrolments.map(({ start_time }) => start_time),
+    header: "Class Start Time",
+    filterFn: (row, _columnId, values: string[]) =>
+      row.original.enrolments.some((owing) => values.includes(owing.start_time)),
+  },
+  {
     id: "class",
     header: "Class",
     size: 200,
@@ -155,6 +192,8 @@ export const createOwingColumns = ({
     accessorKey: "tutor",
     header: "Tutor",
     cell: ({ row }) => row.original.tutor || "—",
+    filterFn: (row, _columnId, values: string[]) =>
+      row.original.enrolments.some((owing) => values.includes(owing.tutor)),
   },
   {
     id: OWING_SENT_FILTER_ID,

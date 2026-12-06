@@ -15,6 +15,14 @@ import SmsTemplateVariableSelector, {
   getTemplateVariables,
   type SmsTemplateContext,
 } from "./sms-template-variable-selector";
+import type { SmsTemplateCategory } from "@/lib/api/types/sms";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 const SMSTemplateData = ({
   templateId,
@@ -35,6 +43,7 @@ const SMSTemplateData = ({
   const [content, setContent] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [templateName, setTemplateName] = useState("");
+  const [category, setCategory] = useState<SmsTemplateCategory>("owing");
   const [toTestPhoneNumber, setToTestPhoneNumber] = useState("+61420398812");
 
   const templateVariables = useMemo(
@@ -51,12 +60,17 @@ const SMSTemplateData = ({
       : "";
 
   useEffect(() => {
-    setSampleContext(cloneTemplateContext(actionToSampleContext[smsAction]));
     smsService.getSMSTemplateByIdAsync(templateId).then((template) => {
       setTemplateName(template.name);
       setContent(template.content);
+      setCategory(template.category);
     });
   }, [smsAction, templateId]);
+
+  useEffect(() => {
+    const action = category === "general" ? SMSAction.General : SMSAction.Owings;
+    setSampleContext(cloneTemplateContext(actionToSampleContext[action]));
+  }, [category]);
 
   function saveTemplate() {
     run(async () => {
@@ -70,6 +84,7 @@ const SMSTemplateData = ({
       await smsService.updateSMSTemplateAsync(templateId, {
         name: templateName.trim(),
         content,
+        category,
       });
       toast.success("Template updated successfully!", {
         position: "top-center",
@@ -112,6 +127,24 @@ const SMSTemplateData = ({
             onChange={(event) => setTemplateName(event.target.value)}
             readOnly={!isEditing}
           />
+        </div>
+        <div className="space-y-2">
+          <label htmlFor="sms-template-category" className="text-sm font-medium">
+            Template group
+          </label>
+          <Select
+            value={category}
+            onValueChange={(value) => setCategory(value as SmsTemplateCategory)}
+            disabled={!isEditing}
+          >
+            <SelectTrigger id="sms-template-category">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="owing">Owing</SelectItem>
+              <SelectItem value="general">General</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
         <SmsTemplateVariableSelector
           textareaRef={textareaRef}
