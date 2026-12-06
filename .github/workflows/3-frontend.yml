@@ -1,4 +1,4 @@
-name: Build and Deploy the Frontend
+name: Build and Deploy the Backend
 on:
   workflow_call:
   workflow_dispatch:
@@ -15,7 +15,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '24'
-          # If using pnpm or yarn workspaces, configure caching here
 
       - name: Resolve Environment
         id: meta
@@ -23,8 +22,9 @@ jobs:
           RAW_BRANCH_NAME="${{ github.ref_name }}"
           echo "raw_branch_name=$RAW_BRANCH_NAME" >> $GITHUB_OUTPUT
 
-      # Install dependencies from the MONOREPO ROOT so hoisting works correctly
+      # 1. FIX: Targets npm install exactly where the package.json lives
       - name: Install Dependencies
+        working-directory: ./frontend
         run: npm install
 
       - name: Pull Vercel Environment Variables
@@ -35,7 +35,7 @@ jobs:
         run: |
           RAW_BRANCH="${{ steps.meta.outputs.raw_branch_name }}"
 
-          # Use --cwd to tell Vercel to target the frontend subdirectory while executing from root
+          # Run from root, tell Vercel where the app lives using --cwd
           npx vercel link --yes --project "$VERCEL_PROJECT_NAME" --token "$VERCEL_TOKEN" --cwd ./frontend
 
           echo "Pulling Vercel env vars for environment: $VERCEL_ENV (branch: $RAW_BRANCH)"
@@ -54,12 +54,9 @@ jobs:
           ADMIN_EMAILS: ${{ vars.ADMIN_EMAILS }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ENV: ${{ github.ref_name == 'release' && 'production' || 'preview' }}
-
         run: |
-          # Build your Next.js app using your monorepo's build command
-          # e.g., if using npm workspaces: npm run build -w frontend
-          # or if frontend has its own build script but needs root node_modules:
-          npm run build --prefix ./frontend
+          # 2. FIX: Move into frontend to run the local next build script safely
+          cd ./frontend && npm run build && cd ..
           
           if [ "$VERCEL_ENV" == "production" ]; then
             npx vercel build --prod --token=$VERCEL_TOKEN --cwd ./frontend
