@@ -323,13 +323,6 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
       ),
     [owings],
   );
-  const classStartTimeOptions = useMemo(
-    () =>
-      [...new Set(owings.map((owing) => owing.start_time))].sort((a, b) =>
-        a.localeCompare(b, undefined, { numeric: true }),
-      ),
-    [owings],
-  );
   const tutorOptions = useMemo(
     () => [...new Set(owings.map(({ tutor }) => tutor).filter(Boolean))].sort(),
     [owings],
@@ -617,14 +610,29 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
           columnFilters={columnFilters}
           setColumnFilters={setColumnFilters}
         />
-        <FilterContent
-          filterValue="class_start_time"
-          filterName="Start times"
-          placeholderName="Start time"
-          options={classStartTimeOptions}
-          columnFilters={columnFilters}
-          setColumnFilters={setColumnFilters}
-        />
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-muted-foreground">Start Time</span>
+          <Input
+            type="time"
+            step="60"
+            className="w-[160px]"
+            value={
+              (columnFilters.find((filter) => filter.id === "start_time")
+                ?.value as string) ?? ""
+            }
+            onChange={(event) => {
+              const value = event.target.value;
+              setColumnFilters((previous) => {
+                const otherFilters = previous.filter(
+                  (filter) => filter.id !== "start_time",
+                );
+                return value
+                  ? [...otherFilters, { id: "start_time", value }]
+                  : otherFilters;
+              });
+            }}
+          />
+        </div>
         <FilterContent
           filterValue="tutor"
           filterName="Tutors"
@@ -682,7 +690,7 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
           subject_name: false,
           location: false,
           class_day: false,
-          class_start_time: false,
+          start_time: false,
           [OWING_SENT_FILTER_ID]: false,
         }}
       />

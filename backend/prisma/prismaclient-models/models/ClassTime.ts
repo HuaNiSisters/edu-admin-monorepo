@@ -245,6 +245,7 @@ export type ClassTimeWhereInput = {
   subject_offering?: Prisma.XOR<Prisma.SubjectOfferingScalarRelationFilter, Prisma.SubjectOfferingWhereInput>
   enrolments?: Prisma.EnrolmentListRelationFilter
   attendance?: Prisma.AttendanceListRelationFilter
+  terms?: Prisma.ClassTermListRelationFilter
   tutor?: Prisma.XOR<Prisma.TutorNullableScalarRelationFilter, Prisma.TutorWhereInput> | null
 }
 
@@ -260,6 +261,7 @@ export type ClassTimeOrderByWithRelationInput = {
   subject_offering?: Prisma.SubjectOfferingOrderByWithRelationInput
   enrolments?: Prisma.EnrolmentOrderByRelationAggregateInput
   attendance?: Prisma.AttendanceOrderByRelationAggregateInput
+  terms?: Prisma.ClassTermOrderByRelationAggregateInput
   tutor?: Prisma.TutorOrderByWithRelationInput
 }
 
@@ -278,6 +280,7 @@ export type ClassTimeWhereUniqueInput = Prisma.AtLeast<{
   subject_offering?: Prisma.XOR<Prisma.SubjectOfferingScalarRelationFilter, Prisma.SubjectOfferingWhereInput>
   enrolments?: Prisma.EnrolmentListRelationFilter
   attendance?: Prisma.AttendanceListRelationFilter
+  terms?: Prisma.ClassTermListRelationFilter
   tutor?: Prisma.XOR<Prisma.TutorNullableScalarRelationFilter, Prisma.TutorWhereInput> | null
 }, "class_id">
 
@@ -321,6 +324,7 @@ export type ClassTimeCreateInput = {
   subject_offering: Prisma.SubjectOfferingCreateNestedOneWithoutClassTimesInput
   enrolments?: Prisma.EnrolmentCreateNestedManyWithoutClassInput
   attendance?: Prisma.AttendanceCreateNestedManyWithoutClassInput
+  terms?: Prisma.ClassTermCreateNestedManyWithoutClassInput
   tutor?: Prisma.TutorCreateNestedOneWithoutClassesInput
 }
 
@@ -335,6 +339,7 @@ export type ClassTimeUncheckedCreateInput = {
   active?: boolean
   enrolments?: Prisma.EnrolmentUncheckedCreateNestedManyWithoutClassInput
   attendance?: Prisma.AttendanceUncheckedCreateNestedManyWithoutClassInput
+  terms?: Prisma.ClassTermUncheckedCreateNestedManyWithoutClassInput
 }
 
 export type ClassTimeUpdateInput = {
@@ -347,6 +352,7 @@ export type ClassTimeUpdateInput = {
   subject_offering?: Prisma.SubjectOfferingUpdateOneRequiredWithoutClassTimesNestedInput
   enrolments?: Prisma.EnrolmentUpdateManyWithoutClassNestedInput
   attendance?: Prisma.AttendanceUpdateManyWithoutClassNestedInput
+  terms?: Prisma.ClassTermUpdateManyWithoutClassNestedInput
   tutor?: Prisma.TutorUpdateOneWithoutClassesNestedInput
 }
 
@@ -361,6 +367,7 @@ export type ClassTimeUncheckedUpdateInput = {
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   enrolments?: Prisma.EnrolmentUncheckedUpdateManyWithoutClassNestedInput
   attendance?: Prisma.AttendanceUncheckedUpdateManyWithoutClassNestedInput
+  terms?: Prisma.ClassTermUncheckedUpdateManyWithoutClassNestedInput
 }
 
 export type ClassTimeCreateManyInput = {
@@ -546,6 +553,20 @@ export type ClassTimeUncheckedUpdateManyWithoutSubject_offeringNestedInput = {
   deleteMany?: Prisma.ClassTimeScalarWhereInput | Prisma.ClassTimeScalarWhereInput[]
 }
 
+export type ClassTimeCreateNestedOneWithoutTermsInput = {
+  create?: Prisma.XOR<Prisma.ClassTimeCreateWithoutTermsInput, Prisma.ClassTimeUncheckedCreateWithoutTermsInput>
+  connectOrCreate?: Prisma.ClassTimeCreateOrConnectWithoutTermsInput
+  connect?: Prisma.ClassTimeWhereUniqueInput
+}
+
+export type ClassTimeUpdateOneRequiredWithoutTermsNestedInput = {
+  create?: Prisma.XOR<Prisma.ClassTimeCreateWithoutTermsInput, Prisma.ClassTimeUncheckedCreateWithoutTermsInput>
+  connectOrCreate?: Prisma.ClassTimeCreateOrConnectWithoutTermsInput
+  upsert?: Prisma.ClassTimeUpsertWithoutTermsInput
+  connect?: Prisma.ClassTimeWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ClassTimeUpdateToOneWithWhereWithoutTermsInput, Prisma.ClassTimeUpdateWithoutTermsInput>, Prisma.ClassTimeUncheckedUpdateWithoutTermsInput>
+}
+
 export type ClassTimeCreateNestedOneWithoutEnrolmentsInput = {
   create?: Prisma.XOR<Prisma.ClassTimeCreateWithoutEnrolmentsInput, Prisma.ClassTimeUncheckedCreateWithoutEnrolmentsInput>
   connectOrCreate?: Prisma.ClassTimeCreateOrConnectWithoutEnrolmentsInput
@@ -584,6 +605,7 @@ export type ClassTimeCreateWithoutTutorInput = {
   subject_offering: Prisma.SubjectOfferingCreateNestedOneWithoutClassTimesInput
   enrolments?: Prisma.EnrolmentCreateNestedManyWithoutClassInput
   attendance?: Prisma.AttendanceCreateNestedManyWithoutClassInput
+  terms?: Prisma.ClassTermCreateNestedManyWithoutClassInput
 }
 
 export type ClassTimeUncheckedCreateWithoutTutorInput = {
@@ -596,6 +618,7 @@ export type ClassTimeUncheckedCreateWithoutTutorInput = {
   active?: boolean
   enrolments?: Prisma.EnrolmentUncheckedCreateNestedManyWithoutClassInput
   attendance?: Prisma.AttendanceUncheckedCreateNestedManyWithoutClassInput
+  terms?: Prisma.ClassTermUncheckedCreateNestedManyWithoutClassInput
 }
 
 export type ClassTimeCreateOrConnectWithoutTutorInput = {
@@ -647,6 +670,7 @@ export type ClassTimeCreateWithoutSubject_offeringInput = {
   active?: boolean
   enrolments?: Prisma.EnrolmentCreateNestedManyWithoutClassInput
   attendance?: Prisma.AttendanceCreateNestedManyWithoutClassInput
+  terms?: Prisma.ClassTermCreateNestedManyWithoutClassInput
   tutor?: Prisma.TutorCreateNestedOneWithoutClassesInput
 }
 
@@ -660,6 +684,7 @@ export type ClassTimeUncheckedCreateWithoutSubject_offeringInput = {
   active?: boolean
   enrolments?: Prisma.EnrolmentUncheckedCreateNestedManyWithoutClassInput
   attendance?: Prisma.AttendanceUncheckedCreateNestedManyWithoutClassInput
+  terms?: Prisma.ClassTermUncheckedCreateNestedManyWithoutClassInput
 }
 
 export type ClassTimeCreateOrConnectWithoutSubject_offeringInput = {
@@ -688,6 +713,74 @@ export type ClassTimeUpdateManyWithWhereWithoutSubject_offeringInput = {
   data: Prisma.XOR<Prisma.ClassTimeUpdateManyMutationInput, Prisma.ClassTimeUncheckedUpdateManyWithoutSubject_offeringInput>
 }
 
+export type ClassTimeCreateWithoutTermsInput = {
+  class_id?: string
+  day_of_week: string
+  start_time: string
+  end_time: string
+  capacity?: number | null
+  active?: boolean
+  subject_offering: Prisma.SubjectOfferingCreateNestedOneWithoutClassTimesInput
+  enrolments?: Prisma.EnrolmentCreateNestedManyWithoutClassInput
+  attendance?: Prisma.AttendanceCreateNestedManyWithoutClassInput
+  tutor?: Prisma.TutorCreateNestedOneWithoutClassesInput
+}
+
+export type ClassTimeUncheckedCreateWithoutTermsInput = {
+  class_id?: string
+  offering_id: string
+  tutor_id?: string | null
+  day_of_week: string
+  start_time: string
+  end_time: string
+  capacity?: number | null
+  active?: boolean
+  enrolments?: Prisma.EnrolmentUncheckedCreateNestedManyWithoutClassInput
+  attendance?: Prisma.AttendanceUncheckedCreateNestedManyWithoutClassInput
+}
+
+export type ClassTimeCreateOrConnectWithoutTermsInput = {
+  where: Prisma.ClassTimeWhereUniqueInput
+  create: Prisma.XOR<Prisma.ClassTimeCreateWithoutTermsInput, Prisma.ClassTimeUncheckedCreateWithoutTermsInput>
+}
+
+export type ClassTimeUpsertWithoutTermsInput = {
+  update: Prisma.XOR<Prisma.ClassTimeUpdateWithoutTermsInput, Prisma.ClassTimeUncheckedUpdateWithoutTermsInput>
+  create: Prisma.XOR<Prisma.ClassTimeCreateWithoutTermsInput, Prisma.ClassTimeUncheckedCreateWithoutTermsInput>
+  where?: Prisma.ClassTimeWhereInput
+}
+
+export type ClassTimeUpdateToOneWithWhereWithoutTermsInput = {
+  where?: Prisma.ClassTimeWhereInput
+  data: Prisma.XOR<Prisma.ClassTimeUpdateWithoutTermsInput, Prisma.ClassTimeUncheckedUpdateWithoutTermsInput>
+}
+
+export type ClassTimeUpdateWithoutTermsInput = {
+  class_id?: Prisma.StringFieldUpdateOperationsInput | string
+  day_of_week?: Prisma.StringFieldUpdateOperationsInput | string
+  start_time?: Prisma.StringFieldUpdateOperationsInput | string
+  end_time?: Prisma.StringFieldUpdateOperationsInput | string
+  capacity?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  active?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  subject_offering?: Prisma.SubjectOfferingUpdateOneRequiredWithoutClassTimesNestedInput
+  enrolments?: Prisma.EnrolmentUpdateManyWithoutClassNestedInput
+  attendance?: Prisma.AttendanceUpdateManyWithoutClassNestedInput
+  tutor?: Prisma.TutorUpdateOneWithoutClassesNestedInput
+}
+
+export type ClassTimeUncheckedUpdateWithoutTermsInput = {
+  class_id?: Prisma.StringFieldUpdateOperationsInput | string
+  offering_id?: Prisma.StringFieldUpdateOperationsInput | string
+  tutor_id?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  day_of_week?: Prisma.StringFieldUpdateOperationsInput | string
+  start_time?: Prisma.StringFieldUpdateOperationsInput | string
+  end_time?: Prisma.StringFieldUpdateOperationsInput | string
+  capacity?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  active?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  enrolments?: Prisma.EnrolmentUncheckedUpdateManyWithoutClassNestedInput
+  attendance?: Prisma.AttendanceUncheckedUpdateManyWithoutClassNestedInput
+}
+
 export type ClassTimeCreateWithoutEnrolmentsInput = {
   class_id?: string
   day_of_week: string
@@ -697,6 +790,7 @@ export type ClassTimeCreateWithoutEnrolmentsInput = {
   active?: boolean
   subject_offering: Prisma.SubjectOfferingCreateNestedOneWithoutClassTimesInput
   attendance?: Prisma.AttendanceCreateNestedManyWithoutClassInput
+  terms?: Prisma.ClassTermCreateNestedManyWithoutClassInput
   tutor?: Prisma.TutorCreateNestedOneWithoutClassesInput
 }
 
@@ -710,6 +804,7 @@ export type ClassTimeUncheckedCreateWithoutEnrolmentsInput = {
   capacity?: number | null
   active?: boolean
   attendance?: Prisma.AttendanceUncheckedCreateNestedManyWithoutClassInput
+  terms?: Prisma.ClassTermUncheckedCreateNestedManyWithoutClassInput
 }
 
 export type ClassTimeCreateOrConnectWithoutEnrolmentsInput = {
@@ -737,6 +832,7 @@ export type ClassTimeUpdateWithoutEnrolmentsInput = {
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   subject_offering?: Prisma.SubjectOfferingUpdateOneRequiredWithoutClassTimesNestedInput
   attendance?: Prisma.AttendanceUpdateManyWithoutClassNestedInput
+  terms?: Prisma.ClassTermUpdateManyWithoutClassNestedInput
   tutor?: Prisma.TutorUpdateOneWithoutClassesNestedInput
 }
 
@@ -750,6 +846,7 @@ export type ClassTimeUncheckedUpdateWithoutEnrolmentsInput = {
   capacity?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   attendance?: Prisma.AttendanceUncheckedUpdateManyWithoutClassNestedInput
+  terms?: Prisma.ClassTermUncheckedUpdateManyWithoutClassNestedInput
 }
 
 export type ClassTimeCreateWithoutAttendanceInput = {
@@ -761,6 +858,7 @@ export type ClassTimeCreateWithoutAttendanceInput = {
   active?: boolean
   subject_offering: Prisma.SubjectOfferingCreateNestedOneWithoutClassTimesInput
   enrolments?: Prisma.EnrolmentCreateNestedManyWithoutClassInput
+  terms?: Prisma.ClassTermCreateNestedManyWithoutClassInput
   tutor?: Prisma.TutorCreateNestedOneWithoutClassesInput
 }
 
@@ -774,6 +872,7 @@ export type ClassTimeUncheckedCreateWithoutAttendanceInput = {
   capacity?: number | null
   active?: boolean
   enrolments?: Prisma.EnrolmentUncheckedCreateNestedManyWithoutClassInput
+  terms?: Prisma.ClassTermUncheckedCreateNestedManyWithoutClassInput
 }
 
 export type ClassTimeCreateOrConnectWithoutAttendanceInput = {
@@ -801,6 +900,7 @@ export type ClassTimeUpdateWithoutAttendanceInput = {
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   subject_offering?: Prisma.SubjectOfferingUpdateOneRequiredWithoutClassTimesNestedInput
   enrolments?: Prisma.EnrolmentUpdateManyWithoutClassNestedInput
+  terms?: Prisma.ClassTermUpdateManyWithoutClassNestedInput
   tutor?: Prisma.TutorUpdateOneWithoutClassesNestedInput
 }
 
@@ -814,6 +914,7 @@ export type ClassTimeUncheckedUpdateWithoutAttendanceInput = {
   capacity?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   enrolments?: Prisma.EnrolmentUncheckedUpdateManyWithoutClassNestedInput
+  terms?: Prisma.ClassTermUncheckedUpdateManyWithoutClassNestedInput
 }
 
 export type ClassTimeCreateManyTutorInput = {
@@ -836,6 +937,7 @@ export type ClassTimeUpdateWithoutTutorInput = {
   subject_offering?: Prisma.SubjectOfferingUpdateOneRequiredWithoutClassTimesNestedInput
   enrolments?: Prisma.EnrolmentUpdateManyWithoutClassNestedInput
   attendance?: Prisma.AttendanceUpdateManyWithoutClassNestedInput
+  terms?: Prisma.ClassTermUpdateManyWithoutClassNestedInput
 }
 
 export type ClassTimeUncheckedUpdateWithoutTutorInput = {
@@ -848,6 +950,7 @@ export type ClassTimeUncheckedUpdateWithoutTutorInput = {
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   enrolments?: Prisma.EnrolmentUncheckedUpdateManyWithoutClassNestedInput
   attendance?: Prisma.AttendanceUncheckedUpdateManyWithoutClassNestedInput
+  terms?: Prisma.ClassTermUncheckedUpdateManyWithoutClassNestedInput
 }
 
 export type ClassTimeUncheckedUpdateManyWithoutTutorInput = {
@@ -879,6 +982,7 @@ export type ClassTimeUpdateWithoutSubject_offeringInput = {
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   enrolments?: Prisma.EnrolmentUpdateManyWithoutClassNestedInput
   attendance?: Prisma.AttendanceUpdateManyWithoutClassNestedInput
+  terms?: Prisma.ClassTermUpdateManyWithoutClassNestedInput
   tutor?: Prisma.TutorUpdateOneWithoutClassesNestedInput
 }
 
@@ -892,6 +996,7 @@ export type ClassTimeUncheckedUpdateWithoutSubject_offeringInput = {
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   enrolments?: Prisma.EnrolmentUncheckedUpdateManyWithoutClassNestedInput
   attendance?: Prisma.AttendanceUncheckedUpdateManyWithoutClassNestedInput
+  terms?: Prisma.ClassTermUncheckedUpdateManyWithoutClassNestedInput
 }
 
 export type ClassTimeUncheckedUpdateManyWithoutSubject_offeringInput = {
@@ -912,11 +1017,13 @@ export type ClassTimeUncheckedUpdateManyWithoutSubject_offeringInput = {
 export type ClassTimeCountOutputType = {
   enrolments: number
   attendance: number
+  terms: number
 }
 
 export type ClassTimeCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   enrolments?: boolean | ClassTimeCountOutputTypeCountEnrolmentsArgs
   attendance?: boolean | ClassTimeCountOutputTypeCountAttendanceArgs
+  terms?: boolean | ClassTimeCountOutputTypeCountTermsArgs
 }
 
 /**
@@ -943,6 +1050,13 @@ export type ClassTimeCountOutputTypeCountAttendanceArgs<ExtArgs extends runtime.
   where?: Prisma.AttendanceWhereInput
 }
 
+/**
+ * ClassTimeCountOutputType without action
+ */
+export type ClassTimeCountOutputTypeCountTermsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ClassTermWhereInput
+}
+
 
 export type ClassTimeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   class_id?: boolean
@@ -956,6 +1070,7 @@ export type ClassTimeSelect<ExtArgs extends runtime.Types.Extensions.InternalArg
   subject_offering?: boolean | Prisma.SubjectOfferingDefaultArgs<ExtArgs>
   enrolments?: boolean | Prisma.ClassTime$enrolmentsArgs<ExtArgs>
   attendance?: boolean | Prisma.ClassTime$attendanceArgs<ExtArgs>
+  terms?: boolean | Prisma.ClassTime$termsArgs<ExtArgs>
   tutor?: boolean | Prisma.ClassTime$tutorArgs<ExtArgs>
   _count?: boolean | Prisma.ClassTimeCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["classTime"]>
@@ -1002,6 +1117,7 @@ export type ClassTimeInclude<ExtArgs extends runtime.Types.Extensions.InternalAr
   subject_offering?: boolean | Prisma.SubjectOfferingDefaultArgs<ExtArgs>
   enrolments?: boolean | Prisma.ClassTime$enrolmentsArgs<ExtArgs>
   attendance?: boolean | Prisma.ClassTime$attendanceArgs<ExtArgs>
+  terms?: boolean | Prisma.ClassTime$termsArgs<ExtArgs>
   tutor?: boolean | Prisma.ClassTime$tutorArgs<ExtArgs>
   _count?: boolean | Prisma.ClassTimeCountOutputTypeDefaultArgs<ExtArgs>
 }
@@ -1020,6 +1136,7 @@ export type $ClassTimePayload<ExtArgs extends runtime.Types.Extensions.InternalA
     subject_offering: Prisma.$SubjectOfferingPayload<ExtArgs>
     enrolments: Prisma.$EnrolmentPayload<ExtArgs>[]
     attendance: Prisma.$AttendancePayload<ExtArgs>[]
+    terms: Prisma.$ClassTermPayload<ExtArgs>[]
     tutor: Prisma.$TutorPayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
@@ -1428,6 +1545,7 @@ export interface Prisma__ClassTimeClient<T, Null = never, ExtArgs extends runtim
   subject_offering<T extends Prisma.SubjectOfferingDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.SubjectOfferingDefaultArgs<ExtArgs>>): Prisma.Prisma__SubjectOfferingClient<runtime.Types.Result.GetResult<Prisma.$SubjectOfferingPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   enrolments<T extends Prisma.ClassTime$enrolmentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ClassTime$enrolmentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$EnrolmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   attendance<T extends Prisma.ClassTime$attendanceArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ClassTime$attendanceArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AttendancePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  terms<T extends Prisma.ClassTime$termsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ClassTime$termsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ClassTermPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   tutor<T extends Prisma.ClassTime$tutorArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ClassTime$tutorArgs<ExtArgs>>): Prisma.Prisma__TutorClient<runtime.Types.Result.GetResult<Prisma.$TutorPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -1907,6 +2025,30 @@ export type ClassTime$attendanceArgs<ExtArgs extends runtime.Types.Extensions.In
   take?: number
   skip?: number
   distinct?: Prisma.AttendanceScalarFieldEnum | Prisma.AttendanceScalarFieldEnum[]
+}
+
+/**
+ * ClassTime.terms
+ */
+export type ClassTime$termsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ClassTerm
+   */
+  select?: Prisma.ClassTermSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ClassTerm
+   */
+  omit?: Prisma.ClassTermOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ClassTermInclude<ExtArgs> | null
+  where?: Prisma.ClassTermWhereInput
+  orderBy?: Prisma.ClassTermOrderByWithRelationInput | Prisma.ClassTermOrderByWithRelationInput[]
+  cursor?: Prisma.ClassTermWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ClassTermScalarFieldEnum | Prisma.ClassTermScalarFieldEnum[]
 }
 
 /**

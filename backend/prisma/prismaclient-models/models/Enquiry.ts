@@ -37,6 +37,8 @@ export type EnquirySumAggregateOutputType = {
 export type EnquiryMinAggregateOutputType = {
   enquiry_id: string | null
   created_at: Date | null
+  is_closed: boolean | null
+  closed_at: Date | null
   created_by: string | null
   first_name: string | null
   surname: string | null
@@ -44,6 +46,7 @@ export type EnquiryMinAggregateOutputType = {
   school: string | null
   grade: number | null
   suburb_of_home: string | null
+  parent_2_phone_number: string | null
   gender: string | null
   student_phone_number: string | null
   email_address: string | null
@@ -58,6 +61,8 @@ export type EnquiryMinAggregateOutputType = {
 export type EnquiryMaxAggregateOutputType = {
   enquiry_id: string | null
   created_at: Date | null
+  is_closed: boolean | null
+  closed_at: Date | null
   created_by: string | null
   first_name: string | null
   surname: string | null
@@ -65,6 +70,7 @@ export type EnquiryMaxAggregateOutputType = {
   school: string | null
   grade: number | null
   suburb_of_home: string | null
+  parent_2_phone_number: string | null
   gender: string | null
   student_phone_number: string | null
   email_address: string | null
@@ -79,6 +85,8 @@ export type EnquiryMaxAggregateOutputType = {
 export type EnquiryCountAggregateOutputType = {
   enquiry_id: number
   created_at: number
+  is_closed: number
+  closed_at: number
   created_by: number
   first_name: number
   surname: number
@@ -87,6 +95,7 @@ export type EnquiryCountAggregateOutputType = {
   grade: number
   subject_selection: number
   suburb_of_home: number
+  parent_2_phone_number: number
   gender: number
   student_phone_number: number
   email_address: number
@@ -111,6 +120,8 @@ export type EnquirySumAggregateInputType = {
 export type EnquiryMinAggregateInputType = {
   enquiry_id?: true
   created_at?: true
+  is_closed?: true
+  closed_at?: true
   created_by?: true
   first_name?: true
   surname?: true
@@ -118,6 +129,7 @@ export type EnquiryMinAggregateInputType = {
   school?: true
   grade?: true
   suburb_of_home?: true
+  parent_2_phone_number?: true
   gender?: true
   student_phone_number?: true
   email_address?: true
@@ -132,6 +144,8 @@ export type EnquiryMinAggregateInputType = {
 export type EnquiryMaxAggregateInputType = {
   enquiry_id?: true
   created_at?: true
+  is_closed?: true
+  closed_at?: true
   created_by?: true
   first_name?: true
   surname?: true
@@ -139,6 +153,7 @@ export type EnquiryMaxAggregateInputType = {
   school?: true
   grade?: true
   suburb_of_home?: true
+  parent_2_phone_number?: true
   gender?: true
   student_phone_number?: true
   email_address?: true
@@ -153,6 +168,8 @@ export type EnquiryMaxAggregateInputType = {
 export type EnquiryCountAggregateInputType = {
   enquiry_id?: true
   created_at?: true
+  is_closed?: true
+  closed_at?: true
   created_by?: true
   first_name?: true
   surname?: true
@@ -161,6 +178,7 @@ export type EnquiryCountAggregateInputType = {
   grade?: true
   subject_selection?: true
   suburb_of_home?: true
+  parent_2_phone_number?: true
   gender?: true
   student_phone_number?: true
   email_address?: true
@@ -262,6 +280,8 @@ export type EnquiryGroupByArgs<ExtArgs extends runtime.Types.Extensions.Internal
 export type EnquiryGroupByOutputType = {
   enquiry_id: string
   created_at: Date
+  is_closed: boolean
+  closed_at: Date | null
   created_by: string
   first_name: string
   surname: string
@@ -270,6 +290,7 @@ export type EnquiryGroupByOutputType = {
   grade: number
   subject_selection: string[]
   suburb_of_home: string
+  parent_2_phone_number: string | null
   gender: string | null
   student_phone_number: string | null
   email_address: string | null
@@ -307,6 +328,8 @@ export type EnquiryWhereInput = {
   NOT?: Prisma.EnquiryWhereInput | Prisma.EnquiryWhereInput[]
   enquiry_id?: Prisma.UuidFilter<"Enquiry"> | string
   created_at?: Prisma.DateTimeFilter<"Enquiry"> | Date | string
+  is_closed?: Prisma.BoolFilter<"Enquiry"> | boolean
+  closed_at?: Prisma.DateTimeNullableFilter<"Enquiry"> | Date | string | null
   created_by?: Prisma.StringFilter<"Enquiry"> | string
   first_name?: Prisma.StringFilter<"Enquiry"> | string
   surname?: Prisma.StringFilter<"Enquiry"> | string
@@ -315,6 +338,7 @@ export type EnquiryWhereInput = {
   grade?: Prisma.IntFilter<"Enquiry"> | number
   subject_selection?: Prisma.StringNullableListFilter<"Enquiry">
   suburb_of_home?: Prisma.StringFilter<"Enquiry"> | string
+  parent_2_phone_number?: Prisma.StringNullableFilter<"Enquiry"> | string | null
   gender?: Prisma.StringNullableFilter<"Enquiry"> | string | null
   student_phone_number?: Prisma.StringNullableFilter<"Enquiry"> | string | null
   email_address?: Prisma.StringNullableFilter<"Enquiry"> | string | null
@@ -329,6 +353,8 @@ export type EnquiryWhereInput = {
 export type EnquiryOrderByWithRelationInput = {
   enquiry_id?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
+  is_closed?: Prisma.SortOrder
+  closed_at?: Prisma.SortOrderInput | Prisma.SortOrder
   created_by?: Prisma.SortOrder
   first_name?: Prisma.SortOrder
   surname?: Prisma.SortOrder
@@ -337,6 +363,7 @@ export type EnquiryOrderByWithRelationInput = {
   grade?: Prisma.SortOrder
   subject_selection?: Prisma.SortOrder
   suburb_of_home?: Prisma.SortOrder
+  parent_2_phone_number?: Prisma.SortOrderInput | Prisma.SortOrder
   gender?: Prisma.SortOrderInput | Prisma.SortOrder
   student_phone_number?: Prisma.SortOrderInput | Prisma.SortOrder
   email_address?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -354,6 +381,8 @@ export type EnquiryWhereUniqueInput = Prisma.AtLeast<{
   OR?: Prisma.EnquiryWhereInput[]
   NOT?: Prisma.EnquiryWhereInput | Prisma.EnquiryWhereInput[]
   created_at?: Prisma.DateTimeFilter<"Enquiry"> | Date | string
+  is_closed?: Prisma.BoolFilter<"Enquiry"> | boolean
+  closed_at?: Prisma.DateTimeNullableFilter<"Enquiry"> | Date | string | null
   created_by?: Prisma.StringFilter<"Enquiry"> | string
   first_name?: Prisma.StringFilter<"Enquiry"> | string
   surname?: Prisma.StringFilter<"Enquiry"> | string
@@ -362,6 +391,7 @@ export type EnquiryWhereUniqueInput = Prisma.AtLeast<{
   grade?: Prisma.IntFilter<"Enquiry"> | number
   subject_selection?: Prisma.StringNullableListFilter<"Enquiry">
   suburb_of_home?: Prisma.StringFilter<"Enquiry"> | string
+  parent_2_phone_number?: Prisma.StringNullableFilter<"Enquiry"> | string | null
   gender?: Prisma.StringNullableFilter<"Enquiry"> | string | null
   student_phone_number?: Prisma.StringNullableFilter<"Enquiry"> | string | null
   email_address?: Prisma.StringNullableFilter<"Enquiry"> | string | null
@@ -376,6 +406,8 @@ export type EnquiryWhereUniqueInput = Prisma.AtLeast<{
 export type EnquiryOrderByWithAggregationInput = {
   enquiry_id?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
+  is_closed?: Prisma.SortOrder
+  closed_at?: Prisma.SortOrderInput | Prisma.SortOrder
   created_by?: Prisma.SortOrder
   first_name?: Prisma.SortOrder
   surname?: Prisma.SortOrder
@@ -384,6 +416,7 @@ export type EnquiryOrderByWithAggregationInput = {
   grade?: Prisma.SortOrder
   subject_selection?: Prisma.SortOrder
   suburb_of_home?: Prisma.SortOrder
+  parent_2_phone_number?: Prisma.SortOrderInput | Prisma.SortOrder
   gender?: Prisma.SortOrderInput | Prisma.SortOrder
   student_phone_number?: Prisma.SortOrderInput | Prisma.SortOrder
   email_address?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -406,6 +439,8 @@ export type EnquiryScalarWhereWithAggregatesInput = {
   NOT?: Prisma.EnquiryScalarWhereWithAggregatesInput | Prisma.EnquiryScalarWhereWithAggregatesInput[]
   enquiry_id?: Prisma.UuidWithAggregatesFilter<"Enquiry"> | string
   created_at?: Prisma.DateTimeWithAggregatesFilter<"Enquiry"> | Date | string
+  is_closed?: Prisma.BoolWithAggregatesFilter<"Enquiry"> | boolean
+  closed_at?: Prisma.DateTimeNullableWithAggregatesFilter<"Enquiry"> | Date | string | null
   created_by?: Prisma.StringWithAggregatesFilter<"Enquiry"> | string
   first_name?: Prisma.StringWithAggregatesFilter<"Enquiry"> | string
   surname?: Prisma.StringWithAggregatesFilter<"Enquiry"> | string
@@ -414,6 +449,7 @@ export type EnquiryScalarWhereWithAggregatesInput = {
   grade?: Prisma.IntWithAggregatesFilter<"Enquiry"> | number
   subject_selection?: Prisma.StringNullableListFilter<"Enquiry">
   suburb_of_home?: Prisma.StringWithAggregatesFilter<"Enquiry"> | string
+  parent_2_phone_number?: Prisma.StringNullableWithAggregatesFilter<"Enquiry"> | string | null
   gender?: Prisma.StringNullableWithAggregatesFilter<"Enquiry"> | string | null
   student_phone_number?: Prisma.StringNullableWithAggregatesFilter<"Enquiry"> | string | null
   email_address?: Prisma.StringNullableWithAggregatesFilter<"Enquiry"> | string | null
@@ -428,6 +464,8 @@ export type EnquiryScalarWhereWithAggregatesInput = {
 export type EnquiryCreateInput = {
   enquiry_id?: string
   created_at?: Date | string
+  is_closed?: boolean
+  closed_at?: Date | string | null
   created_by: string
   first_name: string
   surname: string
@@ -436,6 +474,7 @@ export type EnquiryCreateInput = {
   grade: number
   subject_selection?: Prisma.EnquiryCreatesubject_selectionInput | string[]
   suburb_of_home: string
+  parent_2_phone_number?: string | null
   gender?: string | null
   student_phone_number?: string | null
   email_address?: string | null
@@ -450,6 +489,8 @@ export type EnquiryCreateInput = {
 export type EnquiryUncheckedCreateInput = {
   enquiry_id?: string
   created_at?: Date | string
+  is_closed?: boolean
+  closed_at?: Date | string | null
   created_by: string
   first_name: string
   surname: string
@@ -458,6 +499,7 @@ export type EnquiryUncheckedCreateInput = {
   grade: number
   subject_selection?: Prisma.EnquiryCreatesubject_selectionInput | string[]
   suburb_of_home: string
+  parent_2_phone_number?: string | null
   gender?: string | null
   student_phone_number?: string | null
   email_address?: string | null
@@ -472,6 +514,8 @@ export type EnquiryUncheckedCreateInput = {
 export type EnquiryUpdateInput = {
   enquiry_id?: Prisma.StringFieldUpdateOperationsInput | string
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  is_closed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  closed_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   created_by?: Prisma.StringFieldUpdateOperationsInput | string
   first_name?: Prisma.StringFieldUpdateOperationsInput | string
   surname?: Prisma.StringFieldUpdateOperationsInput | string
@@ -480,6 +524,7 @@ export type EnquiryUpdateInput = {
   grade?: Prisma.IntFieldUpdateOperationsInput | number
   subject_selection?: Prisma.EnquiryUpdatesubject_selectionInput | string[]
   suburb_of_home?: Prisma.StringFieldUpdateOperationsInput | string
+  parent_2_phone_number?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gender?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   student_phone_number?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email_address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -494,6 +539,8 @@ export type EnquiryUpdateInput = {
 export type EnquiryUncheckedUpdateInput = {
   enquiry_id?: Prisma.StringFieldUpdateOperationsInput | string
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  is_closed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  closed_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   created_by?: Prisma.StringFieldUpdateOperationsInput | string
   first_name?: Prisma.StringFieldUpdateOperationsInput | string
   surname?: Prisma.StringFieldUpdateOperationsInput | string
@@ -502,6 +549,7 @@ export type EnquiryUncheckedUpdateInput = {
   grade?: Prisma.IntFieldUpdateOperationsInput | number
   subject_selection?: Prisma.EnquiryUpdatesubject_selectionInput | string[]
   suburb_of_home?: Prisma.StringFieldUpdateOperationsInput | string
+  parent_2_phone_number?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gender?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   student_phone_number?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email_address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -516,6 +564,8 @@ export type EnquiryUncheckedUpdateInput = {
 export type EnquiryCreateManyInput = {
   enquiry_id?: string
   created_at?: Date | string
+  is_closed?: boolean
+  closed_at?: Date | string | null
   created_by: string
   first_name: string
   surname: string
@@ -524,6 +574,7 @@ export type EnquiryCreateManyInput = {
   grade: number
   subject_selection?: Prisma.EnquiryCreatesubject_selectionInput | string[]
   suburb_of_home: string
+  parent_2_phone_number?: string | null
   gender?: string | null
   student_phone_number?: string | null
   email_address?: string | null
@@ -538,6 +589,8 @@ export type EnquiryCreateManyInput = {
 export type EnquiryUpdateManyMutationInput = {
   enquiry_id?: Prisma.StringFieldUpdateOperationsInput | string
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  is_closed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  closed_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   created_by?: Prisma.StringFieldUpdateOperationsInput | string
   first_name?: Prisma.StringFieldUpdateOperationsInput | string
   surname?: Prisma.StringFieldUpdateOperationsInput | string
@@ -546,6 +599,7 @@ export type EnquiryUpdateManyMutationInput = {
   grade?: Prisma.IntFieldUpdateOperationsInput | number
   subject_selection?: Prisma.EnquiryUpdatesubject_selectionInput | string[]
   suburb_of_home?: Prisma.StringFieldUpdateOperationsInput | string
+  parent_2_phone_number?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gender?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   student_phone_number?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email_address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -560,6 +614,8 @@ export type EnquiryUpdateManyMutationInput = {
 export type EnquiryUncheckedUpdateManyInput = {
   enquiry_id?: Prisma.StringFieldUpdateOperationsInput | string
   created_at?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  is_closed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  closed_at?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   created_by?: Prisma.StringFieldUpdateOperationsInput | string
   first_name?: Prisma.StringFieldUpdateOperationsInput | string
   surname?: Prisma.StringFieldUpdateOperationsInput | string
@@ -568,6 +624,7 @@ export type EnquiryUncheckedUpdateManyInput = {
   grade?: Prisma.IntFieldUpdateOperationsInput | number
   subject_selection?: Prisma.EnquiryUpdatesubject_selectionInput | string[]
   suburb_of_home?: Prisma.StringFieldUpdateOperationsInput | string
+  parent_2_phone_number?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   gender?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   student_phone_number?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   email_address?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -582,6 +639,8 @@ export type EnquiryUncheckedUpdateManyInput = {
 export type EnquiryCountOrderByAggregateInput = {
   enquiry_id?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
+  is_closed?: Prisma.SortOrder
+  closed_at?: Prisma.SortOrder
   created_by?: Prisma.SortOrder
   first_name?: Prisma.SortOrder
   surname?: Prisma.SortOrder
@@ -590,6 +649,7 @@ export type EnquiryCountOrderByAggregateInput = {
   grade?: Prisma.SortOrder
   subject_selection?: Prisma.SortOrder
   suburb_of_home?: Prisma.SortOrder
+  parent_2_phone_number?: Prisma.SortOrder
   gender?: Prisma.SortOrder
   student_phone_number?: Prisma.SortOrder
   email_address?: Prisma.SortOrder
@@ -608,6 +668,8 @@ export type EnquiryAvgOrderByAggregateInput = {
 export type EnquiryMaxOrderByAggregateInput = {
   enquiry_id?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
+  is_closed?: Prisma.SortOrder
+  closed_at?: Prisma.SortOrder
   created_by?: Prisma.SortOrder
   first_name?: Prisma.SortOrder
   surname?: Prisma.SortOrder
@@ -615,6 +677,7 @@ export type EnquiryMaxOrderByAggregateInput = {
   school?: Prisma.SortOrder
   grade?: Prisma.SortOrder
   suburb_of_home?: Prisma.SortOrder
+  parent_2_phone_number?: Prisma.SortOrder
   gender?: Prisma.SortOrder
   student_phone_number?: Prisma.SortOrder
   email_address?: Prisma.SortOrder
@@ -629,6 +692,8 @@ export type EnquiryMaxOrderByAggregateInput = {
 export type EnquiryMinOrderByAggregateInput = {
   enquiry_id?: Prisma.SortOrder
   created_at?: Prisma.SortOrder
+  is_closed?: Prisma.SortOrder
+  closed_at?: Prisma.SortOrder
   created_by?: Prisma.SortOrder
   first_name?: Prisma.SortOrder
   surname?: Prisma.SortOrder
@@ -636,6 +701,7 @@ export type EnquiryMinOrderByAggregateInput = {
   school?: Prisma.SortOrder
   grade?: Prisma.SortOrder
   suburb_of_home?: Prisma.SortOrder
+  parent_2_phone_number?: Prisma.SortOrder
   gender?: Prisma.SortOrder
   student_phone_number?: Prisma.SortOrder
   email_address?: Prisma.SortOrder
@@ -665,6 +731,8 @@ export type EnquiryUpdatesubject_selectionInput = {
 export type EnquirySelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   enquiry_id?: boolean
   created_at?: boolean
+  is_closed?: boolean
+  closed_at?: boolean
   created_by?: boolean
   first_name?: boolean
   surname?: boolean
@@ -673,6 +741,7 @@ export type EnquirySelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   grade?: boolean
   subject_selection?: boolean
   suburb_of_home?: boolean
+  parent_2_phone_number?: boolean
   gender?: boolean
   student_phone_number?: boolean
   email_address?: boolean
@@ -687,6 +756,8 @@ export type EnquirySelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
 export type EnquirySelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   enquiry_id?: boolean
   created_at?: boolean
+  is_closed?: boolean
+  closed_at?: boolean
   created_by?: boolean
   first_name?: boolean
   surname?: boolean
@@ -695,6 +766,7 @@ export type EnquirySelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   grade?: boolean
   subject_selection?: boolean
   suburb_of_home?: boolean
+  parent_2_phone_number?: boolean
   gender?: boolean
   student_phone_number?: boolean
   email_address?: boolean
@@ -709,6 +781,8 @@ export type EnquirySelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
 export type EnquirySelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   enquiry_id?: boolean
   created_at?: boolean
+  is_closed?: boolean
+  closed_at?: boolean
   created_by?: boolean
   first_name?: boolean
   surname?: boolean
@@ -717,6 +791,7 @@ export type EnquirySelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   grade?: boolean
   subject_selection?: boolean
   suburb_of_home?: boolean
+  parent_2_phone_number?: boolean
   gender?: boolean
   student_phone_number?: boolean
   email_address?: boolean
@@ -731,6 +806,8 @@ export type EnquirySelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
 export type EnquirySelectScalar = {
   enquiry_id?: boolean
   created_at?: boolean
+  is_closed?: boolean
+  closed_at?: boolean
   created_by?: boolean
   first_name?: boolean
   surname?: boolean
@@ -739,6 +816,7 @@ export type EnquirySelectScalar = {
   grade?: boolean
   subject_selection?: boolean
   suburb_of_home?: boolean
+  parent_2_phone_number?: boolean
   gender?: boolean
   student_phone_number?: boolean
   email_address?: boolean
@@ -750,7 +828,7 @@ export type EnquirySelectScalar = {
   additional_comments?: boolean
 }
 
-export type EnquiryOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"enquiry_id" | "created_at" | "created_by" | "first_name" | "surname" | "parent_phone_number" | "school" | "grade" | "subject_selection" | "suburb_of_home" | "gender" | "student_phone_number" | "email_address" | "parent_name" | "preferred_campus" | "preferred_class_days_times" | "hear_about_us" | "reference" | "additional_comments", ExtArgs["result"]["enquiry"]>
+export type EnquiryOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"enquiry_id" | "created_at" | "is_closed" | "closed_at" | "created_by" | "first_name" | "surname" | "parent_phone_number" | "school" | "grade" | "subject_selection" | "suburb_of_home" | "parent_2_phone_number" | "gender" | "student_phone_number" | "email_address" | "parent_name" | "preferred_campus" | "preferred_class_days_times" | "hear_about_us" | "reference" | "additional_comments", ExtArgs["result"]["enquiry"]>
 
 export type $EnquiryPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Enquiry"
@@ -758,6 +836,8 @@ export type $EnquiryPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     enquiry_id: string
     created_at: Date
+    is_closed: boolean
+    closed_at: Date | null
     created_by: string
     first_name: string
     surname: string
@@ -766,6 +846,7 @@ export type $EnquiryPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     grade: number
     subject_selection: string[]
     suburb_of_home: string
+    parent_2_phone_number: string | null
     gender: string | null
     student_phone_number: string | null
     email_address: string | null
@@ -1200,6 +1281,8 @@ export interface Prisma__EnquiryClient<T, Null = never, ExtArgs extends runtime.
 export interface EnquiryFieldRefs {
   readonly enquiry_id: Prisma.FieldRef<"Enquiry", 'String'>
   readonly created_at: Prisma.FieldRef<"Enquiry", 'DateTime'>
+  readonly is_closed: Prisma.FieldRef<"Enquiry", 'Boolean'>
+  readonly closed_at: Prisma.FieldRef<"Enquiry", 'DateTime'>
   readonly created_by: Prisma.FieldRef<"Enquiry", 'String'>
   readonly first_name: Prisma.FieldRef<"Enquiry", 'String'>
   readonly surname: Prisma.FieldRef<"Enquiry", 'String'>
@@ -1208,6 +1291,7 @@ export interface EnquiryFieldRefs {
   readonly grade: Prisma.FieldRef<"Enquiry", 'Int'>
   readonly subject_selection: Prisma.FieldRef<"Enquiry", 'String[]'>
   readonly suburb_of_home: Prisma.FieldRef<"Enquiry", 'String'>
+  readonly parent_2_phone_number: Prisma.FieldRef<"Enquiry", 'String'>
   readonly gender: Prisma.FieldRef<"Enquiry", 'String'>
   readonly student_phone_number: Prisma.FieldRef<"Enquiry", 'String'>
   readonly email_address: Prisma.FieldRef<"Enquiry", 'String'>

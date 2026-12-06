@@ -69,3 +69,36 @@ export const PaymentStatus = {
 } as const
 
 export type PaymentStatus = (typeof PaymentStatus)[keyof typeof PaymentStatus]
+
+
+export const SmsReminderType = {
+  upcoming_payment: 'upcoming_payment',
+  overdue_no_class_entry: 'overdue_no_class_entry'
+} as const
+
+export type SmsReminderType = (typeof SmsReminderType)[keyof typeof SmsReminderType]
+
+
+export const SmsTemplateCategory = {
+  owing: 'owing',
+  general: 'general'
+} as const
+
+export type SmsTemplateCategory = (typeof SmsTemplateCategory)[keyof typeof SmsTemplateCategory]
+
+
+export const SmsSendStatus = {
+  pending: 'pending',
+  sent: 'sent',
+  failed: 'failed'
+} as const
+
+export type SmsSendStatus = (typeof SmsSendStatus)[keyof typeof SmsSendStatus]
+
+
+export const SmsRecipientRole = {
+  student: 'student',
+  parent: 'parent'
+} as const
+
+export type SmsRecipientRole = (typeof SmsRecipientRole)[keyof typeof SmsRecipientRole]

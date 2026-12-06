@@ -172,11 +172,14 @@ export const createOwingColumns = ({
       row.original.enrolments.some((owing) => values.includes(owing.day_of_week)),
   },
   {
-    id: "class_start_time",
+    id: "start_time",
     accessorFn: (row) => row.enrolments.map(({ start_time }) => start_time),
     header: "Class Start Time",
-    filterFn: (row, _columnId, values: string[]) =>
-      row.original.enrolments.some((owing) => values.includes(owing.start_time)),
+    filterFn: (row, _columnId, filterValue: string) =>
+      !filterValue ||
+      row.original.enrolments.some((owing) =>
+        owing.start_time.startsWith(filterValue),
+      ),
   },
   {
     id: "class",

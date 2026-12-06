@@ -77,6 +77,16 @@ export type SubjectOffering = Prisma.SubjectOfferingModel
  */
 export type Term = Prisma.TermModel
 /**
+ * Model ClassTerm
+ * 
+ */
+export type ClassTerm = Prisma.ClassTermModel
+/**
+ * Model GradeRolloverRun
+ * 
+ */
+export type GradeRolloverRun = Prisma.GradeRolloverRunModel
+/**
  * Model Enrolment
  * 
  */
@@ -92,6 +102,11 @@ export type Attendance = Prisma.AttendanceModel
  */
 export type Payment = Prisma.PaymentModel
 /**
+ * Model PaymentFollowUp
+ * 
+ */
+export type PaymentFollowUp = Prisma.PaymentFollowUpModel
+/**
  * Model SmsTemplate
  * 
  */
@@ -106,6 +121,11 @@ export type TutorDetails = Prisma.TutorDetailsModel
  * 
  */
 export type OwingSmsSend = Prisma.OwingSmsSendModel
+/**
+ * Model SmsSendAttempt
+ * 
+ */
+export type SmsSendAttempt = Prisma.SmsSendAttemptModel
 /**
  * Model Enquiry
  * 
