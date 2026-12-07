@@ -33,10 +33,11 @@ interface SelectTermProps {
   value?: string;
   onChange?: (termData: Partial<Term>) => void;
   disabled?: boolean;
+  inlineDateRange?: boolean;
 }
 
 const SelectTerm = (props: SelectTermProps) => {
-  const { value, onChange, disabled } = props;
+  const { value, onChange, disabled, inlineDateRange = false } = props;
 
   const minYear = MIN_YEAR;
   const maxYear = MAX_YEAR;
@@ -190,7 +191,13 @@ const SelectTerm = (props: SelectTermProps) => {
   };
 
   return (
-    <div className="space-y-2">
+    <div
+      className={
+        inlineDateRange
+          ? "flex flex-wrap items-center gap-2"
+          : "space-y-2"
+      }
+    >
       <div className="flex flex-wrap items-center gap-2">
         <span className="shrink-0">Year:</span>
         <Select
@@ -231,29 +238,27 @@ const SelectTerm = (props: SelectTermProps) => {
           </Badge>
         )}
       </div>
-      <div>
-        <DateRangePicker
-          className="mx-0 justify-start"
-          isDisabled={disableEditTermDates()}
-          startDate={selectedTermStartDate}
-          endDate={selectedTermEndDate}
-          onChange={(dateRange: DateRange | undefined) => {
-            if (!dateRange) return;
-            selectSelectedTermStartDate(dateRange.from);
-            setSelectedTermEndDate(dateRange.to);
-            onChange?.({
-              term_id: findExistingTerm(selectedYear!, selectedTermNumber!)
-                ?.term_id,
-              year: selectedYear,
-              name: selectedTermNumber,
-              start_date: dateRange.from?.toISOString(),
-              end_date: dateRange.to?.toISOString(),
-            });
-          }}
-          minDate={minDate}
-          maxDate={maxDate}
-        />
-      </div>
+      <DateRangePicker
+        className="mx-0 justify-start"
+        isDisabled={disableEditTermDates()}
+        startDate={selectedTermStartDate}
+        endDate={selectedTermEndDate}
+        onChange={(dateRange: DateRange | undefined) => {
+          if (!dateRange) return;
+          selectSelectedTermStartDate(dateRange.from);
+          setSelectedTermEndDate(dateRange.to);
+          onChange?.({
+            term_id: findExistingTerm(selectedYear!, selectedTermNumber!)
+              ?.term_id,
+            year: selectedYear,
+            name: selectedTermNumber,
+            start_date: dateRange.from?.toISOString(),
+            end_date: dateRange.to?.toISOString(),
+          });
+        }}
+        minDate={minDate}
+        maxDate={maxDate}
+      />
     </div>
   );
 };

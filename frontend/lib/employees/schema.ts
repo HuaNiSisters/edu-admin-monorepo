@@ -19,7 +19,14 @@ export const personalDetailsShape = {
   gender: z.enum(["", "female", "male", "other", "prefer_not_to_say"]).transform(value => value || null),
   address: optionalText(500),
   emergency_contact_name: optionalText(),
-  emergency_contact_mobile: optionalText(40),
+  emergency_contact_mobile: z
+    .string()
+    .trim()
+    .refine(
+      (value) => value.replace(/\D/g, "").length <= 10,
+      "Mobile number cannot exceed 10 digits.",
+    )
+    .transform((value) => value || null),
   high_school: optionalText(),
   university_course: optionalText(),
   working_with_children: optionalText(100),
@@ -45,7 +52,15 @@ export const employmentDetailsShape = {
     "Enter a positive hourly rate with up to two decimal places.").transform(value => value ? Number(value) : null),
 };
 
-const phone = z.string().trim().min(1, "Enter a mobile number.").max(40);
+const phone = z
+  .string()
+  .trim()
+  .min(1, "Enter a mobile number.")
+  .max(40)
+  .refine(
+    (value) => value.replace(/\D/g, "").length <= 10,
+    "Mobile number cannot exceed 10 digits.",
+  );
 const personal = z.object({ phone, ...personalDetailsShape }).strict();
 const editable = z.object({ phone, ...personalDetailsShape, ...employmentDetailsShape }).strict();
 const validEmploymentDates = (value: { start_date: string | null; end_date: string | null }) =>
