@@ -16,6 +16,7 @@ import SmsTemplateVariableSelector, {
   type SmsTemplateContext,
 } from "./sms-template-variable-selector";
 import type { SmsTemplateCategory } from "@/lib/api/types/sms";
+import { formatPhoneNumberInput, toSmsPhoneNumber } from "@/utils/phone-utils";
 import {
   Select,
   SelectContent,
@@ -44,7 +45,7 @@ const SMSTemplateData = ({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [templateName, setTemplateName] = useState("");
   const [category, setCategory] = useState<SmsTemplateCategory>("owing");
-  const [toTestPhoneNumber, setToTestPhoneNumber] = useState("+61420398812");
+  const [toTestPhoneNumber, setToTestPhoneNumber] = useState("");
 
   const templateVariables = useMemo(
     () => getTemplateVariables(content),
@@ -94,6 +95,12 @@ const SMSTemplateData = ({
   }
 
   function sendTestSMS() {
+    const phoneNumber = toSmsPhoneNumber(toTestPhoneNumber);
+    if (!phoneNumber) {
+      toast.error("Enter a valid Australian mobile number.");
+      return;
+    }
+
     const sampleVariables = Object.fromEntries(
       templateVariables.map((variable) => [
         variable,
@@ -104,7 +111,7 @@ const SMSTemplateData = ({
     run(async () => {
       await smsService.sendSMSTemplateAsync(
         templateId,
-        toTestPhoneNumber,
+        phoneNumber,
         sampleVariables,
       );
       toast.success("Test SMS sent successfully!", {
@@ -125,7 +132,7 @@ const SMSTemplateData = ({
             placeholder="Template name"
             value={templateName}
             onChange={(event) => setTemplateName(event.target.value)}
-            readOnly={!isEditing}
+            disabled={!isEditing}
           />
         </div>
         <div className="space-y-2">
@@ -174,7 +181,7 @@ const SMSTemplateData = ({
             value={content}
             placeholder="Template content e.g. Hi {{student.full_name}}"
             onChange={(event) => setContent(event.target.value)}
-            readOnly={!isEditing}
+            disabled={!isEditing}
             maxLength={1600}
             className="min-h-[360px] resize-y text-base leading-relaxed lg:min-h-[480px]"
           />
@@ -204,11 +211,19 @@ const SMSTemplateData = ({
               </label>
               <Input
                 id="test-phone-number"
+                type="tel"
+                inputMode="numeric"
+                maxLength={12}
+                placeholder="Enter phone number"
                 value={toTestPhoneNumber}
-                onChange={(event) => setToTestPhoneNumber(event.target.value)}
+                onChange={(event) =>
+                  setToTestPhoneNumber(formatPhoneNumberInput(event.target.value))
+                }
               />
             </div>
-            <Button onClick={sendTestSMS}>Send Test SMS</Button>
+            <Button onClick={sendTestSMS} disabled={!toTestPhoneNumber.trim()}>
+              Send Test SMS
+            </Button>
           </div>
         )}
       </div>

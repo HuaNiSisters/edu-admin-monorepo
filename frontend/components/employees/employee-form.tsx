@@ -18,7 +18,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { formatPhoneNumber } from "@/utils/phone-utils";
+import {
+  formatPhoneNumber,
+  formatPhoneNumberInput,
+} from "@/utils/phone-utils";
 import { createClient } from "@/lib/api/supabase/client";
 
 type EmployeeField = {
@@ -34,7 +37,7 @@ const sections: { title: string; fields: EmployeeField[] }[] = [
     fields: [
       { key: "date_of_birth", label: "Date of birth", type: "date" },
       { key: "gender", label: "Gender", type: "gender" },
-      { key: "phone", label: "Mobile", type: "tel", max: 40 },
+      { key: "phone", label: "Mobile", type: "tel", max: 12 },
       { key: "address", label: "Address", max: 500 },
     ],
   },
@@ -60,7 +63,7 @@ const sections: { title: string; fields: EmployeeField[] }[] = [
         key: "emergency_contact_mobile",
         label: "Emergency contact mobile",
         type: "tel",
-        max: 40,
+        max: 12,
       },
     ],
   },
@@ -129,7 +132,10 @@ function valuesFrom(initial: EmployeeRecord): Record<string, string> {
           : ""
         : String(value);
     if (field.type === "tel")
-      values[field.key] = formatPhoneNumber(values[field.key]);
+      values[field.key] =
+        field.key === "phone" || field.key === "emergency_contact_mobile"
+          ? formatPhoneNumberInput(values[field.key])
+          : formatPhoneNumber(values[field.key]);
   }
   return values;
 }
@@ -152,7 +158,7 @@ export function EmployeeForm({
   const setValue = (key: string, value: string) => {
     const formatted =
       key === "phone" || key === "emergency_contact_mobile"
-        ? formatPhoneNumber(value)
+        ? formatPhoneNumberInput(value)
         : value;
     setValues((current) => ({ ...current, [key]: formatted }));
     setMessage(null);

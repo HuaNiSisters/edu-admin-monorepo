@@ -29,7 +29,13 @@ function StudentService(studentRepo: IStudentRepo, parentRepo: IParentRepo) {
 
     let parent2;
     if (!!data.parent2Data?.first_name || !!data.parent2Data?.parent_mobile) {
-      parent2 = await parentRepo.createParentAsync(data.parent2Data);
+      // The form includes an empty parent_id for a new parent. Let the database
+      // generate the UUID instead of sending that empty string to Postgres.
+      parent2 = await parentRepo.createParentAsync({
+        first_name: data.parent2Data.first_name,
+        last_name: data.parent2Data.last_name,
+        parent_mobile: data.parent2Data.parent_mobile,
+      });
       console.log({ parent2 });
       await parentRepo.linkParentToStudentAsync(
         student.student_id,
