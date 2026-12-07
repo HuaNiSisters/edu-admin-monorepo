@@ -114,11 +114,15 @@ function AppSidebarContent() {
   const { isUserAdmin, isUserReceptionist, isUserTutor } = useAuth();
   const pathname = usePathname();
   const isTutor = isUserTutor();
+  const isReceptionist = isUserReceptionist();
   const visibleStudentItems = studentsSidebarItems.filter(
-    (item) =>
-      item.url === "/students/follow-up"
-        ? isUserAdmin() || isUserReceptionist()
-        : !isTutor || ["Search", "Attendance"].includes(item.name),
+    (item) => {
+      if (isReceptionist && item.url === "/students/payments") return false;
+      if (item.url === "/students/follow-up") {
+        return isUserAdmin() || isReceptionist;
+      }
+      return !isTutor || ["Search", "Attendance"].includes(item.name);
+    },
   );
 
   return (

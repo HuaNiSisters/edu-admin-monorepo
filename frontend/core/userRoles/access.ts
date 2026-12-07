@@ -24,6 +24,7 @@ export function canAccessPath(role: UserRole | null, pathname: string): boolean 
       /^\/student\/[0-9a-f-]{36}$/i.test(pathname);
   }
 
+  if (isPathWithin(pathname, "/students/payments")) return false;
   if (isPathWithin(pathname, "/api/admin")) return false;
   if (pathname === "/admin/employees" || /^\/admin\/employees\/[0-9a-f-]{36}$/i.test(pathname)) return true;
   if (isPathWithin(pathname, "/admin")) return false;
