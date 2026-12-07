@@ -509,9 +509,10 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
 
   async createParentAsync(data: CreateParentDataParams) {
     console.log({ createParentData: data });
+    const { parent_id, ...parentData } = data;
     const { data: responseData, error } = await this.supabase
       .from("Parent")
-      .insert(data)
+      .insert(parent_id ? data : parentData)
       .select()
       .single();
 
