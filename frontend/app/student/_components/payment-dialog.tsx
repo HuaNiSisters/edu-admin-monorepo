@@ -57,8 +57,10 @@ type PaymentDialogErrors = Partial<
 
 const toDateInputValue = (date?: string | null) => {
   if (!date) return format(new Date(), "yyyy-MM-dd");
-  return new Date(date).toISOString().slice(0, 10);
+  return date.slice(0, 10);
 };
+
+const toPaymentDateValue = (date: string) => `${date}T00:00:00`;
 
 const isValidDateInputValue = (value: string) =>
   /^\d{4}-\d{2}-\d{2}$/.test(value) && isValid(parseISO(value));
@@ -339,7 +341,7 @@ const PaymentDialog = ({
             amount_due: amountDueInCents / 100,
             amount_paid: amountPaidForEnrolmentInCents / 100,
             payment_date: formState.paymentDate
-              ? new Date(formState.paymentDate).toISOString()
+              ? toPaymentDateValue(formState.paymentDate)
               : null,
             follow_up_date: formState.followUpNeeded ? followUpDate : null,
             is_trial_follow_up:
@@ -396,7 +398,7 @@ const PaymentDialog = ({
               amount_due: record.amount_due,
               amount_paid: amountPaidForRecordInCents / 100,
               payment_date: formState.paymentDate
-                ? new Date(formState.paymentDate).toISOString()
+                ? toPaymentDateValue(formState.paymentDate)
                 : null,
               follow_up_date: formState.followUpNeeded ? followUpDate : null,
               is_trial_follow_up:
