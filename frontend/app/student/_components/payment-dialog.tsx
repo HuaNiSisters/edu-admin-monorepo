@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { addWeeks, format, parseISO } from "date-fns";
+import { addWeeks, format, isValid, parseISO } from "date-fns";
 import { toast } from "sonner";
 import { ReusableDialog } from "@/components/_reusable/reuseable-dialog";
 import { Button } from "@/components/ui/button";
@@ -50,7 +50,7 @@ type PaymentFormState = {
 
 type PaymentDialogErrors = Partial<
   Record<
-    "amountPaid" | "receipt" | "enrolments" | "paymentType" | "followUpDate" | "form",
+    "amountPaid" | "paymentDate" | "receipt" | "enrolments" | "paymentType" | "followUpDate" | "form",
     string
   >
 >;
@@ -59,6 +59,9 @@ const toDateInputValue = (date?: string | null) => {
   if (!date) return format(new Date(), "yyyy-MM-dd");
   return new Date(date).toISOString().slice(0, 10);
 };
+
+const isValidDateInputValue = (value: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(value) && isValid(parseISO(value));
 
 const RequiredMark = () => (
   <span className="text-red-600" aria-hidden="true">
@@ -223,7 +226,12 @@ const PaymentDialog = ({
     value: PaymentFormState[TKey],
   ) => {
     setFormState((current) => ({ ...current, [key]: value }));
-    setErrors((current) => ({ ...current, [key]: undefined, form: undefined }));
+    setErrors((current) => ({
+      ...current,
+      [key]: undefined,
+      ...(key === "paymentDate" ? { followUpDate: undefined } : {}),
+      form: undefined,
+    }));
   };
 
   const handleConfirm = async () => {
@@ -232,8 +240,17 @@ const PaymentDialog = ({
 
     if (!formState.amountPaid.trim()) {
       nextErrors.amountPaid = "Amount paid is required.";
-    } else if (!Number.isFinite(amountPaid) || amountPaid < 0) {
-      nextErrors.amountPaid = "Amount paid must be a valid number.";
+    } else if (
+      !/^\d+(?:\.\d{1,2})?$/.test(formState.amountPaid) ||
+      !Number.isFinite(amountPaid)
+    ) {
+      nextErrors.amountPaid = "Enter an amount with up to 2 decimal places.";
+    }
+
+    if (!formState.paymentDate) {
+      nextErrors.paymentDate = "Payment date is required.";
+    } else if (!isValidDateInputValue(formState.paymentDate)) {
+      nextErrors.paymentDate = "Enter a valid payment date.";
     }
 
     if (!formState.receipt.trim()) {
@@ -248,8 +265,18 @@ const PaymentDialog = ({
       nextErrors.paymentType = "Payment type is required.";
     }
 
-    if (formState.followUpNeeded && !followUpDate) {
-      nextErrors.followUpDate = "Follow-up date is required.";
+    if (formState.followUpNeeded) {
+      if (!followUpDate) {
+        nextErrors.followUpDate = "Follow-up date is required.";
+      } else if (!isValidDateInputValue(followUpDate)) {
+        nextErrors.followUpDate = "Enter a valid follow-up date.";
+      } else if (
+        isValidDateInputValue(formState.paymentDate) &&
+        followUpDate < formState.paymentDate
+      ) {
+        nextErrors.followUpDate =
+          "Follow-up date cannot be before the payment date.";
+      }
     }
 
     if (Object.keys(nextErrors).length > 0) {
@@ -525,15 +552,25 @@ const PaymentDialog = ({
 
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="grid gap-2">
-            <Label htmlFor="payment_date">Paid At</Label>
+            <Label htmlFor="payment_date">
+              Paid At <RequiredMark />
+            </Label>
             <Input
               id="payment_date"
               type="date"
+              required
               value={formState.paymentDate}
+              aria-invalid={Boolean(errors.paymentDate)}
+              aria-describedby={errors.paymentDate ? "payment_date_error" : undefined}
               onChange={(event) =>
                 updateField("paymentDate", event.target.value)
               }
             />
+            {errors.paymentDate && (
+              <p id="payment_date_error" className="text-sm text-red-600" role="alert">
+                {errors.paymentDate}
+              </p>
+            )}
           </div>
           <div className="grid gap-2">
             <Label>

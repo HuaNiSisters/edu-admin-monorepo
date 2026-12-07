@@ -53,11 +53,12 @@ import {
 } from "@/utils/phone-utils";
 
 const formSchema = zod.object({
-  firstName: zod.string().min(1, "First name is required"),
-  lastName: zod.string().min(1, "Last name is required"),
+  firstName: zod.string().trim().min(1, "First name is required"),
+  lastName: zod.string().trim().min(1, "Last name is required"),
   gender: zod.string().nonempty("Gender is required"),
   email: zod
     .string()
+    .trim()
     .min(1, "Email is required")
     .email("Invalid email address"),
   // grade: zod.number().min(7).max(12), // Hard-coded range validation check
@@ -65,8 +66,8 @@ const formSchema = zod.object({
     const parsed = parseInt(value, 10);
     return !isNaN(parsed) && parsed >= 1 && parsed <= 12;
   }),
-  school: zod.string().min(1, "School is required"),
-  suburb: zod.string().min(1, "Suburb is required"),
+  school: zod.string().trim().min(1, "School is required"),
+  suburb: zod.string().trim().min(1, "Suburb is required"),
   location: zod.string().nonempty("Location is required"),
   status: zod.string().nonempty("Status is required"),
   notes: zod.string().optional(),
@@ -74,7 +75,10 @@ const formSchema = zod.object({
     .string()
     .min(1, "Mobile number is required")
     .refine((value) => value.replace(/\D/g, "").length <= 10, "Mobile number cannot exceed 10 digits"),
-  parent1FullName: zod.string().nonempty("Full name of one parent is required"),
+  parent1FullName: zod
+    .string()
+    .trim()
+    .min(1, "Full name of one parent is required"),
   parent1Mobile: zod
     .string()
     .nonempty("Mobile number of one parent is required")
