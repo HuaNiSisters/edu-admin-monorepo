@@ -16,7 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { formatPhoneNumber } from "@/utils/phone-utils";
+import { formatPhoneNumber, formatPhoneNumberInput } from "@/utils/phone-utils";
 import { createClient } from "@/lib/api/supabase/client";
 import {
   createEmployeeSchema,
@@ -62,7 +62,7 @@ const fields = [
     max: 254,
     autoComplete: "email",
   },
-  { name: "phone", label: "Mobile", type: "tel", max: 40, autoComplete: "tel" },
+  { name: "phone", label: "Mobile", type: "tel", max: 12, autoComplete: "tel" },
 ] as const;
 
 export function EmployeeDialog({
@@ -177,7 +177,7 @@ export function EmployeeDialog({
                       onChange={(event) =>
                         field.onChange(
                           config.name === "phone"
-                            ? formatPhoneNumber(event.target.value)
+                            ? formatPhoneNumberInput(event.target.value)
                             : event.target.value,
                         )
                       }

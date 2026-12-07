@@ -45,7 +45,15 @@ export const employmentDetailsShape = {
     "Enter a positive hourly rate with up to two decimal places.").transform(value => value ? Number(value) : null),
 };
 
-const phone = z.string().trim().min(1, "Enter a mobile number.").max(40);
+const phone = z
+  .string()
+  .trim()
+  .min(1, "Enter a mobile number.")
+  .max(40)
+  .refine(
+    (value) => value.replace(/\D/g, "").length <= 10,
+    "Mobile number cannot exceed 10 digits.",
+  );
 const personal = z.object({ phone, ...personalDetailsShape }).strict();
 const editable = z.object({ phone, ...personalDetailsShape, ...employmentDetailsShape }).strict();
 const validEmploymentDates = (value: { start_date: string | null; end_date: string | null }) =>
