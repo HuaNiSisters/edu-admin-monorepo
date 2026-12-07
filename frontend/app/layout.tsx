@@ -1,5 +1,7 @@
 "use client";
 import { Geist } from "next/font/google";
+import Image from "next/image";
+import Link from "next/link";
 import { ThemeProvider } from "next-themes";
 import "./globals.css";
 import {
@@ -26,6 +28,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   const { currentUser, isUserLoggedIn } = useAuth();
+  const loggedIn = isUserLoggedIn();
   return (
     <html lang="en" suppressHydrationWarning>
       <body className={`${geistSans.className} antialiased`}>
@@ -36,11 +39,29 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <SidebarProvider className="fixed inset-0 overflow-hidden">
-            {isUserLoggedIn() && <AppSidebar />}
+            {loggedIn && <AppSidebar />}
             <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden">
               <div className="flex h-16 shrink-0 items-center justify-between border-b border-border bg-background p-5 text-foreground">
                 <div className="flex items-center gap-2">
-                  <SidebarTrigger className="text-foreground hover:bg-black/5 dark:hover:bg-white/10 hover:text-foreground" />
+                  {loggedIn ? (
+                    <SidebarTrigger className="text-foreground hover:bg-black/5 dark:hover:bg-white/10 hover:text-foreground" />
+                  ) : (
+                    <Link
+                      href="/auth/login"
+                      className="flex items-center gap-3 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <Image
+                        src="/peak-tuition-logo.jpeg"
+                        alt="Peak Tuition logo"
+                        width={36}
+                        height={36}
+                        className="h-9 w-9 rounded-md object-contain"
+                      />
+                      <span className="text-base font-semibold tracking-tight">
+                        Peak Edu Admin
+                      </span>
+                    </Link>
+                  )}
                 </div>
                 <div className="flex items-center gap-4">
                   <ModeToggle />
