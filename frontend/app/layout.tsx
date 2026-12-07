@@ -27,7 +27,7 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const { currentUser, isUserLoggedIn } = useAuth();
+  const { currentUser, isAuthLoading, isUserLoggedIn } = useAuth();
   const loggedIn = isUserLoggedIn();
   return (
     <html lang="en" suppressHydrationWarning>
@@ -39,11 +39,13 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <SidebarProvider className="fixed inset-0 overflow-hidden">
-            {loggedIn && <AppSidebar />}
+            {!isAuthLoading && loggedIn && <AppSidebar />}
             <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden">
               <div className="flex h-16 shrink-0 items-center justify-between border-b border-border bg-background p-5 text-foreground">
                 <div className="flex items-center gap-2">
-                  {loggedIn ? (
+                  {isAuthLoading ? (
+                    <div aria-hidden="true" className="h-9 w-36" />
+                  ) : loggedIn ? (
                     <SidebarTrigger className="text-foreground hover:bg-black/5 dark:hover:bg-white/10 hover:text-foreground" />
                   ) : (
                     <Link
@@ -58,14 +60,16 @@ export default function RootLayout({
                         className="h-9 w-9 rounded-md object-contain"
                       />
                       <span className="text-base font-semibold tracking-tight">
-                        Peak Edu Admin
+                        PEAK Tuition Admin Hub
                       </span>
                     </Link>
                   )}
                 </div>
                 <div className="flex items-center gap-4">
                   <ModeToggle />
-                  {currentUser && <AccountMenu user={currentUser} />}
+                  {!isAuthLoading && currentUser && (
+                    <AccountMenu user={currentUser} />
+                  )}
                 </div>
               </div>
               <SidebarInset className="min-h-0 overflow-y-auto">

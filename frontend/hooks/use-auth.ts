@@ -7,20 +7,30 @@ const supabase = createClient();
 
 export function useAuth() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [isAuthLoading, setIsAuthLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
 
     // Fetch initial user
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      if (!cancelled) setCurrentUser(user);
-    });
+    supabase.auth
+      .getUser()
+      .then(({ data: { user } }) => {
+        if (!cancelled) setCurrentUser(user);
+      })
+      .catch(() => {
+        if (!cancelled) setCurrentUser(null);
+      })
+      .finally(() => {
+        if (!cancelled) setIsAuthLoading(false);
+      });
 
     // Subscribe to auth changes (login, logout, token refresh, etc.)
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       setCurrentUser(session?.user ?? null);
+      setIsAuthLoading(false);
     });
 
     return () => {
@@ -45,5 +55,12 @@ export function useAuth() {
     return currentUser?.app_metadata?.role === UserRole.Tutor;
   }
 
-  return { currentUser, isUserLoggedIn, isUserAdmin, isUserReceptionist, isUserTutor };
+  return {
+    currentUser,
+    isAuthLoading,
+    isUserLoggedIn,
+    isUserAdmin,
+    isUserReceptionist,
+    isUserTutor,
+  };
 }
