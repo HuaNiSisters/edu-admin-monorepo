@@ -125,7 +125,7 @@ const SMSTemplateData = ({
             placeholder="Template name"
             value={templateName}
             onChange={(event) => setTemplateName(event.target.value)}
-            readOnly={!isEditing}
+            disabled={!isEditing}
           />
         </div>
         <div className="space-y-2">
@@ -174,7 +174,7 @@ const SMSTemplateData = ({
             value={content}
             placeholder="Template content e.g. Hi {{student.full_name}}"
             onChange={(event) => setContent(event.target.value)}
-            readOnly={!isEditing}
+            disabled={!isEditing}
             maxLength={1600}
             className="min-h-[360px] resize-y text-base leading-relaxed lg:min-h-[480px]"
           />
