@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ENQUIRY_CAMPUSES } from "@/lib/api/types/enquiry";
 import { enquiryDefaults, enquiryFormSchema, EnquiryFormValues } from "@/lib/validation/enquiry";
-import { formatPhoneNumber } from "@/utils/phone-utils";
+import { formatPhoneNumberInput } from "@/utils/phone-utils";
 
 const fields: { name: keyof EnquiryFormValues; label: string; required?: boolean; type?: string; placeholder?: string }[] = [
   { name: "first_name", label: "First Name", required: true },
@@ -97,11 +97,12 @@ export default function EnquiryForm({
                 <Textarea {...field} id={`enquiry-${name}`} disabled={isSubmitting} aria-invalid={fieldState.invalid} />
               ) : (
                 <Input {...field} id={`enquiry-${name}`} type={type || "text"} placeholder={placeholder}
-                  value={type === "tel" ? formatPhoneNumber(field.value) : field.value}
+                  value={type === "tel" ? formatPhoneNumberInput(field.value) : field.value}
                   onChange={event => field.onChange(type === "tel"
-                    ? formatPhoneNumber(formatPhoneNumber(event.target.value).replace(/\D/g, "").slice(0, 10))
+                    ? formatPhoneNumberInput(event.target.value)
                     : event.target.value)}
                   required={required} aria-required={required} aria-invalid={fieldState.invalid} disabled={isSubmitting}
+                  {...(type === "tel" ? { inputMode: "numeric" as const, maxLength: 12 } : {})}
                   {...(name === "grade" ? { min: 1, max: 12, step: 1 } : {})} />
               )}
               {name === "subject_selection" && <p className="text-xs text-muted-foreground">Separate multiple subjects with commas.</p>}

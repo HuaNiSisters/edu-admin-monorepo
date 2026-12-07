@@ -54,7 +54,14 @@ const classFormSchema = zod
     startTime: zod.string().min(1, "Start time is required"),
     endTime: zod.string().min(1, "End time is required"),
     tutor: zod.string().optional(),
-    capacity: zod.string(),
+    capacity: zod.string().refine(
+      (value) =>
+        value === "" ||
+        (/^\d+$/.test(value) &&
+          Number.isSafeInteger(Number(value)) &&
+          Number(value) >= 1),
+      "Capacity must be a positive whole number.",
+    ),
     active: zod.boolean(),
   })
   .refine(
@@ -398,6 +405,7 @@ const ClassDialog = ({
                   id="capacity"
                   type="number"
                   min={1}
+                  step={1}
                   placeholder="e.g. 20"
                   {...field}
                 />

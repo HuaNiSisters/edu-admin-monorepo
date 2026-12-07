@@ -15,6 +15,15 @@ export function formatPhoneNumber(value: string | null | undefined): string {
     .join(" ");
 }
 
+/** Format an Australian mobile while limiting entry to ten digits. */
+export function formatPhoneNumberInput(value: string | null | undefined): string {
+  if (!value) return "";
+
+  const normalized = formatPhoneNumber(value);
+  const digits = normalized.replace(/\D/g, "").slice(0, 10);
+  return formatPhoneNumber(digits);
+}
+
 /** Convert an Australian mobile to E.164 for the SMS provider. */
 export function toSmsPhoneNumber(value: string | null | undefined): string | null {
   if (!value) return null;

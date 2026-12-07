@@ -73,6 +73,7 @@ const ClassAttendanceContent = ({ params }: ClassAttendancePageProps) => {
           if (termData.term_id) setSelectedTermId(termData.term_id);
         }}
         disabled={isPending}
+        inlineDateRange
       />
 
       <AttendanceTable classData={classData} term={selectedTerm} />

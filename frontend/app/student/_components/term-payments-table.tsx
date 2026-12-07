@@ -486,7 +486,6 @@ const TermPaymentsTable = ({
         <h3 className="text-lg font-semibold tracking-normal">Attendance</h3>
 
         <StudentAttendanceGrid
-          studentId={studentId}
           term={term}
           enrolments={enrolments}
           attendanceRecords={attendanceRecords}

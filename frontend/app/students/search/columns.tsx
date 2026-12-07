@@ -35,6 +35,9 @@ export const getColumns = (
           <span>Gender: {row.original.gender ?? "N/A"}</span>
           <span>Grade at school: {row.original.grade_at_school}</span>
           <span>School: {row.original.school}</span>
+          <span className="break-all">
+            Email: {row.original.email ?? "N/A"}
+          </span>
         </div>
         <div>
           <Badge

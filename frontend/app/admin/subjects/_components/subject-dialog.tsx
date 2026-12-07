@@ -33,20 +33,17 @@ interface SubjectDialogProps {
 }
 
 const subjectFormSchema = zod.object({
-  subjectName: zod.string().min(1, "Subject is required"),
-  grade: zod.string().refine(
-    (value) => {
-      const parsed = parseInt(value, 10);
-      return !isNaN(parsed) && parsed >= 1 && parsed <= 12;
-    },
-    { message: "Grade must be between 1 and 12" },
-  ),
+  subjectName: zod.string().trim().min(1, "Subject is required"),
+  grade: zod
+    .string()
+    .regex(/^(?:[1-9]|1[0-2])$/, "Grade must be a whole number from 1 to 12"),
   pricePerTerm: zod.string().refine(
     (value) => {
-      const parsed = parseInt(value, 10);
-      return !isNaN(parsed) && parsed >= 0;
+      if (!/^\d+(?:\.\d{1,2})?$/.test(value)) return false;
+      const price = Number(value);
+      return Number.isFinite(price) && price >= 0 && price <= 99_999_999.99;
     },
-    { message: "Price must be 0 or greater" },
+    { message: "Enter a price from 0 to 99,999,999.99 with up to 2 decimal places" },
   ),
   location: zod.string().nonempty("Location is required"),
 });
@@ -159,7 +156,14 @@ const SubjectDialog = ({
                   Grade
                   <span className="text-red-500">*</span>
                 </FieldLabel>
-                <Input id="subject-grade" type="number" {...field} />
+                <Input
+                  id="subject-grade"
+                  type="number"
+                  min={1}
+                  max={12}
+                  step={1}
+                  {...field}
+                />
                 {fieldState.invalid && (
                   <FieldError errors={[fieldState.error]} />
                 )}
@@ -199,7 +203,14 @@ const SubjectDialog = ({
                   Price per Term ($)
                   <span className="text-red-500">*</span>
                 </FieldLabel>
-                <Input id="subject-price-per-term" type="number" {...field} />
+                <Input
+                  id="subject-price-per-term"
+                  type="number"
+                  min={0}
+                  max={99_999_999.99}
+                  step="0.01"
+                  {...field}
+                />
                 {fieldState.invalid && (
                   <FieldError errors={[fieldState.error]} />
                 )}
