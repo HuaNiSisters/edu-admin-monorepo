@@ -30,6 +30,7 @@ import {
   HandCoins,
   MessageCircleQuestion,
   CalendarCheck,
+  CalendarDays,
   BookOpenText,
   GraduationCap,
   MessageSquareMore,
@@ -166,6 +167,18 @@ function AppSidebarContent() {
                     <Home />
                     <span>Home</span>
                   </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem key="timetable">
+                <SidebarMenuButton asChild>
+                  <a
+                    href="https://docs.google.com/spreadsheets/d/1m9y15x6ePLoP2fKZeRmkGZlsEvJSHoN1MzLocQsgy_k/edit?gid=2094550466#gid=2094550466"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <CalendarDays />
+                    <span>Timetable</span>
+                  </a>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>
