@@ -16,6 +16,7 @@ import SmsTemplateVariableSelector, {
   type SmsTemplateContext,
 } from "./sms-template-variable-selector";
 import type { SmsTemplateCategory } from "@/lib/api/types/sms";
+import { formatPhoneNumberInput, toSmsPhoneNumber } from "@/utils/phone-utils";
 import {
   Select,
   SelectContent,
@@ -94,6 +95,12 @@ const SMSTemplateData = ({
   }
 
   function sendTestSMS() {
+    const phoneNumber = toSmsPhoneNumber(toTestPhoneNumber);
+    if (!phoneNumber) {
+      toast.error("Enter a valid Australian mobile number.");
+      return;
+    }
+
     const sampleVariables = Object.fromEntries(
       templateVariables.map((variable) => [
         variable,
@@ -104,7 +111,7 @@ const SMSTemplateData = ({
     run(async () => {
       await smsService.sendSMSTemplateAsync(
         templateId,
-        toTestPhoneNumber.trim(),
+        phoneNumber,
         sampleVariables,
       );
       toast.success("Test SMS sent successfully!", {
@@ -205,9 +212,13 @@ const SMSTemplateData = ({
               <Input
                 id="test-phone-number"
                 type="tel"
+                inputMode="numeric"
+                maxLength={12}
                 placeholder="Enter phone number"
                 value={toTestPhoneNumber}
-                onChange={(event) => setToTestPhoneNumber(event.target.value)}
+                onChange={(event) =>
+                  setToTestPhoneNumber(formatPhoneNumberInput(event.target.value))
+                }
               />
             </div>
             <Button onClick={sendTestSMS} disabled={!toTestPhoneNumber.trim()}>

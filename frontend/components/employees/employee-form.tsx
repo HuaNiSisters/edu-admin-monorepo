@@ -63,7 +63,7 @@ const sections: { title: string; fields: EmployeeField[] }[] = [
         key: "emergency_contact_mobile",
         label: "Emergency contact mobile",
         type: "tel",
-        max: 40,
+        max: 12,
       },
     ],
   },
@@ -133,7 +133,7 @@ function valuesFrom(initial: EmployeeRecord): Record<string, string> {
         : String(value);
     if (field.type === "tel")
       values[field.key] =
-        field.key === "phone"
+        field.key === "phone" || field.key === "emergency_contact_mobile"
           ? formatPhoneNumberInput(values[field.key])
           : formatPhoneNumber(values[field.key]);
   }
@@ -158,9 +158,7 @@ export function EmployeeForm({
   const setValue = (key: string, value: string) => {
     const formatted =
       key === "phone" || key === "emergency_contact_mobile"
-        ? key === "phone"
-          ? formatPhoneNumberInput(value)
-          : formatPhoneNumber(value)
+        ? formatPhoneNumberInput(value)
         : value;
     setValues((current) => ({ ...current, [key]: formatted }));
     setMessage(null);

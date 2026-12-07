@@ -19,7 +19,14 @@ export const personalDetailsShape = {
   gender: z.enum(["", "female", "male", "other", "prefer_not_to_say"]).transform(value => value || null),
   address: optionalText(500),
   emergency_contact_name: optionalText(),
-  emergency_contact_mobile: optionalText(40),
+  emergency_contact_mobile: z
+    .string()
+    .trim()
+    .refine(
+      (value) => value.replace(/\D/g, "").length <= 10,
+      "Mobile number cannot exceed 10 digits.",
+    )
+    .transform((value) => value || null),
   high_school: optionalText(),
   university_course: optionalText(),
   working_with_children: optionalText(100),
