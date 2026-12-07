@@ -44,7 +44,7 @@ const SMSTemplateData = ({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [templateName, setTemplateName] = useState("");
   const [category, setCategory] = useState<SmsTemplateCategory>("owing");
-  const [toTestPhoneNumber, setToTestPhoneNumber] = useState("+61420398812");
+  const [toTestPhoneNumber, setToTestPhoneNumber] = useState("");
 
   const templateVariables = useMemo(
     () => getTemplateVariables(content),
@@ -104,7 +104,7 @@ const SMSTemplateData = ({
     run(async () => {
       await smsService.sendSMSTemplateAsync(
         templateId,
-        toTestPhoneNumber,
+        toTestPhoneNumber.trim(),
         sampleVariables,
       );
       toast.success("Test SMS sent successfully!", {
@@ -204,11 +204,15 @@ const SMSTemplateData = ({
               </label>
               <Input
                 id="test-phone-number"
+                type="tel"
+                placeholder="Enter phone number"
                 value={toTestPhoneNumber}
                 onChange={(event) => setToTestPhoneNumber(event.target.value)}
               />
             </div>
-            <Button onClick={sendTestSMS}>Send Test SMS</Button>
+            <Button onClick={sendTestSMS} disabled={!toTestPhoneNumber.trim()}>
+              Send Test SMS
+            </Button>
           </div>
         )}
       </div>
