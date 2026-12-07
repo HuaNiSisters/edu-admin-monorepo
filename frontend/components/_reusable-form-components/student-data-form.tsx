@@ -100,7 +100,7 @@ const studentFormDefaults: zod.infer<typeof formSchema> = {
   grade: "",
   school: "",
   location: "",
-  status: "Active",
+  status: "active",
   notes: "",
   mobile: "",
   suburb: "",
