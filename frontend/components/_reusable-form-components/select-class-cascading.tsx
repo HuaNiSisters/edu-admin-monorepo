@@ -1,17 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 import { ClassTimeWithSubjectAndTutor } from "@/lib/api/types";
 import { classService } from "@/lib/services";
 import { FieldLabel } from "@/components/ui/field";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { TabSelect } from "./tab-select";
 import { formatValuesRemoveUnderscores } from "@/utils/text-utils";
 
 const isNonEmptyString = (value: string | null | undefined): value is string =>
@@ -84,6 +78,7 @@ export function SelectClassCascading({
   onChange,
   disabled,
 }: SelectClassCascadingProps) {
+  const id = useId();
   const [classes, setClasses] = useState<ClassTimeWithSubjectAndTutor[]>([]);
   const [selectedGrade, setSelectedGrade] = useState("");
   const [selectedSubject, setSelectedSubject] = useState("");
@@ -148,8 +143,12 @@ export function SelectClassCascading({
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <div className="grid gap-2">
-        <FieldLabel>Grade</FieldLabel>
-        <Select
+        <FieldLabel htmlFor={`${id}-grade`}>Grade</FieldLabel>
+        <TabSelect
+          id={`${id}-grade`}
+          label="Grade"
+          placeholder="Select grade"
+          options={grades.map((grade) => ({ value: grade, label: `Grade ${grade}` }))}
           value={selectedGrade}
           onValueChange={(grade) => {
             setSelectedGrade(grade);
@@ -158,23 +157,16 @@ export function SelectClassCascading({
             onChange("");
           }}
           disabled={disabled}
-        >
-          <SelectTrigger>
-            <SelectValue placeholder="Select grade" />
-          </SelectTrigger>
-          <SelectContent>
-            {grades.map((grade) => (
-              <SelectItem key={grade} value={grade}>
-                Grade {grade}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        />
       </div>
 
       <div className="grid gap-2">
-        <FieldLabel>Subject</FieldLabel>
-        <Select
+        <FieldLabel htmlFor={`${id}-subject`}>Subject</FieldLabel>
+        <TabSelect
+          id={`${id}-subject`}
+          label="Subject"
+          placeholder="Select subject"
+          options={subjects.map((subject) => ({ value: subject, label: subject }))}
           value={selectedSubject}
           onValueChange={(subject) => {
             setSelectedSubject(subject);
@@ -182,62 +174,42 @@ export function SelectClassCascading({
             onChange("");
           }}
           disabled={disabled || !selectedGrade}
-        >
-          <SelectTrigger>
-            <SelectValue placeholder="Select subject" />
-          </SelectTrigger>
-          <SelectContent>
-            {subjects.map((subject) => (
-              <SelectItem key={subject} value={subject}>
-                {subject}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        />
       </div>
 
       <div className="grid gap-2">
-        <FieldLabel>Location</FieldLabel>
-        <Select
+        <FieldLabel htmlFor={`${id}-location`}>Location</FieldLabel>
+        <TabSelect
+          id={`${id}-location`}
+          label="Location"
+          placeholder="Select location"
+          options={locations.map((location) => ({
+            value: location,
+            label: formatValuesRemoveUnderscores(location),
+          }))}
           value={selectedLocation}
           onValueChange={(location) => {
             setSelectedLocation(location);
             onChange("");
           }}
           disabled={disabled || !selectedSubject}
-        >
-          <SelectTrigger>
-            <SelectValue placeholder="Select location" />
-          </SelectTrigger>
-          <SelectContent>
-            {locations.map((location) => (
-              <SelectItem key={location} value={location}>
-                {formatValuesRemoveUnderscores(location)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        />
       </div>
 
       <div className="grid gap-2">
-        <FieldLabel>Class</FieldLabel>
-        <Select
+        <FieldLabel htmlFor={`${id}-class`}>Class</FieldLabel>
+        <TabSelect
+          id={`${id}-class`}
+          label="Class"
+          placeholder="Select class"
+          options={matchingClasses.map((classTime) => ({
+            value: classTime.class_id,
+            label: `${classTime.day_of_week} ${classTime.start_time} - ${classTime.end_time}${classTime.tutor ? ` (${classTime.tutor})` : ""}`,
+          }))}
           value={value}
           onValueChange={onChange}
           disabled={disabled || !selectedLocation}
-        >
-          <SelectTrigger>
-            <SelectValue placeholder="Select class" />
-          </SelectTrigger>
-          <SelectContent>
-            {matchingClasses.map((classTime) => (
-              <SelectItem key={classTime.class_id} value={classTime.class_id}>
-                {classTime.day_of_week} {classTime.start_time} - {classTime.end_time}
-                {classTime.tutor ? ` (${classTime.tutor})` : ""}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        />
       </div>
     </div>
   );

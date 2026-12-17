@@ -4,13 +4,7 @@ import { termService } from "@/lib/services";
 import { useAsync } from "@/hooks/use-async";
 
 import { DateRangePicker } from "../ui/date-range-picker";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "../ui/select";
+import { TabSelect } from "./tab-select";
 import { Term } from "@/lib/api/types";
 import { Badge } from "../ui/badge";
 import { dateIsInThePast } from "@/utils/date-utils";
@@ -36,7 +30,7 @@ interface SelectTermProps {
 }
 
 const SelectTerm = (props: SelectTermProps) => {
-  const { value, onChange, disabled } = props;
+  const { onChange, disabled } = props;
 
   const minYear = MIN_YEAR;
   const maxYear = MAX_YEAR;
@@ -193,37 +187,29 @@ const SelectTerm = (props: SelectTermProps) => {
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
         <span className="shrink-0">Year:</span>
-        <Select
+        <TabSelect
+          label="Year"
+          placeholder="Select a year"
           value={`${selectedYear}`}
           onValueChange={(yearStr) => setSelectedYear(parseInt(yearStr))}
-        >
-          <SelectTrigger>
-            <SelectValue placeholder="Select a year" />
-          </SelectTrigger>
-          <SelectContent>
-            {selectableYears.map((year) => (
-              <SelectItem key={year} value={year.toString()}>
-                {year.toString()}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          options={selectableYears.map((year) => ({
+            value: year.toString(),
+            label: year.toString(),
+          }))}
+          disabled={disabled}
+        />
         <span className="shrink-0">Term:</span>
-        <Select
+        <TabSelect
+          label="Term"
+          placeholder="Select a term number"
           value={`${selectedTermNumber}`}
           onValueChange={(value) => setSelectedTermNumber(parseInt(value))}
-        >
-          <SelectTrigger>
-            <SelectValue placeholder="Select a term number" />
-          </SelectTrigger>
-          <SelectContent>
-            {selectableTermNumbers.map((termNumber) => (
-              <SelectItem key={termNumber} value={termNumber.toString()}>
-                {termNumber.toString()}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          options={selectableTermNumbers.map((termNumber) => ({
+            value: termNumber.toString(),
+            label: termNumber.toString(),
+          }))}
+          disabled={disabled}
+        />
 
         {!getTermStatus() ? null : (
           <Badge variant="outline" className="text-xs py-0">
