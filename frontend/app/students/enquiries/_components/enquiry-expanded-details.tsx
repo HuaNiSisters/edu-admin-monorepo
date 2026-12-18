@@ -1,5 +1,6 @@
 import { Enquiry } from "@/lib/api/types/enquiry";
 import { formatPhoneNumber } from "@/utils/phone-utils";
+import { enquiryCreatorName } from "@/lib/utils/enquiry-creators";
 
 function formatTimestamp(value: string | null) {
   if (!value) return "—";
@@ -27,7 +28,7 @@ export function EnquiryExpandedDetails({ enquiry }: { enquiry: Enquiry }) {
     ["Hear about us", enquiry.hear_about_us],
     ["Reference", enquiry.reference],
     ["Created at", formatTimestamp(enquiry.created_at)],
-    ["Created by", enquiry.created_by],
+    ["Created by", enquiryCreatorName(enquiry)],
   ];
 
   return (
