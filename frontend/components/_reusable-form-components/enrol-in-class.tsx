@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { ReusableDialog } from "@/components/_reusable/reuseable-dialog";
-import EnrolDataForm, { EnrolDataFormHandle } from "./enrol-data-form";
+import EnrolDataForm, { EnrolDataFormHandle, EnrolmentSelection } from "./enrol-data-form";
 
 interface EnrolInClassProps {
   studentId?: string;
@@ -21,7 +21,7 @@ interface EnrolInClassProps {
   }) => Promise<void> | void;
   onOpen: () => void;
   onClose: () => void;
-  afterSubmit?: () => void;
+  afterSubmit?: (data: EnrolmentSelection) => void;
 }
 
 export default function EnrolInClass({

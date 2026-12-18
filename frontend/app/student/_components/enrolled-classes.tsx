@@ -29,6 +29,9 @@ export default function EnrolledClasses({
   onStudentDataChanged,
 }: EnrolledClassesProps) {
   const [isEnrolDialogOpen, setIsEnrolDialogOpen] = useState(false);
+  const [collapsedTermIds, setCollapsedTermIds] = useState<Set<string>>(
+    () => new Set(),
+  );
   const [enrolments, setEnrolments] = useState<EnrolmentWithClassAndTerm[]>([]);
   const [payments, setPayments] = useState<PaymentWithDetails[]>([]);
   const [attendanceRecords, setAttendanceRecords] = useState<Attendance[]>([]);
@@ -111,8 +114,15 @@ export default function EnrolledClasses({
             studentId={studentId}
             isOpen={isEnrolDialogOpen}
             onOpen={() => setIsEnrolDialogOpen(true)}
-            onClose={() => {
+            onClose={() => setIsEnrolDialogOpen(false)}
+            afterSubmit={({ termId }) => {
               setIsEnrolDialogOpen(false);
+              setCollapsedTermIds((current) => {
+                if (!current.has(termId)) return current;
+                const updated = new Set(current);
+                updated.delete(termId);
+                return updated;
+              });
               run(fetchEnrolments);
             }}
           />
@@ -131,7 +141,18 @@ export default function EnrolledClasses({
 
             return (
               <div key={term.term_id} className="mb-2">
-                <Collapsible className="rounded-md data-[state=open]:bg-muted">
+                <Collapsible
+                  className="rounded-md data-[state=open]:bg-muted"
+                  open={!collapsedTermIds.has(term.term_id)}
+                  onOpenChange={(open) => {
+                    setCollapsedTermIds((current) => {
+                      const updated = new Set(current);
+                      if (open) updated.delete(term.term_id);
+                      else updated.add(term.term_id);
+                      return updated;
+                    });
+                  }}
+                >
                   <CollapsibleTrigger asChild>
                     <Button
                       variant="ghost"

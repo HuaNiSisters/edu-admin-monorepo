@@ -136,6 +136,9 @@ const StudentDataForm = ({
   const [pendingEnrolments, setPendingEnrolments] = useState<
     PendingEnrolment[]
   >([]);
+  const [collapsedPendingTermIds, setCollapsedPendingTermIds] = useState<Set<string>>(
+    () => new Set(),
+  );
   const [editingPendingEnrolment, setEditingPendingEnrolment] =
     useState<PendingEnrolment | null>(null);
 
@@ -390,6 +393,7 @@ const StudentDataForm = ({
   const resetForm = () => {
     form.reset();
     setPendingEnrolments([]);
+    setCollapsedPendingTermIds(new Set());
     setEditingPendingEnrolment(null);
     setIsEnrolDialogOpen(false);
   };
@@ -821,13 +825,32 @@ const StudentDataForm = ({
                   editingPendingEnrolment ? "Save changes" : "Add class"
                 }
                 onEnrol={addClassToEnrolment}
-                afterSubmit={closeEnrolDialog}
+                afterSubmit={({ termId }) => {
+                  setCollapsedPendingTermIds((current) => {
+                    if (!current.has(termId)) return current;
+                    const updated = new Set(current);
+                    updated.delete(termId);
+                    return updated;
+                  });
+                  closeEnrolDialog();
+                }}
               />
             </div>
 
             {pendingEnrolmentsByTerm.map(({ term, enrolments }) => (
               <div key={term.term_id} className="mt-4">
-                <Collapsible className="rounded-md data-[state=open]:bg-muted">
+                <Collapsible
+                  className="rounded-md data-[state=open]:bg-muted"
+                  open={!collapsedPendingTermIds.has(term.term_id)}
+                  onOpenChange={(open) => {
+                    setCollapsedPendingTermIds((current) => {
+                      const updated = new Set(current);
+                      if (open) updated.delete(term.term_id);
+                      else updated.add(term.term_id);
+                      return updated;
+                    });
+                  }}
+                >
                   <CollapsibleTrigger asChild>
                     <Button
                       type="button"
