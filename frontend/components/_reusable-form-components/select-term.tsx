@@ -1,16 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { termService } from "@/lib/services";
 import { useAsync } from "@/hooks/use-async";
 
 import { DateRangePicker } from "../ui/date-range-picker";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "../ui/select";
+import { TabSelect } from "./tab-select";
 import { Term } from "@/lib/api/types";
 import { Badge } from "../ui/badge";
 import { dateIsInThePast } from "@/utils/date-utils";
@@ -24,7 +18,7 @@ const MAX_YEAR = parseInt(
 const N_TERMS = parseInt(process.env.N_TERMS || "5");
 
 enum TermStatus {
-  NEW = "New",
+  FUTURE = "Future",
   CURRENT = "Current",
   PAST = "Past",
 }
@@ -38,6 +32,10 @@ interface SelectTermProps {
 
 const SelectTerm = (props: SelectTermProps) => {
   const { value, onChange, disabled, inlineDateRange = false } = props;
+  const valueRef = useRef(value);
+  const onChangeRef = useRef(onChange);
+  valueRef.current = value;
+  onChangeRef.current = onChange;
 
   const minYear = MIN_YEAR;
   const maxYear = MAX_YEAR;
@@ -93,10 +91,11 @@ const SelectTerm = (props: SelectTermProps) => {
   };
 
   const getTermStatus = (): TermStatus | undefined => {
+    if (!selectedYear || !selectedTermNumber) return undefined;
     if (dateIsInThePast(new Date(selectedYear!, 11, 31)))
       return TermStatus.PAST;
     const term = findExistingTerm(selectedYear!, selectedTermNumber!);
-    if (!term) return TermStatus.NEW;
+    if (!term) return TermStatus.FUTURE;
     if (termIsCurrent(term)) return TermStatus.CURRENT;
 
     const now = new Date();
@@ -105,6 +104,7 @@ const SelectTerm = (props: SelectTermProps) => {
 
     if (start <= now && now <= end) return TermStatus.CURRENT;
     if (end < now) return TermStatus.PAST;
+    return TermStatus.FUTURE;
   };
 
   useEffect(() => {
@@ -113,75 +113,68 @@ const SelectTerm = (props: SelectTermProps) => {
       const data = await termService.getTermsAsync();
       setAllTerms(data);
 
-      // Determine which is the current term and set it as the default
-      const currentTerm = data.find(termIsCurrent);
+      const selectedTerm = valueRef.current
+        ? data.find((term) => term.term_id === valueRef.current)
+        : data.find(termIsCurrent);
       setSelectedYear(
-        currentTerm ? currentTerm.year : new Date().getFullYear(),
+        selectedTerm ? selectedTerm.year : new Date().getFullYear(),
       );
-      setSelectedTermNumber(currentTerm ? currentTerm.name : undefined);
+      setSelectedTermNumber(selectedTerm?.name);
       selectSelectedTermStartDate(
-        currentTerm ? new Date(currentTerm.start_date) : new Date(),
+        selectedTerm ? new Date(selectedTerm.start_date) : new Date(),
       );
       setSelectedTermEndDate(
-        currentTerm
-          ? new Date(currentTerm.end_date)
+        selectedTerm
+          ? new Date(selectedTerm.end_date)
           : new Date(new Date().getFullYear(), 11, 31),
       );
+      if (selectedTerm && !valueRef.current) onChangeRef.current?.(selectedTerm);
     });
   }, [run]);
 
   useEffect(() => {
-    if (!selectedYear) return;
-    // Set the min and max date on the date picker
-    const firstOfSelectedyear = new Date(selectedYear!, 0, 1);
-    const endOfSelectedYear = new Date(selectedYear!, 11, 31);
-    setMinDate(firstOfSelectedyear);
-    setMaxDate(endOfSelectedYear);
-
-    selectSelectedTermStartDate(firstOfSelectedyear);
-    setSelectedTermEndDate(endOfSelectedYear);
-  }, [selectedYear]);
+    const term = allTerms.find((item) => item.term_id === value);
+    if (!term) return;
+    setSelectedYear(term.year);
+    setSelectedTermNumber(term.name);
+    selectSelectedTermStartDate(new Date(term.start_date));
+    setSelectedTermEndDate(new Date(term.end_date));
+  }, [allTerms, value]);
 
   useEffect(() => {
-    // When the term changes, and there is a year, set the selectable dates
-    if (!!selectedTermNumber && !!selectedYear) {
-      // See if there is already a term with the year and number
-      const foundTerm = findExistingTerm(selectedYear, selectedTermNumber);
-      if (foundTerm) {
-        selectSelectedTermStartDate(new Date(foundTerm.start_date));
-        setSelectedTermEndDate(new Date(foundTerm.end_date));
-        onChange?.({
-          term_id: foundTerm.term_id,
-          year: selectedYear,
-          name: selectedTermNumber,
-          start_date: selectedTermStartDate?.toISOString(),
-          end_date: selectedTermEndDate?.toISOString(),
-        });
-        return;
-      }
+    if (!selectedYear) return;
+    setMinDate(new Date(selectedYear, 0, 1));
+    setMaxDate(new Date(selectedYear, 11, 31));
+  }, [selectedYear]);
 
-      if (getTermStatus() === TermStatus.PAST) return;
+  const selectTerm = (year: number, termNumber: number | undefined) => {
+    setSelectedYear(year);
+    setSelectedTermNumber(termNumber);
+    if (!termNumber) return;
 
-      const lastTerm = getTermWithLargestDate();
-      const lastTermEndDate = lastTerm
-        ? new Date(lastTerm.end_date)
-        : new Date();
-      const defaultStartDate = new Date(selectedYear, 0, 1);
-      const defaultEndDate = new Date(selectedYear, 11, 31);
-      selectSelectedTermStartDate(
-        lastTermEndDate > defaultStartDate
-          ? addDays(lastTermEndDate, 1)
-          : defaultStartDate,
-      );
-      setSelectedTermEndDate(defaultEndDate);
-      onChange?.({
-        year: selectedYear,
-        name: selectedTermNumber,
-        start_date: selectedTermStartDate?.toISOString(),
-        end_date: selectedTermEndDate?.toISOString(),
-      });
+    const foundTerm = findExistingTerm(year, termNumber);
+    if (foundTerm) {
+      selectSelectedTermStartDate(new Date(foundTerm.start_date));
+      setSelectedTermEndDate(new Date(foundTerm.end_date));
+      onChange?.(foundTerm);
+      return;
     }
-  }, [selectedTermNumber, selectedYear]);
+    if (year < new Date().getFullYear()) return;
+
+    const lastTerm = getTermWithLargestDate();
+    const yearStart = new Date(year, 0, 1);
+    const lastTermEnd = lastTerm ? new Date(lastTerm.end_date) : new Date();
+    const start = lastTermEnd > yearStart ? addDays(lastTermEnd, 1) : yearStart;
+    const end = new Date(year, 11, 31);
+    selectSelectedTermStartDate(start);
+    setSelectedTermEndDate(end);
+    onChange?.({
+      year,
+      name: termNumber,
+      start_date: start.toISOString(),
+      end_date: end.toISOString(),
+    });
+  };
 
   const disableEditTermDates = () => {
     // only allow selecting current term for now
@@ -200,37 +193,29 @@ const SelectTerm = (props: SelectTermProps) => {
     >
       <div className="flex flex-wrap items-center gap-2">
         <span className="shrink-0">Year:</span>
-        <Select
-          value={`${selectedYear}`}
-          onValueChange={(yearStr) => setSelectedYear(parseInt(yearStr))}
-        >
-          <SelectTrigger>
-            <SelectValue placeholder="Select a year" />
-          </SelectTrigger>
-          <SelectContent>
-            {selectableYears.map((year) => (
-              <SelectItem key={year} value={year.toString()}>
-                {year.toString()}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <TabSelect
+          label="Year"
+          placeholder="Select a year"
+          value={selectedYear?.toString() ?? ""}
+          onValueChange={(yearStr) => selectTerm(parseInt(yearStr), selectedTermNumber)}
+          options={selectableYears.map((year) => ({
+            value: year.toString(),
+            label: year.toString(),
+          }))}
+          disabled={disabled}
+        />
         <span className="shrink-0">Term:</span>
-        <Select
-          value={`${selectedTermNumber}`}
-          onValueChange={(value) => setSelectedTermNumber(parseInt(value))}
-        >
-          <SelectTrigger>
-            <SelectValue placeholder="Select a term number" />
-          </SelectTrigger>
-          <SelectContent>
-            {selectableTermNumbers.map((termNumber) => (
-              <SelectItem key={termNumber} value={termNumber.toString()}>
-                {termNumber.toString()}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <TabSelect
+          label="Term"
+          placeholder="Select a term number"
+          value={selectedTermNumber?.toString() ?? ""}
+          onValueChange={(term) => selectedYear && selectTerm(selectedYear, parseInt(term))}
+          options={selectableTermNumbers.map((termNumber) => ({
+            value: termNumber.toString(),
+            label: termNumber.toString(),
+          }))}
+          disabled={disabled}
+        />
 
         {!getTermStatus() ? null : (
           <Badge variant="outline" className="text-xs py-0">

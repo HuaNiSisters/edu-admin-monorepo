@@ -26,7 +26,7 @@ const SelectGender = (props: SelectGenderProps) => {
   return (
     <Select value={value} onValueChange={onChange} disabled={props.disabled}>
       <SelectTrigger>
-        <SelectValue placeholder="Select a gender" />
+        <SelectValue />
       </SelectTrigger>
       <SelectContent>
         <SelectGroup>

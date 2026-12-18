@@ -29,6 +29,10 @@ export default function EnrolledClasses({
   onStudentDataChanged,
 }: EnrolledClassesProps) {
   const [isEnrolDialogOpen, setIsEnrolDialogOpen] = useState(false);
+  const [expandedTerm, setExpandedTerm] = useState<{
+    studentId: string;
+    termId: string | null;
+  } | null>(null);
   const [enrolments, setEnrolments] = useState<EnrolmentWithClassAndTerm[]>([]);
   const [payments, setPayments] = useState<PaymentWithDetails[]>([]);
   const [attendanceRecords, setAttendanceRecords] = useState<Attendance[]>([]);
@@ -102,6 +106,12 @@ export default function EnrolledClasses({
     );
   };
 
+  const enrolledTerms = getTermsWhereEnrolled(enrolments);
+  const expandedTermId =
+    expandedTerm?.studentId === studentId
+      ? expandedTerm.termId
+      : enrolledTerms[0]?.term_id;
+
   return (
     <div>
       <div className="py-4">
@@ -111,8 +121,10 @@ export default function EnrolledClasses({
             studentId={studentId}
             isOpen={isEnrolDialogOpen}
             onOpen={() => setIsEnrolDialogOpen(true)}
-            onClose={() => {
+            onClose={() => setIsEnrolDialogOpen(false)}
+            afterSubmit={() => {
               setIsEnrolDialogOpen(false);
+              setExpandedTerm(null);
               run(fetchEnrolments);
             }}
           />
@@ -121,9 +133,9 @@ export default function EnrolledClasses({
 
       {isPending && <div>Loading enrolments...</div>}
       {!isPending && enrolments.length === 0 && <div>No enrolments found.</div>}
-      {getTermsWhereEnrolled(enrolments).length > 0 && (
+      {enrolledTerms.length > 0 && (
         <div className="mb-4">
-          {getTermsWhereEnrolled(enrolments).map((term) => {
+          {enrolledTerms.map((term) => {
             const termEnrolments = getEnrolmentsForTerm(
               enrolments,
               term.term_id,
@@ -131,7 +143,16 @@ export default function EnrolledClasses({
 
             return (
               <div key={term.term_id} className="mb-2">
-                <Collapsible className="rounded-md data-[state=open]:bg-muted">
+                <Collapsible
+                  className="rounded-md data-[state=open]:bg-muted"
+                  open={expandedTermId === term.term_id}
+                  onOpenChange={(open) =>
+                    setExpandedTerm({
+                      studentId,
+                      termId: open ? term.term_id : null,
+                    })
+                  }
+                >
                   <CollapsibleTrigger asChild>
                     <Button
                       variant="ghost"
