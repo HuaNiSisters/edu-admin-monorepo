@@ -49,6 +49,7 @@ export default function EnrolInClass({
         onConfirm={() => formRef.current?.submit()}
         confirmText={confirmText}
         contentClassName="sm:max-w-3xl"
+        focusTitleOnOpen
       >
         {isOpen && (
           <EnrolDataForm
