@@ -58,11 +58,14 @@ const formSchema = zod.object({
     .string()
     .min(1, "Email is required")
     .email("Invalid email address"),
-  // grade: zod.number().min(7).max(12), // Hard-coded range validation check
-  grade: zod.string().refine((value) => {
-    const parsed = parseInt(value, 10);
-    return !isNaN(parsed) && parsed >= 1 && parsed <= 12;
-  }),
+  grade: zod
+    .string()
+    .min(1, "Grade at school is required")
+    .refine(
+      (value) =>
+        !value || (/^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= 12),
+      "Grade at school must be between 1 and 12",
+    ),
   school: zod.string().min(1, "School is required"),
   suburb: zod.string().min(1, "Suburb is required"),
   location: zod.string().nonempty("Location is required"),
