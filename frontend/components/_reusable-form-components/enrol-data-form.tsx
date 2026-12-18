@@ -163,11 +163,6 @@ export default function EnrolDataForm({
         end_date: termData.end_date!,
       });
       termId = newlyCreatedTerm.term_id;
-    } else {
-      await termService.updateTermAsync(termData.term_id!, {
-        start_date: termData.start_date!,
-        end_date: termData.end_date!,
-      });
     }
     form.setValue("termId", termId);
   };

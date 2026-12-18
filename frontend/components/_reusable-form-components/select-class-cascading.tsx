@@ -100,9 +100,9 @@ export function SelectClassCascading({
       (classTime) => classTime.class_id === value,
     );
     if (!matchedClass) return;
-    setSelectedGrade((prev) => prev || toSelectValue(matchedClass.grade));
-    setSelectedSubject((prev) => prev || matchedClass.subject_name || "");
-    setSelectedLocation((prev) => prev || matchedClass.location || "");
+    setSelectedGrade(toSelectValue(matchedClass.grade));
+    setSelectedSubject(matchedClass.subject_name || "");
+    setSelectedLocation(matchedClass.location || "");
   }, [value, classes]);
 
   const grades = Array.from(
@@ -164,6 +164,7 @@ export function SelectClassCascading({
           options={grades.map((grade) => ({ value: grade, label: `Grade ${grade}` }))}
           value={selectedGrade}
           onValueChange={(grade) => {
+            if (grade === selectedGrade) return;
             setSelectedGrade(grade);
             setSelectedSubject("");
             setSelectedLocation("");
@@ -187,6 +188,7 @@ export function SelectClassCascading({
           options={subjects.map((subject) => ({ value: subject, label: subject }))}
           value={selectedSubject}
           onValueChange={(subject) => {
+            if (subject === selectedSubject) return;
             setSelectedSubject(subject);
             setSelectedLocation("");
             onChange("");
@@ -212,6 +214,7 @@ export function SelectClassCascading({
           }))}
           value={selectedLocation}
           onValueChange={(location) => {
+            if (location === selectedLocation) return;
             setSelectedLocation(location);
             onChange("");
           }}

@@ -65,7 +65,9 @@ export function TabSelect({
   return (
     <Select
       value={value}
-      onValueChange={onValueChange}
+      onValueChange={(nextValue) => {
+        if (nextValue) onValueChange(nextValue);
+      }}
       disabled={disabled}
       open={open}
       onOpenChange={(nextOpen) => {
