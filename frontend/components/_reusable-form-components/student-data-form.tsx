@@ -88,7 +88,7 @@ const studentFormDefaults: zod.infer<typeof formSchema> = {
   grade: "",
   school: "",
   location: "",
-  status: "Active",
+  status: "active",
   notes: "",
   mobile: "",
   suburb: "",
@@ -451,12 +451,7 @@ const StudentDataForm = ({
                   First name
                   <span className="text-red-500">*</span>
                 </FieldLabel>
-                <Input
-                  id="student-name"
-                  placeholder="Student's First Name"
-                  {...field}
-                  disabled={isViewingMode}
-                />
+                <Input id="student-name" {...field} disabled={isViewingMode} />
                 {fieldState.invalid && (
                   <FieldError errors={[fieldState.error]} />
                 )}
@@ -474,7 +469,6 @@ const StudentDataForm = ({
                 </FieldLabel>
                 <Input
                   id="student-last-name"
-                  placeholder="Student's Last Name"
                   {...field}
                   disabled={isViewingMode}
                 />
@@ -516,7 +510,6 @@ const StudentDataForm = ({
                 </FieldLabel>
                 <Input
                   id="student-mobile"
-                  placeholder="Student's Mobile Number"
                   {...field}
                   type="tel"
                   inputMode="numeric"
@@ -686,13 +679,10 @@ const StudentDataForm = ({
               )}
             />
           </div>
-
         </section>
 
         <section className="space-y-5">
-          <div className="text-xl font-bold">
-            Parents&apos; Details
-          </div>
+          <div className="text-xl font-bold">Parents&apos; Details</div>
           <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
             <Controller
               name="parent1FullName"
@@ -743,7 +733,10 @@ const StudentDataForm = ({
             />
             <ParentEmailField
               label="Parent 1 Email"
-              input={{ ...form.register("parent1Email"), disabled: isViewingMode }}
+              input={{
+                ...form.register("parent1Email"),
+                disabled: isViewingMode,
+              }}
               error={form.formState.errors.parent1Email?.message}
             />
           </div>
@@ -795,7 +788,10 @@ const StudentDataForm = ({
             />
             <ParentEmailField
               label="Parent 2 Email"
-              input={{ ...form.register("parent2Email"), disabled: isViewingMode }}
+              input={{
+                ...form.register("parent2Email"),
+                disabled: isViewingMode,
+              }}
               error={form.formState.errors.parent2Email?.message}
             />
           </div>
