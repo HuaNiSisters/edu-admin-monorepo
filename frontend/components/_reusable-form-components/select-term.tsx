@@ -18,7 +18,7 @@ const MAX_YEAR = parseInt(
 const N_TERMS = parseInt(process.env.N_TERMS || "5");
 
 enum TermStatus {
-  NEW = "New",
+  FUTURE = "Future",
   CURRENT = "Current",
   PAST = "Past",
 }
@@ -86,10 +86,11 @@ const SelectTerm = (props: SelectTermProps) => {
   };
 
   const getTermStatus = (): TermStatus | undefined => {
+    if (!selectedYear || !selectedTermNumber) return undefined;
     if (dateIsInThePast(new Date(selectedYear!, 11, 31)))
       return TermStatus.PAST;
     const term = findExistingTerm(selectedYear!, selectedTermNumber!);
-    if (!term) return TermStatus.NEW;
+    if (!term) return TermStatus.FUTURE;
     if (termIsCurrent(term)) return TermStatus.CURRENT;
 
     const now = new Date();
@@ -98,6 +99,7 @@ const SelectTerm = (props: SelectTermProps) => {
 
     if (start <= now && now <= end) return TermStatus.CURRENT;
     if (end < now) return TermStatus.PAST;
+    return TermStatus.FUTURE;
   };
 
   useEffect(() => {
