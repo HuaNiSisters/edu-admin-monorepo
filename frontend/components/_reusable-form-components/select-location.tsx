@@ -21,7 +21,7 @@ const SelectLocation = (props: SelectLocationProps) => {
   return (
     <Select value={value} onValueChange={onChange} disabled={disabled}>
       <SelectTrigger>
-        <SelectValue placeholder="Select a location" />
+        <SelectValue />
       </SelectTrigger>
       <SelectContent>
         <SelectGroup>
