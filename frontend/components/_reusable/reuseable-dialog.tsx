@@ -67,11 +67,11 @@ export const ReusableDialog = ({
 
         <DialogFooter>
           {canCancel && (
-            <Button variant="outline" onClick={onCancel}>
+            <Button type="button" variant="outline" onClick={onCancel}>
               {cancelText}
             </Button>
           )}
-          <Button onClick={onConfirm} disabled={confirmDisabled} className="btn btn-primary">
+          <Button type="button" onClick={onConfirm} disabled={confirmDisabled} className="btn btn-primary">
             {confirmText}
           </Button>
         </DialogFooter>
