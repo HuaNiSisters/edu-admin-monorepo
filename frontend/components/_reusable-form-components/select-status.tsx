@@ -7,8 +7,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import type { ComponentProps } from "react";
 
 interface SelectStatusProps {
+  triggerProps?: ComponentProps<typeof SelectTrigger>;
   options: string[];
   value?: string;
   onChange?: (value: string) => void;
@@ -16,7 +18,7 @@ interface SelectStatusProps {
 }
 
 const SelectStatus = (props: SelectStatusProps) => {
-  const { options, value, onChange, disabled } = props;
+  const { triggerProps, options, value, onChange, disabled } = props;
 
   const mapValueToLabel: Record<string, string> = {
     active: "Active",
@@ -25,7 +27,7 @@ const SelectStatus = (props: SelectStatusProps) => {
 
   return (
     <Select value={value} onValueChange={onChange} disabled={disabled}>
-      <SelectTrigger>
+      <SelectTrigger {...triggerProps} className="w-full min-w-0">
         <SelectValue placeholder="Select a status" />
       </SelectTrigger>
       <SelectContent>
