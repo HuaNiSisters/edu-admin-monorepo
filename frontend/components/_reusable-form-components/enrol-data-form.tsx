@@ -90,67 +90,65 @@ export default function EnrolDataForm({
     afterSubmit?.(data);
   }
 
-  useImperativeHandle(ref, () => ({
-    submit() {
-      setShowClassErrors(true);
-      form.handleSubmit((data) => {
-        run(async () => {
-          if (studentId) {
-            const existingEnrolments =
-              await enrolmentService.getEnrolmentsByStudentIdAsync(studentId);
-            const alreadyEnrolled = existingEnrolments.some(
-              (enrolment) =>
-                enrolment.class_id === data.classId &&
-                enrolment.term_id === data.termId,
-            );
+  function submitEnrolment() {
+    setShowClassErrors(true);
+    void form.handleSubmit((data) => {
+      run(async () => {
+        if (studentId) {
+          const existingEnrolments =
+            await enrolmentService.getEnrolmentsByStudentIdAsync(studentId);
+          const alreadyEnrolled = existingEnrolments.some(
+            (enrolment) =>
+              enrolment.class_id === data.classId &&
+              enrolment.term_id === data.termId,
+          );
 
-            if (alreadyEnrolled) {
+          if (alreadyEnrolled) {
+            form.setError("classId", {
+              type: "validate",
+              message:
+                "This class has already been added for the selected term.",
+            });
+            return;
+          }
+        }
+
+        if (onEnrol) {
+          // Deferred/local mode: let the caller decide what to do with
+          // the selection (e.g. add to a pending list) instead of
+          // hitting the enrolment API directly.
+          try {
+            await onEnrol(data);
+          } catch (error) {
+            if (
+              error instanceof Error &&
+              error.message ===
+                "This class has already been added for the selected term."
+            ) {
               form.setError("classId", {
                 type: "validate",
-                message:
-                  "This class has already been added for the selected term.",
+                message: error.message,
               });
               return;
             }
+
+            throw error;
           }
+        } else {
+          await enrolmentService.enrolAsync({
+            studentId: studentId!,
+            classId: data.classId,
+            termId: data.termId,
+            classStartDate: data.classStartDate,
+          });
+        }
 
-          if (onEnrol) {
-            // Deferred/local mode: let the caller decide what to do with
-            // the selection (e.g. add to a pending list) instead of
-            // hitting the enrolment API directly.
-            try {
-              await onEnrol(data);
-            } catch (error) {
-              if (
-                error instanceof Error &&
-                error.message ===
-                  "This class has already been added for the selected term."
-              ) {
-                form.setError("classId", {
-                  type: "validate",
-                  message: error.message,
-                });
-                return;
-              }
+        await onSubmit(data);
+      });
+    })();
+  }
 
-              throw error;
-            }
-          } else {
-            await enrolmentService.enrolAsync({
-              studentId: studentId!,
-              classId: data.classId,
-              termId: data.termId,
-              classStartDate: data.classStartDate,
-            });
-          }
-
-          // try-catch
-          // if no errors, then call onSubmit
-          onSubmit(data);
-        });
-      })();
-    },
-  }));
+  useImperativeHandle(ref, () => ({ submit: submitEnrolment }));
 
   const onTermChange = async (termData: Partial<Term>) => {
     console.log({ termData });
@@ -169,7 +167,15 @@ export default function EnrolDataForm({
 
   return (
     <div>
-      <form id="enrol-data-form" className="w-full flex flex-col gap-4">
+      <form
+        id="enrol-data-form"
+        className="w-full flex flex-col gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          submitEnrolment();
+        }}
+      >
         <div className="w-full">
           <Controller
             name="classId"

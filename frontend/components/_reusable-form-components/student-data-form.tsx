@@ -439,7 +439,10 @@ const StudentDataForm = ({
   return (
     <form
       id="student-data-form"
-      onSubmit={form.handleSubmit(onSubmit)}
+      onSubmit={(event) => {
+        if (event.target !== event.currentTarget) return;
+        void form.handleSubmit(onSubmit)(event);
+      }}
       className="w-full"
     >
       <div className="mt-8 space-y-8">
