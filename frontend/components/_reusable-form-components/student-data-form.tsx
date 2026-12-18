@@ -417,9 +417,9 @@ const StudentDataForm = ({
       onSubmit={form.handleSubmit(onSubmit)}
       className="w-full"
     >
-      <div>
-        <div className="grid grid-cols-4 gap-5">
-          <div className="mt-8 col-span-4 flex justify-between">
+      <div className="mt-8 space-y-8">
+        <section className="grid grid-cols-4 gap-5">
+          <div className="col-span-4 flex justify-between">
             <span className="text-xl font-bold">Student Details</span>
             {isViewingMode && (
               <div className="flex items-center gap-2">
@@ -687,10 +687,13 @@ const StudentDataForm = ({
             />
           </div>
 
-          <div className="text-xl font-bold mt-8 col-span-4">
+        </section>
+
+        <section className="space-y-5">
+          <div className="text-xl font-bold">
             Parents&apos; Details
           </div>
-          <div className="col-span-4 grid grid-cols-1 gap-5 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
             <Controller
               name="parent1FullName"
               control={form.control}
@@ -744,7 +747,7 @@ const StudentDataForm = ({
               error={form.formState.errors.parent1Email?.message}
             />
           </div>
-          <div className="col-span-4 grid grid-cols-1 gap-5 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
             <Controller
               name="parent2FullName"
               control={form.control}
@@ -796,33 +799,31 @@ const StudentDataForm = ({
               error={form.formState.errors.parent2Email?.message}
             />
           </div>
-        </div>
+        </section>
 
         {!studentData && (
-          <div>
-            <div className="py-4">
-              <div className="flex justify-between">
-                <span className="text-xl font-bold">Enrolments</span>
-                <EnrolInClass
-                  isOpen={isEnrolDialogOpen}
-                  onOpen={() => setIsEnrolDialogOpen(true)}
-                  onClose={closeEnrolDialog}
-                  defaultValues={
-                    editingPendingEnrolment
-                      ? {
-                          classId: editingPendingEnrolment.classTime.class_id,
-                          termId: editingPendingEnrolment.termId,
-                          classStartDate: editingPendingEnrolment.classStartDate,
-                        }
-                      : { termId: defaultTermId }
-                  }
-                  confirmText={
-                    editingPendingEnrolment ? "Save changes" : "Add class"
-                  }
-                  onEnrol={addClassToEnrolment}
-                  afterSubmit={closeEnrolDialog}
-                />
-              </div>
+          <section className="space-y-5">
+            <div className="flex items-center justify-between">
+              <span className="text-xl font-bold">Enrolments</span>
+              <EnrolInClass
+                isOpen={isEnrolDialogOpen}
+                onOpen={() => setIsEnrolDialogOpen(true)}
+                onClose={closeEnrolDialog}
+                defaultValues={
+                  editingPendingEnrolment
+                    ? {
+                        classId: editingPendingEnrolment.classTime.class_id,
+                        termId: editingPendingEnrolment.termId,
+                        classStartDate: editingPendingEnrolment.classStartDate,
+                      }
+                    : { termId: defaultTermId }
+                }
+                confirmText={
+                  editingPendingEnrolment ? "Save changes" : "Add class"
+                }
+                onEnrol={addClassToEnrolment}
+                afterSubmit={closeEnrolDialog}
+              />
             </div>
 
             {pendingEnrolmentsByTerm.map(({ term, enrolments }) => (
@@ -863,7 +864,7 @@ const StudentDataForm = ({
                 </Collapsible>
               </div>
             ))}
-          </div>
+          </section>
         )}
       </div>
 
