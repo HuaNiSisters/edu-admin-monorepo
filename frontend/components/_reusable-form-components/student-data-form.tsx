@@ -30,6 +30,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { SelectLocation } from "@/components/_reusable-form-components/select-location";
 import { SelectStatus } from "@/components/_reusable-form-components/select-status";
 import EnrolInClass from "@/components/_reusable-form-components/enrol-in-class";
+import { ParentEmailField, parentEmailSchema } from "./parent-email-fields";
 import {
   EnrolmentSubjectsTable,
   EnrolmentSubjectRow,
@@ -57,11 +58,14 @@ const formSchema = zod.object({
     .string()
     .min(1, "Email is required")
     .email("Invalid email address"),
-  // grade: zod.number().min(7).max(12), // Hard-coded range validation check
-  grade: zod.string().refine((value) => {
-    const parsed = parseInt(value, 10);
-    return !isNaN(parsed) && parsed >= 1 && parsed <= 12;
-  }),
+  grade: zod
+    .string()
+    .min(1, "Grade at school is required")
+    .refine(
+      (value) =>
+        !value || (/^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= 12),
+      "Grade at school must be between 1 and 12",
+    ),
   school: zod.string().min(1, "School is required"),
   suburb: zod.string().min(1, "Suburb is required"),
   location: zod.string().nonempty("Location is required"),
@@ -74,6 +78,7 @@ const formSchema = zod.object({
     .nonempty("Mobile number of one parent is required"),
   parent2FullName: zod.string().optional(),
   parent2Mobile: zod.string().optional(),
+  ...parentEmailSchema.shape,
 });
 
 export type StudentFormInitialValues = Partial<zod.infer<typeof formSchema>>;
@@ -86,7 +91,7 @@ const studentFormDefaults: zod.infer<typeof formSchema> = {
   grade: "",
   school: "",
   location: "",
-  status: "Active",
+  status: "active",
   notes: "",
   mobile: "",
   suburb: "",
@@ -94,6 +99,8 @@ const studentFormDefaults: zod.infer<typeof formSchema> = {
   parent1Mobile: "",
   parent2FullName: "",
   parent2Mobile: "",
+  parent1Email: "",
+  parent2Email: "",
 };
 
 const formatMobileNumber = (value: string | undefined) => {
@@ -129,6 +136,9 @@ const StudentDataForm = ({
   const [pendingEnrolments, setPendingEnrolments] = useState<
     PendingEnrolment[]
   >([]);
+  const [collapsedPendingTermIds, setCollapsedPendingTermIds] = useState<Set<string>>(
+    () => new Set(),
+  );
   const [editingPendingEnrolment, setEditingPendingEnrolment] =
     useState<PendingEnrolment | null>(null);
 
@@ -170,9 +180,11 @@ const StudentDataForm = ({
           parent1Id,
           parent1FullName,
           parent1Mobile,
+          parent1Email,
           parent2Id,
           parent2FullName,
           parent2Mobile,
+          parent2Email,
         } = studentData;
 
         setStudentId(student_id || "");
@@ -191,8 +203,10 @@ const StudentDataForm = ({
         form.setValue("suburb", suburb_of_home || "");
         form.setValue("parent1FullName", parent1FullName || "");
         form.setValue("parent1Mobile", parent1Mobile || "");
+        form.setValue("parent1Email", parent1Email || "");
         form.setValue("parent2FullName", parent2FullName || "");
         form.setValue("parent2Mobile", parent2Mobile || "");
+        form.setValue("parent2Email", parent2Email || "");
       } else if (initialValues) {
         form.reset({ ...studentFormDefaults, ...initialValues });
       }
@@ -255,6 +269,7 @@ const StudentDataForm = ({
       first_name: data.parent1FullName,
       last_name: "",
       parent_mobile: normaliseMobileNumber(data.parent1Mobile),
+      email: data.parent1Email || null,
     };
 
     const parent2Data: CreateParentDataParams = {
@@ -263,6 +278,7 @@ const StudentDataForm = ({
       first_name: data.parent2FullName || "",
       last_name: "",
       parent_mobile: normaliseMobileNumber(data.parent2Mobile || ""),
+      email: data.parent2Email || null,
     };
 
     run(async () => {
@@ -377,6 +393,7 @@ const StudentDataForm = ({
   const resetForm = () => {
     form.reset();
     setPendingEnrolments([]);
+    setCollapsedPendingTermIds(new Set());
     setEditingPendingEnrolment(null);
     setIsEnrolDialogOpen(false);
   };
@@ -407,9 +424,9 @@ const StudentDataForm = ({
       onSubmit={form.handleSubmit(onSubmit)}
       className="w-full"
     >
-      <div>
-        <div className="grid grid-cols-4 gap-5">
-          <div className="mt-8 col-span-4 flex justify-between">
+      <div className="mt-8 space-y-8">
+        <section className="grid grid-cols-4 gap-5">
+          <div className="col-span-4 flex justify-between">
             <span className="text-xl font-bold">Student Details</span>
             {isViewingMode && (
               <div className="flex items-center gap-2">
@@ -441,12 +458,7 @@ const StudentDataForm = ({
                   First name
                   <span className="text-red-500">*</span>
                 </FieldLabel>
-                <Input
-                  id="student-name"
-                  placeholder="Student's First Name"
-                  {...field}
-                  disabled={isViewingMode}
-                />
+                <Input id="student-name" {...field} disabled={isViewingMode} />
                 {fieldState.invalid && (
                   <FieldError errors={[fieldState.error]} />
                 )}
@@ -464,7 +476,6 @@ const StudentDataForm = ({
                 </FieldLabel>
                 <Input
                   id="student-last-name"
-                  placeholder="Student's Last Name"
                   {...field}
                   disabled={isViewingMode}
                 />
@@ -506,7 +517,6 @@ const StudentDataForm = ({
                 </FieldLabel>
                 <Input
                   id="student-mobile"
-                  placeholder="Student's Mobile Number"
                   {...field}
                   type="tel"
                   inputMode="numeric"
@@ -676,135 +686,171 @@ const StudentDataForm = ({
               )}
             />
           </div>
+        </section>
 
-          <div className="text-xl font-bold mt-8 col-span-4">
-            Parents&apos; Details
+        <section className="space-y-5">
+          <div className="text-xl font-bold">Parents&apos; Details</div>
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+            <Controller
+              name="parent1FullName"
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <Field>
+                  <FieldLabel htmlFor="parent1-full-name">
+                    Parent 1 Full Name
+                    <span className="text-red-500">*</span>
+                  </FieldLabel>
+                  <Input
+                    id="parent1-full-name"
+                    {...field}
+                    disabled={isViewingMode}
+                  />
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
+              )}
+            />
+            <Controller
+              name="parent1Mobile"
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <Field>
+                  <FieldLabel htmlFor="parent1-mobile">
+                    Parent 1 Mobile
+                    <span className="text-red-500">*</span>
+                  </FieldLabel>
+                  <Input
+                    id="parent1-mobile"
+                    {...field}
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={12}
+                    value={formatMobileNumber(field.value)}
+                    onChange={(event) =>
+                      field.onChange(formatMobileNumber(event.target.value))
+                    }
+                    disabled={isViewingMode}
+                  />
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
+              )}
+            />
+            <ParentEmailField
+              label="Parent 1 Email"
+              input={{
+                ...form.register("parent1Email"),
+                disabled: isViewingMode,
+              }}
+              error={form.formState.errors.parent1Email?.message}
+            />
           </div>
-          <Controller
-            name="parent1FullName"
-            control={form.control}
-            render={({ field, fieldState }) => (
-              <Field>
-                <FieldLabel htmlFor="parent1-full-name">
-                  Parent 1 Full Name
-                  <span className="text-red-500">*</span>
-                </FieldLabel>
-                <Input
-                  id="parent1-full-name"
-                  {...field}
-                  disabled={isViewingMode}
-                />
-                {fieldState.invalid && (
-                  <FieldError errors={[fieldState.error]} />
-                )}
-              </Field>
-            )}
-          />
-          <Controller
-            name="parent1Mobile"
-            control={form.control}
-            render={({ field, fieldState }) => (
-              <Field>
-                <FieldLabel htmlFor="parent1-mobile">
-                  Parent 1 Mobile
-                  <span className="text-red-500">*</span>
-                </FieldLabel>
-                <Input
-                  id="parent1-mobile"
-                  {...field}
-                  type="tel"
-                  inputMode="numeric"
-                  maxLength={12}
-                  value={formatMobileNumber(field.value)}
-                  onChange={(event) =>
-                    field.onChange(formatMobileNumber(event.target.value))
-                  }
-                  disabled={isViewingMode}
-                />
-                {fieldState.invalid && (
-                  <FieldError errors={[fieldState.error]} />
-                )}
-              </Field>
-            )}
-          />
-
-          <Controller
-            name="parent2FullName"
-            control={form.control}
-            render={({ field, fieldState }) => (
-              <Field>
-                <FieldLabel htmlFor="parent2-full-name">
-                  Parent 2 Full Name
-                </FieldLabel>
-                <Input
-                  id="parent2-full-name"
-                  {...field}
-                  disabled={isViewingMode}
-                />
-                {fieldState.invalid && (
-                  <FieldError errors={[fieldState.error]} />
-                )}
-              </Field>
-            )}
-          />
-          <Controller
-            name="parent2Mobile"
-            control={form.control}
-            render={({ field, fieldState }) => (
-              <Field>
-                <FieldLabel htmlFor="parent2-mobile">
-                  Parent 2 Mobile
-                </FieldLabel>
-                <Input
-                  id="parent2-mobile"
-                  {...field}
-                  type="tel"
-                  inputMode="numeric"
-                  maxLength={12}
-                  value={formatMobileNumber(field.value)}
-                  onChange={(event) =>
-                    field.onChange(formatMobileNumber(event.target.value))
-                  }
-                  disabled={isViewingMode}
-                />
-                {fieldState.invalid && (
-                  <FieldError errors={[fieldState.error]} />
-                )}
-              </Field>
-            )}
-          />
-        </div>
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+            <Controller
+              name="parent2FullName"
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <Field>
+                  <FieldLabel htmlFor="parent2-full-name">
+                    Parent 2 Full Name
+                  </FieldLabel>
+                  <Input
+                    id="parent2-full-name"
+                    {...field}
+                    disabled={isViewingMode}
+                  />
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
+              )}
+            />
+            <Controller
+              name="parent2Mobile"
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <Field>
+                  <FieldLabel htmlFor="parent2-mobile">
+                    Parent 2 Mobile
+                  </FieldLabel>
+                  <Input
+                    id="parent2-mobile"
+                    {...field}
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={12}
+                    value={formatMobileNumber(field.value)}
+                    onChange={(event) =>
+                      field.onChange(formatMobileNumber(event.target.value))
+                    }
+                    disabled={isViewingMode}
+                  />
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
+              )}
+            />
+            <ParentEmailField
+              label="Parent 2 Email"
+              input={{
+                ...form.register("parent2Email"),
+                disabled: isViewingMode,
+              }}
+              error={form.formState.errors.parent2Email?.message}
+            />
+          </div>
+        </section>
 
         {!studentData && (
-          <div>
-            <div className="py-4">
-              <div className="flex justify-between">
-                <span className="text-xl font-bold">Enrolments</span>
-                <EnrolInClass
-                  isOpen={isEnrolDialogOpen}
-                  onOpen={() => setIsEnrolDialogOpen(true)}
-                  onClose={closeEnrolDialog}
-                  defaultValues={
-                    editingPendingEnrolment
-                      ? {
-                          classId: editingPendingEnrolment.classTime.class_id,
-                          termId: editingPendingEnrolment.termId,
-                          classStartDate: editingPendingEnrolment.classStartDate,
-                        }
-                      : { termId: defaultTermId }
-                  }
-                  confirmText={
-                    editingPendingEnrolment ? "Save changes" : "Add class"
-                  }
-                  onEnrol={addClassToEnrolment}
-                  afterSubmit={closeEnrolDialog}
-                />
-              </div>
+          <section className="space-y-5">
+            <div className="flex items-center justify-between">
+              <span className="text-xl font-bold">Enrolments</span>
+              <EnrolInClass
+                isOpen={isEnrolDialogOpen}
+                onOpen={() => setIsEnrolDialogOpen(true)}
+                onClose={closeEnrolDialog}
+                defaultValues={
+                  editingPendingEnrolment
+                    ? {
+                        classId: editingPendingEnrolment.classTime.class_id,
+                        termId: editingPendingEnrolment.termId,
+                        classStartDate: editingPendingEnrolment.classStartDate,
+                      }
+                    : { termId: defaultTermId }
+                }
+                confirmText={
+                  editingPendingEnrolment ? "Save changes" : "Add class"
+                }
+                onEnrol={addClassToEnrolment}
+                afterSubmit={({ termId }) => {
+                  setCollapsedPendingTermIds((current) => {
+                    if (!current.has(termId)) return current;
+                    const updated = new Set(current);
+                    updated.delete(termId);
+                    return updated;
+                  });
+                  closeEnrolDialog();
+                }}
+              />
             </div>
 
             {pendingEnrolmentsByTerm.map(({ term, enrolments }) => (
               <div key={term.term_id} className="mt-4">
-                <Collapsible className="rounded-md data-[state=open]:bg-muted">
+                <Collapsible
+                  className="rounded-md data-[state=open]:bg-muted"
+                  open={!collapsedPendingTermIds.has(term.term_id)}
+                  onOpenChange={(open) => {
+                    setCollapsedPendingTermIds((current) => {
+                      const updated = new Set(current);
+                      if (open) updated.delete(term.term_id);
+                      else updated.add(term.term_id);
+                      return updated;
+                    });
+                  }}
+                >
                   <CollapsibleTrigger asChild>
                     <Button
                       type="button"
@@ -840,7 +886,7 @@ const StudentDataForm = ({
                 </Collapsible>
               </div>
             ))}
-          </div>
+          </section>
         )}
       </div>
 
