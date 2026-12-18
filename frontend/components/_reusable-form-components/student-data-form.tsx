@@ -478,7 +478,7 @@ const StudentDataForm = ({
               <h2 id="student-details-heading" className="text-xl font-bold">
                 Student Details
               </h2>
-              {!isViewingMode && (
+              {isEditMode && (
                 <p className="mt-1 text-sm text-muted-foreground">
                   You are editing student details.
                 </p>
