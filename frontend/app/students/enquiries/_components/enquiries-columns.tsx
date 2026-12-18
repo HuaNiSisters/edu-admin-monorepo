@@ -62,15 +62,28 @@ export function createEnquiryColumns({
   return [
   {
     id: "select",
-    size: 48,
-    header: () => <span className="sr-only">Select enquiry</span>,
+    size: 88,
+    header: () => <span className="sr-only">Select or edit enquiry</span>,
     enableSorting: false,
     cell: ({ row }) => (
-      <Checkbox
-        checked={selectedIds.has(row.original.enquiry_id)}
-        onCheckedChange={checked => onSelectionChange(row.original.enquiry_id, checked === true)}
-        aria-label={`Select enquiry for ${row.original.first_name} ${row.original.surname}`}
-      />
+      <div className="flex items-center gap-2">
+        <Checkbox
+          checked={selectedIds.has(row.original.enquiry_id)}
+          onCheckedChange={checked => onSelectionChange(row.original.enquiry_id, checked === true)}
+          aria-label={`Select enquiry for ${row.original.first_name} ${row.original.surname}`}
+        />
+        <Button
+          variant="ghost"
+          size="sm"
+          className="size-8 p-0"
+          aria-label={`Edit enquiry for ${row.original.first_name} ${row.original.surname}`}
+          asChild
+        >
+          <Link href={`/enquiry/${row.original.enquiry_id}`}>
+            <Pencil className="size-3.5" />
+          </Link>
+        </Button>
+      </div>
     ),
   },
   {
@@ -127,24 +140,5 @@ export function createEnquiryColumns({
     ),
   }),
   column("preferred_campus", "Campus", 160),
-  {
-    id: "actions",
-    size: 64,
-    header: () => <span className="sr-only">Edit enquiry</span>,
-    enableSorting: false,
-    cell: ({ row }) => (
-      <Button
-        variant="ghost"
-        size="sm"
-        className="size-8 p-0"
-        aria-label={`Edit enquiry for ${row.original.first_name} ${row.original.surname}`}
-        asChild
-      >
-        <Link href={`/enquiry/${row.original.enquiry_id}`}>
-          <Pencil className="size-3.5" />
-        </Link>
-      </Button>
-    ),
-  },
   ];
 }
