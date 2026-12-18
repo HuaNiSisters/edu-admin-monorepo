@@ -19,6 +19,7 @@ function column(
     accessorKey: key,
     size,
     header: ({ column }) => {
+      if (!column.getCanSort()) return <span>{label}</span>;
       const sorted = column.getIsSorted();
       const Icon =
         sorted === "asc"
@@ -104,6 +105,7 @@ export function createEnquiryColumns({
     ),
   }),
   column("parent_name", "Parent contact", 200, {
+    enableSorting: false,
     cell: ({ row }) => (
       <div className="text-sm">
         {row.original.parent_name && <div className="font-medium">{row.original.parent_name}</div>}
@@ -117,7 +119,7 @@ export function createEnquiryColumns({
     ),
   }),
   column("subject_selection", "Subjects", 200, {
-    sortingFn: (a, b) => a.original.subject_selection.join(", ").localeCompare(b.original.subject_selection.join(", ")),
+    enableSorting: false,
     cell: ({ row }) => (
       <div className="max-w-[220px] whitespace-normal">
         {row.original.subject_selection.join(", ") || "—"}
