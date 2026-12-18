@@ -4,7 +4,7 @@ import { useEffect, useId, useState } from "react";
 
 import { ClassTimeWithSubjectAndTutor } from "@/lib/api/types";
 import { classService } from "@/lib/services";
-import { FieldLabel } from "@/components/ui/field";
+import { FieldError, FieldLabel } from "@/components/ui/field";
 import { TabSelect } from "./tab-select";
 import { formatValuesRemoveUnderscores } from "@/utils/text-utils";
 
@@ -64,6 +64,8 @@ interface SelectClassCascadingProps {
   value: string;
   onChange: (classId: string) => void;
   disabled?: boolean;
+  showErrors?: boolean;
+  classError?: string;
 }
 
 /**
@@ -77,6 +79,8 @@ export function SelectClassCascading({
   value,
   onChange,
   disabled,
+  showErrors = false,
+  classError,
 }: SelectClassCascadingProps) {
   const id = useId();
   const [classes, setClasses] = useState<ClassTimeWithSubjectAndTutor[]>([]);
@@ -140,6 +144,15 @@ export function SelectClassCascading({
     )
     .sort(compareClassesChronologically);
 
+  const gradeError =
+    showErrors && !value && !selectedGrade ? "Grade is required" : undefined;
+  const subjectError =
+    showErrors && !value && !selectedSubject ? "Subject is required" : undefined;
+  const locationError =
+    showErrors && !value && !selectedLocation ? "Location is required" : undefined;
+  const classErrorMessage =
+    classError || (showErrors && !value ? "Class is required" : undefined);
+
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <div className="grid gap-2">
@@ -157,7 +170,12 @@ export function SelectClassCascading({
             onChange("");
           }}
           disabled={disabled}
+          invalid={Boolean(gradeError)}
+          errorId={gradeError ? `${id}-grade-error` : undefined}
         />
+        {gradeError && (
+          <FieldError id={`${id}-grade-error`}>{gradeError}</FieldError>
+        )}
       </div>
 
       <div className="grid gap-2">
@@ -174,7 +192,12 @@ export function SelectClassCascading({
             onChange("");
           }}
           disabled={disabled || !selectedGrade}
+          invalid={Boolean(subjectError)}
+          errorId={subjectError ? `${id}-subject-error` : undefined}
         />
+        {subjectError && (
+          <FieldError id={`${id}-subject-error`}>{subjectError}</FieldError>
+        )}
       </div>
 
       <div className="grid gap-2">
@@ -193,7 +216,12 @@ export function SelectClassCascading({
             onChange("");
           }}
           disabled={disabled || !selectedSubject}
+          invalid={Boolean(locationError)}
+          errorId={locationError ? `${id}-location-error` : undefined}
         />
+        {locationError && (
+          <FieldError id={`${id}-location-error`}>{locationError}</FieldError>
+        )}
       </div>
 
       <div className="grid gap-2">
@@ -209,7 +237,12 @@ export function SelectClassCascading({
           value={value}
           onValueChange={onChange}
           disabled={disabled || !selectedLocation}
+          invalid={Boolean(classErrorMessage)}
+          errorId={classErrorMessage ? `${id}-class-error` : undefined}
         />
+        {classErrorMessage && (
+          <FieldError id={`${id}-class-error`}>{classErrorMessage}</FieldError>
+        )}
       </div>
     </div>
   );

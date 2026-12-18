@@ -54,7 +54,8 @@ export default function EnrolDataForm({
   // isEditing?
   // disabled student selection, if passed in from prop
 
-  const { run, isPending } = useAsync();
+  const { run } = useAsync();
+  const [showClassErrors, setShowClassErrors] = useState(false);
 
   const formSchema = zod.object({
     classId: zod.string().nonempty("Class is required"),
@@ -89,6 +90,7 @@ export default function EnrolDataForm({
 
   useImperativeHandle(ref, () => ({
     submit() {
+      setShowClassErrors(true);
       form.handleSubmit((data) => {
         run(async () => {
           if (studentId) {
@@ -180,10 +182,9 @@ export default function EnrolDataForm({
                 <SelectClassCascading
                   value={field.value}
                   onChange={field.onChange}
+                  showErrors={showClassErrors}
+                  classError={fieldState.error?.message}
                 />
-                {fieldState.invalid && (
-                  <FieldError errors={[fieldState.error]} />
-                )}
               </Field>
             )}
           />

@@ -17,6 +17,8 @@ interface TabSelectProps {
   options: { value: string; label: ReactNode }[];
   onValueChange: (value: string) => void;
   disabled?: boolean;
+  invalid?: boolean;
+  errorId?: string;
 }
 
 // Select menus are portalled and trap focus while open. Find the next field
@@ -53,6 +55,8 @@ export function TabSelect({
   options,
   onValueChange,
   disabled,
+  invalid,
+  errorId,
 }: TabSelectProps) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -69,7 +73,13 @@ export function TabSelect({
         setOpen(nextOpen);
       }}
     >
-      <SelectTrigger id={id} aria-label={label} ref={triggerRef}>
+      <SelectTrigger
+        id={id}
+        aria-label={label}
+        aria-invalid={invalid || undefined}
+        aria-describedby={errorId}
+        ref={triggerRef}
+      >
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent
