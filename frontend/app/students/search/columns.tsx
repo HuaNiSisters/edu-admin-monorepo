@@ -15,7 +15,8 @@ export const getColumns = (
   onPaymentSaved: () => void,
 ): ColumnDef<StudentRow>[] => [
   {
-    accessorKey: "first_name",
+    id: "name",
+    accessorFn: (student) => `${student.first_name} ${student.last_name}`,
     header: ({ column }) => {
       return (
         <Button
@@ -23,19 +24,23 @@ export const getColumns = (
           className="text-base"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
-          First Name
+          Student Details
           <ArrowUpDown className="ml-2 h-4 w-4" />
         </Button>
       );
     },
     cell: ({ row }) => (
-      <div className="flex flex-col gap-1 pl-4">
-        <span>{row.original.first_name}</span>
-        <div className="text-xs flex flex-col">
-          <span>Gender: {row.original.gender ?? "N/A"}</span>
-          <span>Grade at school: {row.original.grade_at_school}</span>
-          <span>School: {row.original.school}</span>
-          <span className="break-all">
+      <div className="flex w-64 max-w-64 flex-col gap-1 pl-4">
+        <span className="truncate" title={`${row.original.first_name} ${row.original.last_name}`}>
+          {row.original.first_name} {row.original.last_name}
+        </span>
+        <div className="flex min-w-0 flex-col text-xs">
+          <span className="truncate">Gender: {row.original.gender ?? "N/A"}</span>
+          <span className="truncate">Grade at school: {row.original.grade_at_school}</span>
+          <span className="truncate" title={`School: ${row.original.school}`}>
+            School: {row.original.school}
+          </span>
+          <span className="truncate" title={`Email: ${row.original.email ?? "N/A"}`}>
             Email: {row.original.email ?? "N/A"}
           </span>
         </div>
@@ -55,23 +60,7 @@ export const getColumns = (
         </div>
       </div>
     ),
-    size: 50,
-  },
-  {
-    accessorKey: "last_name",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          className="text-base"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Last Name
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      );
-    },
-    size: 50,
+    size: 256,
   },
   {
     accessorKey: "contacts",
@@ -103,13 +92,13 @@ export const getColumns = (
         recent_enrolments.length === 0
       ) {
         return (
-          <span className="text-muted-foreground text-sm">No enrolments</span>
+          <span className="text-sm text-foreground">No enrolments</span>
         );
       }
 
       return (
-        <div className="rounded-md overflow-hidden border border-slate-400 min-w-[360px] max-w-[420px]">
-          <div className="flex items-center justify-between gap-2 bg-slate-700 px-2 py-1 text-sm font-semibold text-white">
+        <div className="w-max min-w-[360px] overflow-hidden rounded-md border border-border bg-card text-card-foreground">
+          <div className="flex items-center justify-between gap-2 bg-muted px-2 py-1 text-sm font-semibold text-foreground">
             <span>Term {recent_term.name} {recent_term.year}</span>
             <div onClick={(event) => event.stopPropagation()}>
               <AddPaymentButton
@@ -117,34 +106,34 @@ export const getColumns = (
                 enrolments={recent_enrolments}
                 onSaved={onPaymentSaved}
                 size="sm"
-                className="h-7 gap-1 rounded-full bg-lime-200 px-2 text-xs text-slate-900 hover:bg-lime-300"
+                className="h-7 gap-1 rounded-full border border-border bg-card px-2 text-xs text-foreground hover:bg-secondary"
                 label="Add"
               />
             </div>
           </div>
-          <div className="grid grid-cols-[1fr_auto] border-t bg-slate-800 text-xs font-medium text-white">
-            <div className="px-2 py-1">Grade &amp; Subject</div>
+          <div className="grid grid-cols-[1fr_auto] border-t border-border text-xs font-medium text-foreground">
+            <div className="px-2 py-1">Enrolment details</div>
             <div className="px-2 py-1">Payment</div>
           </div>
           {recent_enrolments.map((enr) => (
             <div
               key={enr.enrolment_id}
-              className="grid grid-cols-[1fr_auto] border-t border-slate-700 bg-slate-800 text-xs text-white"
+              className="grid grid-cols-[1fr_auto] border-t border-border text-xs"
             >
-              <div className="px-2 py-1.5">
-                <div className="font-medium">
-                  {enr.ClassTime.SubjectOffering.grade} -{" "}
-                  {enr.ClassTime.SubjectOffering.subject_name}
+              <div className="whitespace-nowrap px-2 py-1.5">
+                <div>
+                  <span className="font-medium">
+                    Y{enr.ClassTime.SubjectOffering.grade} {enr.ClassTime.SubjectOffering.subject_name}
+                  </span>
+                  {" "}
+                  <span>{enr.ClassTime.day_of_week} {enr.ClassTime.start_time}</span>
                 </div>
-                <div className="text-slate-300 text-[11px]">
-                  {enr.ClassTime.day_of_week} {enr.ClassTime.start_time} ·{" "}
-                </div>
-                <div className="text-slate-300 text-[11px]">
+                <div>
                   {formatValuesRemoveUnderscores(
                     enr.ClassTime.SubjectOffering.location,
                   )}
                 </div>
-                <div className="text-slate-400 text-[11px]">
+                <div>
                   Start Date:{" "}
                   {new Date(enr.enrolment_date).toLocaleDateString()}
                 </div>
@@ -152,20 +141,20 @@ export const getColumns = (
               <div className="px-2 py-1.5">
                 {enr.latest_payment ? (
                   <>
-                    <div className="font-semibold underline whitespace-nowrap">
+                    <div className="whitespace-nowrap font-semibold">
                       ${enr.latest_payment.amount_paid} paid
                       {enr.latest_payment.payment_date
                         ? ` at ${new Date(enr.latest_payment.payment_date).toLocaleDateString()}`
                         : ""}
                     </div>
                     {enr.latest_payment.notes && (
-                      <div className="text-slate-300 text-[11px]">
+                      <div className="text-[11px] text-foreground">
                         {enr.latest_payment.notes}
                       </div>
                     )}
                   </>
                 ) : (
-                  <span className="text-slate-400 whitespace-nowrap">
+                  <span className="whitespace-nowrap text-foreground">
                     No payment
                   </span>
                 )}
