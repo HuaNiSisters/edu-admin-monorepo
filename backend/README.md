@@ -119,13 +119,16 @@ or later (`nvm use v22.12.0`) and create a realistic sample dataset with:
 
 `npm run seed:sample`
 
-The command is repeatable: it replaces only records associated with the
-`@sample.eduadmin.test` sample identities. It leaves any real tutors and their
-subject offerings unchanged.
-It creates 100 students, 120 parents, 10 tutors, 20 classes, 200 enrolments,
-2,000 attendance records, payments, 2026 terms, and classes restricted to the
-existing subject names. The command generates the Prisma client before it
-runs. Remove just this sample dataset with
+The command is repeatable and identifies sample records by their sample emails
+and stable IDs. It reuses existing subject offerings without changing their
+prices or tutors. The shared `scripts/subject-fees-2026.ts` table supplies
+prices for new offerings and lesson lengths for sample classes. To update
+existing offering prices to the 2026 schedule, run `npm run seed:fees:2026`
+explicitly.
+
+It creates 100 students across Years 1–12, 120 parents, 10 tutors, 102 classes,
+200 enrolments, attendance records, payments, and 2026 terms. The command
+generates the Prisma client before it runs. Remove the sample dataset with
 `npm run clean:sample`.
 
 ## Generate term dates
