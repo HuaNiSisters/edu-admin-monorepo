@@ -48,13 +48,14 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { CreateParentDataParams } from "@/lib/api/types/person/parent";
 import { CreateStudentDataParams } from "@/lib/api/types/person/student";
-import {
-  formatPhoneNumber,
-  formatPhoneNumberInput,
-} from "@/utils/phone-utils";
+import { formatPhoneNumber, formatPhoneNumberInput } from "@/utils/phone-utils";
 import styles from "./student-data-form.module.css";
 
-const fieldAccessibility = (id: string, invalid: boolean, required = false) => ({
+const fieldAccessibility = (
+  id: string,
+  invalid: boolean,
+  required = false,
+) => ({
   id,
   "aria-invalid": invalid,
   "aria-describedby": invalid ? `${id}-error` : undefined,
@@ -75,7 +76,8 @@ const formSchema = zod.object({
     .min(1, "Grade at school is required")
     .refine(
       (value) =>
-        !value || (/^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= 12),
+        !value ||
+        (/^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= 12),
       "Grade at school must be between 1 and 12",
     ),
   school: zod.string().trim().min(1, "School is required"),
@@ -86,7 +88,10 @@ const formSchema = zod.object({
   mobile: zod
     .string()
     .min(1, "Mobile number is required")
-    .refine((value) => value.replace(/\D/g, "").length <= 10, "Mobile number cannot exceed 10 digits"),
+    .refine(
+      (value) => value.replace(/\D/g, "").length <= 10,
+      "Mobile number cannot exceed 10 digits",
+    ),
   parent1FullName: zod
     .string()
     .trim()
@@ -94,12 +99,18 @@ const formSchema = zod.object({
   parent1Mobile: zod
     .string()
     .nonempty("Mobile number of one parent is required")
-    .refine((value) => value.replace(/\D/g, "").length <= 10, "Mobile number cannot exceed 10 digits"),
+    .refine(
+      (value) => value.replace(/\D/g, "").length <= 10,
+      "Mobile number cannot exceed 10 digits",
+    ),
   parent2FullName: zod.string().optional(),
   parent2Mobile: zod
     .string()
     .optional()
-    .refine((value) => !value || value.replace(/\D/g, "").length <= 10, "Mobile number cannot exceed 10 digits"),
+    .refine(
+      (value) => !value || value.replace(/\D/g, "").length <= 10,
+      "Mobile number cannot exceed 10 digits",
+    ),
   ...parentEmailSchema.shape,
 });
 
@@ -135,6 +146,34 @@ const formatMobileNumberInput = (value: string | undefined) => {
 
 const normaliseMobileNumber = (value: string) => value.replace(/\D/g, "");
 
+const getStudentFormValues = (
+  studentData?: StudentWithParents,
+  initialValues?: StudentFormInitialValues,
+): zod.infer<typeof formSchema> => {
+  if (!studentData) return { ...studentFormDefaults, ...initialValues };
+
+  return {
+    ...studentFormDefaults,
+    firstName: studentData.first_name ?? "",
+    lastName: studentData.last_name ?? "",
+    gender: studentData.gender ?? "",
+    email: studentData.email ?? "",
+    grade: studentData.grade_at_school?.toString() ?? "",
+    school: studentData.school ?? "",
+    location: studentData.location ?? "",
+    status: studentData.status ?? "",
+    notes: studentData.notes ?? "",
+    mobile: studentData.student_mobile ?? "",
+    suburb: studentData.suburb_of_home ?? "",
+    parent1FullName: studentData.parent1FullName ?? "",
+    parent1Mobile: studentData.parent1Mobile ?? "",
+    parent1Email: studentData.parent1Email ?? "",
+    parent2FullName: studentData.parent2FullName ?? "",
+    parent2Mobile: studentData.parent2Mobile ?? "",
+    parent2Email: studentData.parent2Email ?? "",
+  };
+};
+
 type PendingEnrolment = {
   classTime: ClassTimeWithSubjectAndTutor;
   termId: string;
@@ -162,15 +201,15 @@ const StudentDataForm = ({
   const [pendingEnrolments, setPendingEnrolments] = useState<
     PendingEnrolment[]
   >([]);
-  const [collapsedPendingTermIds, setCollapsedPendingTermIds] = useState<Set<string>>(
-    () => new Set(),
-  );
+  const [collapsedPendingTermIds, setCollapsedPendingTermIds] = useState<
+    Set<string>
+  >(() => new Set());
   const [editingPendingEnrolment, setEditingPendingEnrolment] =
     useState<PendingEnrolment | null>(null);
 
   const form = useForm<zod.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: { ...studentFormDefaults, ...initialValues },
+    defaultValues: getStudentFormValues(studentData, initialValues),
   });
 
   const [locationOptions, setLocationOptions] = useState<string[]>([]);
@@ -178,66 +217,35 @@ const StudentDataForm = ({
   const [genderOptions, setGenderOptions] = useState<string[]>([]);
 
   useEffect(() => {
-    async function fetchAndPopulate() {
+    let cancelled = false;
+    async function fetchOptions() {
       const [fetchedLocations, fetchedStatuses, fetchedGenders] =
         await Promise.all([
           campusService.getLocationsAsync(),
           studentService.getStatusesAsync(),
           personService.getGendersAsync(),
         ]);
-      setLocationOptions(fetchedLocations);
-      setStatusOptions(fetchedStatuses);
-      setGenderOptions(fetchedGenders);
-
-      if (studentData) {
-        const {
-          student_id,
-          first_name,
-          last_name,
-          gender,
-          email,
-          grade_at_school,
-          school,
-          location,
-          status,
-          notes,
-          student_mobile,
-          suburb_of_home,
-          parent1Id,
-          parent1FullName,
-          parent1Mobile,
-          parent1Email,
-          parent2Id,
-          parent2FullName,
-          parent2Mobile,
-          parent2Email,
-        } = studentData;
-
-        setStudentId(student_id || "");
-        setParent1Id(parent1Id || "");
-        setParent2Id(parent2Id || "");
-        form.setValue("firstName", first_name || "");
-        form.setValue("lastName", last_name || "");
-        form.setValue("gender", gender || "");
-        form.setValue("email", email || "");
-        form.setValue("grade", grade_at_school?.toString() ?? "");
-        form.setValue("school", school || "");
-        form.setValue("location", location || "");
-        form.setValue("status", status || "");
-        form.setValue("notes", notes || "");
-        form.setValue("mobile", student_mobile || "");
-        form.setValue("suburb", suburb_of_home || "");
-        form.setValue("parent1FullName", parent1FullName || "");
-        form.setValue("parent1Mobile", parent1Mobile || "");
-        form.setValue("parent1Email", parent1Email || "");
-        form.setValue("parent2FullName", parent2FullName || "");
-        form.setValue("parent2Mobile", parent2Mobile || "");
-        form.setValue("parent2Email", parent2Email || "");
-      } else if (initialValues) {
-        form.reset({ ...studentFormDefaults, ...initialValues });
+      if (!cancelled) {
+        setLocationOptions(fetchedLocations);
+        setStatusOptions(fetchedStatuses);
+        setGenderOptions(fetchedGenders);
       }
     }
-    fetchAndPopulate();
+    void fetchOptions();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (studentData) {
+      setStudentId(studentData.student_id ?? "");
+      setParent1Id(studentData.parent1Id ?? "");
+      setParent2Id(studentData.parent2Id ?? "");
+      form.reset(getStudentFormValues(studentData));
+    } else if (initialValues) {
+      form.reset(getStudentFormValues(undefined, initialValues));
+    }
   }, [studentData, initialValues, form]);
 
   useEffect(() => {
@@ -448,7 +456,11 @@ const StudentDataForm = ({
     <form
       id="student-data-form"
       aria-label={
-        isViewingMode ? "Student details" : isEditMode ? "Edit student" : "Create student"
+        isViewingMode
+          ? "Student details"
+          : isEditMode
+            ? "Edit student"
+            : "Create student"
       }
       onSubmit={(event) => {
         if (event.target !== event.currentTarget) return;
@@ -468,7 +480,7 @@ const StudentDataForm = ({
               </h2>
               {!isViewingMode && (
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Fields marked with an asterisk are required.
+                  You are editing student details.
                 </p>
               )}
             </div>
@@ -500,16 +512,25 @@ const StudentDataForm = ({
               <Field>
                 <FieldLabel htmlFor="student-name">
                   First name
-                  <span aria-hidden="true" className="text-red-500">*</span>
+                  <span aria-hidden="true" className="text-red-500">
+                    *
+                  </span>
                 </FieldLabel>
                 <Input
                   {...field}
-                  {...fieldAccessibility("student-name", fieldState.invalid, true)}
+                  {...fieldAccessibility(
+                    "student-name",
+                    fieldState.invalid,
+                    true,
+                  )}
                   autoComplete="section-student given-name"
                   disabled={isViewingMode}
                 />
                 {fieldState.invalid && (
-                  <FieldError id="student-name-error" errors={[fieldState.error]} />
+                  <FieldError
+                    id="student-name-error"
+                    errors={[fieldState.error]}
+                  />
                 )}
               </Field>
             )}
@@ -521,16 +542,25 @@ const StudentDataForm = ({
               <Field>
                 <FieldLabel htmlFor="student-last-name">
                   Last name
-                  <span aria-hidden="true" className="text-red-500">*</span>
+                  <span aria-hidden="true" className="text-red-500">
+                    *
+                  </span>
                 </FieldLabel>
                 <Input
                   {...field}
-                  {...fieldAccessibility("student-last-name", fieldState.invalid, true)}
+                  {...fieldAccessibility(
+                    "student-last-name",
+                    fieldState.invalid,
+                    true,
+                  )}
                   autoComplete="section-student family-name"
                   disabled={isViewingMode}
                 />
                 {fieldState.invalid && (
-                  <FieldError id="student-last-name-error" errors={[fieldState.error]} />
+                  <FieldError
+                    id="student-last-name-error"
+                    errors={[fieldState.error]}
+                  />
                 )}
               </Field>
             )}
@@ -542,17 +572,26 @@ const StudentDataForm = ({
               <Field>
                 <FieldLabel htmlFor="student-email">
                   Email
-                  <span aria-hidden="true" className="text-red-500">*</span>
+                  <span aria-hidden="true" className="text-red-500">
+                    *
+                  </span>
                 </FieldLabel>
                 <Input
                   type="email"
                   {...field}
-                  {...fieldAccessibility("student-email", fieldState.invalid, true)}
+                  {...fieldAccessibility(
+                    "student-email",
+                    fieldState.invalid,
+                    true,
+                  )}
                   autoComplete="section-student email"
                   disabled={isViewingMode}
                 />
                 {fieldState.invalid && (
-                  <FieldError id="student-email-error" errors={[fieldState.error]} />
+                  <FieldError
+                    id="student-email-error"
+                    errors={[fieldState.error]}
+                  />
                 )}
               </Field>
             )}
@@ -564,11 +603,17 @@ const StudentDataForm = ({
               <Field>
                 <FieldLabel htmlFor="student-mobile">
                   Mobile
-                  <span aria-hidden="true" className="text-red-500">*</span>
+                  <span aria-hidden="true" className="text-red-500">
+                    *
+                  </span>
                 </FieldLabel>
                 <Input
                   {...field}
-                  {...fieldAccessibility("student-mobile", fieldState.invalid, true)}
+                  {...fieldAccessibility(
+                    "student-mobile",
+                    fieldState.invalid,
+                    true,
+                  )}
                   type="tel"
                   autoComplete="section-student tel"
                   inputMode="numeric"
@@ -580,7 +625,10 @@ const StudentDataForm = ({
                   disabled={isViewingMode}
                 />
                 {fieldState.invalid && (
-                  <FieldError id="student-mobile-error" errors={[fieldState.error]} />
+                  <FieldError
+                    id="student-mobile-error"
+                    errors={[fieldState.error]}
+                  />
                 )}
               </Field>
             )}
@@ -593,11 +641,17 @@ const StudentDataForm = ({
               <Field>
                 <FieldLabel htmlFor="student-location">
                   Location
-                  <span aria-hidden="true" className="text-red-500">*</span>
+                  <span aria-hidden="true" className="text-red-500">
+                    *
+                  </span>
                 </FieldLabel>
                 <SelectLocation
                   triggerProps={{
-                    ...fieldAccessibility("student-location", fieldState.invalid, true),
+                    ...fieldAccessibility(
+                      "student-location",
+                      fieldState.invalid,
+                      true,
+                    ),
                     onBlur: field.onBlur,
                     ref: field.ref,
                   }}
@@ -607,7 +661,10 @@ const StudentDataForm = ({
                   disabled={isViewingMode}
                 />
                 {fieldState.invalid && (
-                  <FieldError id="student-location-error" errors={[fieldState.error]} />
+                  <FieldError
+                    id="student-location-error"
+                    errors={[fieldState.error]}
+                  />
                 )}
               </Field>
             )}
@@ -620,16 +677,25 @@ const StudentDataForm = ({
               <Field>
                 <FieldLabel htmlFor="student-grade">
                   Grade at school
-                  <span aria-hidden="true" className="text-red-500">*</span>
+                  <span aria-hidden="true" className="text-red-500">
+                    *
+                  </span>
                 </FieldLabel>
                 <Input
                   type="number"
                   {...field}
-                  {...fieldAccessibility("student-grade", fieldState.invalid, true)}
+                  {...fieldAccessibility(
+                    "student-grade",
+                    fieldState.invalid,
+                    true,
+                  )}
                   disabled={isViewingMode}
                 />
                 {fieldState.invalid && (
-                  <FieldError id="student-grade-error" errors={[fieldState.error]} />
+                  <FieldError
+                    id="student-grade-error"
+                    errors={[fieldState.error]}
+                  />
                 )}
               </Field>
             )}
@@ -642,16 +708,25 @@ const StudentDataForm = ({
               <Field>
                 <FieldLabel htmlFor="student-school">
                   School
-                  <span aria-hidden="true" className="text-red-500">*</span>
+                  <span aria-hidden="true" className="text-red-500">
+                    *
+                  </span>
                 </FieldLabel>
                 <Input
                   type="text"
                   {...field}
-                  {...fieldAccessibility("student-school", fieldState.invalid, true)}
+                  {...fieldAccessibility(
+                    "student-school",
+                    fieldState.invalid,
+                    true,
+                  )}
                   disabled={isViewingMode}
                 />
                 {fieldState.invalid && (
-                  <FieldError id="student-school-error" errors={[fieldState.error]} />
+                  <FieldError
+                    id="student-school-error"
+                    errors={[fieldState.error]}
+                  />
                 )}
               </Field>
             )}
@@ -664,16 +739,25 @@ const StudentDataForm = ({
               <Field>
                 <FieldLabel htmlFor="student-suburb">
                   Suburb of home
-                  <span aria-hidden="true" className="text-red-500">*</span>
+                  <span aria-hidden="true" className="text-red-500">
+                    *
+                  </span>
                 </FieldLabel>
                 <Input
                   {...field}
-                  {...fieldAccessibility("student-suburb", fieldState.invalid, true)}
+                  {...fieldAccessibility(
+                    "student-suburb",
+                    fieldState.invalid,
+                    true,
+                  )}
                   autoComplete="section-student address-level2"
                   disabled={isViewingMode}
                 />
                 {fieldState.invalid && (
-                  <FieldError id="student-suburb-error" errors={[fieldState.error]} />
+                  <FieldError
+                    id="student-suburb-error"
+                    errors={[fieldState.error]}
+                  />
                 )}
               </Field>
             )}
@@ -686,11 +770,17 @@ const StudentDataForm = ({
               <Field>
                 <FieldLabel htmlFor="student-status">
                   Status
-                  <span aria-hidden="true" className="text-red-500">*</span>
+                  <span aria-hidden="true" className="text-red-500">
+                    *
+                  </span>
                 </FieldLabel>
                 <SelectStatus
                   triggerProps={{
-                    ...fieldAccessibility("student-status", fieldState.invalid, true),
+                    ...fieldAccessibility(
+                      "student-status",
+                      fieldState.invalid,
+                      true,
+                    ),
                     onBlur: field.onBlur,
                     ref: field.ref,
                   }}
@@ -700,7 +790,10 @@ const StudentDataForm = ({
                   disabled={isViewingMode}
                 />
                 {fieldState.invalid && (
-                  <FieldError id="student-status-error" errors={[fieldState.error]} />
+                  <FieldError
+                    id="student-status-error"
+                    errors={[fieldState.error]}
+                  />
                 )}
               </Field>
             )}
@@ -712,11 +805,17 @@ const StudentDataForm = ({
               <Field>
                 <FieldLabel htmlFor="student-gender">
                   Gender
-                  <span aria-hidden="true" className="text-red-500">*</span>
+                  <span aria-hidden="true" className="text-red-500">
+                    *
+                  </span>
                 </FieldLabel>
                 <SelectGender
                   triggerProps={{
-                    ...fieldAccessibility("student-gender", fieldState.invalid, true),
+                    ...fieldAccessibility(
+                      "student-gender",
+                      fieldState.invalid,
+                      true,
+                    ),
                     onBlur: field.onBlur,
                     ref: field.ref,
                   }}
@@ -726,7 +825,10 @@ const StudentDataForm = ({
                   disabled={isViewingMode}
                 />
                 {fieldState.invalid && (
-                  <FieldError id="student-gender-error" errors={[fieldState.error]} />
+                  <FieldError
+                    id="student-gender-error"
+                    errors={[fieldState.error]}
+                  />
                 )}
               </Field>
             )}
@@ -745,7 +847,10 @@ const StudentDataForm = ({
                     disabled={isViewingMode}
                   />
                   {fieldState.invalid && (
-                    <FieldError id="student-notes-error" errors={[fieldState.error]} />
+                    <FieldError
+                      id="student-notes-error"
+                      errors={[fieldState.error]}
+                    />
                   )}
                 </Field>
               )}
@@ -753,7 +858,10 @@ const StudentDataForm = ({
           </div>
         </section>
 
-        <section aria-labelledby="parents-details-heading" className="space-y-5">
+        <section
+          aria-labelledby="parents-details-heading"
+          className="space-y-5"
+        >
           <h2 id="parents-details-heading" className="text-xl font-bold">
             Parents&apos; Details
           </h2>
@@ -765,16 +873,25 @@ const StudentDataForm = ({
                 <Field>
                   <FieldLabel htmlFor="parent1-full-name">
                     Parent 1 Full Name
-                    <span aria-hidden="true" className="text-red-500">*</span>
+                    <span aria-hidden="true" className="text-red-500">
+                      *
+                    </span>
                   </FieldLabel>
                   <Input
                     {...field}
-                    {...fieldAccessibility("parent1-full-name", fieldState.invalid, true)}
+                    {...fieldAccessibility(
+                      "parent1-full-name",
+                      fieldState.invalid,
+                      true,
+                    )}
                     autoComplete="section-parent1 name"
                     disabled={isViewingMode}
                   />
                   {fieldState.invalid && (
-                    <FieldError id="parent1-full-name-error" errors={[fieldState.error]} />
+                    <FieldError
+                      id="parent1-full-name-error"
+                      errors={[fieldState.error]}
+                    />
                   )}
                 </Field>
               )}
@@ -786,23 +903,34 @@ const StudentDataForm = ({
                 <Field>
                   <FieldLabel htmlFor="parent1-mobile">
                     Parent 1 Mobile
-                    <span aria-hidden="true" className="text-red-500">*</span>
+                    <span aria-hidden="true" className="text-red-500">
+                      *
+                    </span>
                   </FieldLabel>
                   <Input
                     {...field}
-                    {...fieldAccessibility("parent1-mobile", fieldState.invalid, true)}
+                    {...fieldAccessibility(
+                      "parent1-mobile",
+                      fieldState.invalid,
+                      true,
+                    )}
                     type="tel"
                     autoComplete="section-parent1 tel"
                     inputMode="numeric"
                     maxLength={12}
                     value={formatMobileNumber(field.value)}
                     onChange={(event) =>
-                      field.onChange(formatMobileNumberInput(event.target.value))
+                      field.onChange(
+                        formatMobileNumberInput(event.target.value),
+                      )
                     }
                     disabled={isViewingMode}
                   />
                   {fieldState.invalid && (
-                    <FieldError id="parent1-mobile-error" errors={[fieldState.error]} />
+                    <FieldError
+                      id="parent1-mobile-error"
+                      errors={[fieldState.error]}
+                    />
                   )}
                 </Field>
               )}
@@ -828,12 +956,18 @@ const StudentDataForm = ({
                   </FieldLabel>
                   <Input
                     {...field}
-                    {...fieldAccessibility("parent2-full-name", fieldState.invalid)}
+                    {...fieldAccessibility(
+                      "parent2-full-name",
+                      fieldState.invalid,
+                    )}
                     autoComplete="section-parent2 name"
                     disabled={isViewingMode}
                   />
                   {fieldState.invalid && (
-                    <FieldError id="parent2-full-name-error" errors={[fieldState.error]} />
+                    <FieldError
+                      id="parent2-full-name-error"
+                      errors={[fieldState.error]}
+                    />
                   )}
                 </Field>
               )}
@@ -848,19 +982,27 @@ const StudentDataForm = ({
                   </FieldLabel>
                   <Input
                     {...field}
-                    {...fieldAccessibility("parent2-mobile", fieldState.invalid)}
+                    {...fieldAccessibility(
+                      "parent2-mobile",
+                      fieldState.invalid,
+                    )}
                     type="tel"
                     autoComplete="section-parent2 tel"
                     inputMode="numeric"
                     maxLength={12}
                     value={formatMobileNumber(field.value)}
                     onChange={(event) =>
-                      field.onChange(formatMobileNumberInput(event.target.value))
+                      field.onChange(
+                        formatMobileNumberInput(event.target.value),
+                      )
                     }
                     disabled={isViewingMode}
                   />
                   {fieldState.invalid && (
-                    <FieldError id="parent2-mobile-error" errors={[fieldState.error]} />
+                    <FieldError
+                      id="parent2-mobile-error"
+                      errors={[fieldState.error]}
+                    />
                   )}
                 </Field>
               )}
@@ -878,7 +1020,10 @@ const StudentDataForm = ({
         </section>
 
         {!studentData && (
-          <section aria-labelledby="student-enrolments-heading" className="space-y-5">
+          <section
+            aria-labelledby="student-enrolments-heading"
+            className="space-y-5"
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 id="student-enrolments-heading" className="text-xl font-bold">
                 Enrolments
