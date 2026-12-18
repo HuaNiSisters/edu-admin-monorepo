@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import {
   Table,
   TableBody,
@@ -11,9 +11,6 @@ import {
 } from "@/components/ui/table";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Attendance, EnrolmentWithClassAndTerm, Term } from "@/lib/api/types";
-import { classService } from "@/lib/services";
-
-type AttendanceStatus = "present" | "absent" | null;
 
 type WeekInfo = {
   week: number;
@@ -81,24 +78,16 @@ function generateWeeks(
 }
 
 type StudentAttendanceGridProps = {
-  studentId: string;
   term: Term;
   enrolments: EnrolmentWithClassAndTerm[];
   attendanceRecords: Attendance[];
 };
 
 const StudentAttendanceGrid = ({
-  studentId,
   term,
   enrolments,
   attendanceRecords,
 }: StudentAttendanceGridProps) => {
-  const [records, setRecords] = useState<Attendance[]>(attendanceRecords);
-
-  useEffect(() => {
-    setRecords(attendanceRecords);
-  }, [attendanceRecords]);
-
   const maxWeekCount = Math.max(
     ...enrolments.map(
       (enrolment) =>
@@ -111,47 +100,6 @@ const StudentAttendanceGrid = ({
     0,
   );
   const weekNumbers = Array.from({ length: maxWeekCount }, (_, i) => i + 1);
-
-  const handleToggle = useCallback(
-    async (enrolment: EnrolmentWithClassAndTerm, week: number) => {
-      const existing = records.find(
-        (record) =>
-          record.class_id === enrolment.class_id && record.week === week,
-      );
-      const newStatus: AttendanceStatus =
-        existing?.status === "present" ? "absent" : "present";
-
-      setRecords((prev) => {
-        const withoutThisRecord = prev.filter(
-          (record) =>
-            !(record.class_id === enrolment.class_id && record.week === week),
-        );
-        return [
-          ...withoutThisRecord,
-          {
-            ...(existing ?? {
-              attendance_id: `${enrolment.class_id}-${week}`,
-              student_id: studentId,
-              class_id: enrolment.class_id,
-              term_id: term.term_id,
-              week,
-              notes: null,
-            }),
-            status: newStatus,
-          } as Attendance,
-        ];
-      });
-
-      await classService.updateStudentAttendanceInClassAndTermPerWeekAsync(
-        studentId,
-        enrolment.class_id,
-        term.term_id,
-        week,
-        newStatus,
-      );
-    },
-    [records, studentId, term.term_id],
-  );
 
   if (enrolments.length === 0) {
     return (
@@ -185,16 +133,22 @@ const StudentAttendanceGrid = ({
             return (
               <TableRow key={enrolment.enrolment_id}>
                 <TableCell className="py-3">
-                  <div className="font-medium">
-                    {enrolment.ClassTime.SubjectOffering.subject_name}{" "}
-                    {enrolment.ClassTime.SubjectOffering.grade
-                      ? `Y${enrolment.ClassTime.SubjectOffering.grade}`
-                      : ""}
-                  </div>
-                  <div className="text-xs text-muted-foreground">
-                    {enrolment.ClassTime.day_of_week}{" "}
-                    {enrolment.ClassTime.start_time}
-                  </div>
+                  <Link
+                    href={`/students/attendance/${enrolment.class_id}`}
+                    className="group inline-flex flex-col rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    aria-label={`View attendance for ${enrolment.ClassTime.SubjectOffering.subject_name} Y${enrolment.ClassTime.SubjectOffering.grade}, ${enrolment.ClassTime.day_of_week} ${enrolment.ClassTime.start_time}`}
+                  >
+                    <span className="font-medium underline-offset-4 group-hover:underline">
+                      {enrolment.ClassTime.SubjectOffering.subject_name}{" "}
+                      {enrolment.ClassTime.SubjectOffering.grade
+                        ? `Y${enrolment.ClassTime.SubjectOffering.grade}`
+                        : ""}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      {enrolment.ClassTime.day_of_week}{" "}
+                      {enrolment.ClassTime.start_time}
+                    </span>
+                  </Link>
                 </TableCell>
 
                 {weekNumbers.map((week) => {
@@ -203,7 +157,7 @@ const StudentAttendanceGrid = ({
                     return <TableCell key={week} />;
                   }
 
-                  const record = records.find(
+                  const record = attendanceRecords.find(
                     (r) => r.class_id === enrolment.class_id && r.week === week,
                   );
 
@@ -217,7 +171,8 @@ const StudentAttendanceGrid = ({
                       </div>
                       <Checkbox
                         checked={record?.status === "present"}
-                        onCheckedChange={() => handleToggle(enrolment, week)}
+                        disabled
+                        aria-label={`Week ${week} attendance for ${enrolment.ClassTime.SubjectOffering.subject_name}`}
                       />
                     </TableCell>
                   );

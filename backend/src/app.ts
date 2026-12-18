@@ -5,6 +5,7 @@ import routesV1 from "./routesV1.js";
 
 const PORT_NUMBER = Number(process.env.PORT || 8888);
 const isProduction = process.env.NODE_ENV === "production" || process.env.VERCEL === "1";
+const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || 'http://localhost:3000';
 
 const fastify = Fastify({
   logger: isProduction ? { level: "info" } : {
@@ -38,7 +39,7 @@ const start = async () => {
     });
 
     await fastify.register(cors, {
-      origin: ['http://localhost:3000'], // TODO: Use env vars for final URLs
+      origin: [ALLOWED_ORIGIN],
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'Authorization'],
     });

@@ -48,14 +48,18 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { CreateParentDataParams } from "@/lib/api/types/person/parent";
 import { CreateStudentDataParams } from "@/lib/api/types/person/student";
-import { formatPhoneNumber } from "@/utils/phone-utils";
+import {
+  formatPhoneNumber,
+  formatPhoneNumberInput,
+} from "@/utils/phone-utils";
 
 const formSchema = zod.object({
-  firstName: zod.string().min(1, "First name is required"),
-  lastName: zod.string().min(1, "Last name is required"),
+  firstName: zod.string().trim().min(1, "First name is required"),
+  lastName: zod.string().trim().min(1, "Last name is required"),
   gender: zod.string().nonempty("Gender is required"),
   email: zod
     .string()
+    .trim()
     .min(1, "Email is required")
     .email("Invalid email address"),
   grade: zod
@@ -66,18 +70,28 @@ const formSchema = zod.object({
         !value || (/^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= 12),
       "Grade at school must be between 1 and 12",
     ),
-  school: zod.string().min(1, "School is required"),
-  suburb: zod.string().min(1, "Suburb is required"),
+  school: zod.string().trim().min(1, "School is required"),
+  suburb: zod.string().trim().min(1, "Suburb is required"),
   location: zod.string().nonempty("Location is required"),
   status: zod.string().nonempty("Status is required"),
   notes: zod.string().optional(),
-  mobile: zod.string().min(1, "Mobile number is required"),
-  parent1FullName: zod.string().nonempty("Full name of one parent is required"),
+  mobile: zod
+    .string()
+    .min(1, "Mobile number is required")
+    .refine((value) => value.replace(/\D/g, "").length <= 10, "Mobile number cannot exceed 10 digits"),
+  parent1FullName: zod
+    .string()
+    .trim()
+    .min(1, "Full name of one parent is required"),
   parent1Mobile: zod
     .string()
-    .nonempty("Mobile number of one parent is required"),
+    .nonempty("Mobile number of one parent is required")
+    .refine((value) => value.replace(/\D/g, "").length <= 10, "Mobile number cannot exceed 10 digits"),
   parent2FullName: zod.string().optional(),
-  parent2Mobile: zod.string().optional(),
+  parent2Mobile: zod
+    .string()
+    .optional()
+    .refine((value) => !value || value.replace(/\D/g, "").length <= 10, "Mobile number cannot exceed 10 digits"),
   ...parentEmailSchema.shape,
 });
 
@@ -105,6 +119,10 @@ const studentFormDefaults: zod.infer<typeof formSchema> = {
 
 const formatMobileNumber = (value: string | undefined) => {
   return formatPhoneNumber(value);
+};
+
+const formatMobileNumberInput = (value: string | undefined) => {
+  return formatPhoneNumberInput(value);
 };
 
 const normaliseMobileNumber = (value: string) => value.replace(/\D/g, "");
@@ -523,7 +541,7 @@ const StudentDataForm = ({
                   maxLength={12}
                   value={formatMobileNumber(field.value)}
                   onChange={(event) =>
-                    field.onChange(formatMobileNumber(event.target.value))
+                    field.onChange(formatMobileNumberInput(event.target.value))
                   }
                   disabled={isViewingMode}
                 />
@@ -728,7 +746,7 @@ const StudentDataForm = ({
                     maxLength={12}
                     value={formatMobileNumber(field.value)}
                     onChange={(event) =>
-                      field.onChange(formatMobileNumber(event.target.value))
+                      field.onChange(formatMobileNumberInput(event.target.value))
                     }
                     disabled={isViewingMode}
                   />
@@ -783,7 +801,7 @@ const StudentDataForm = ({
                     maxLength={12}
                     value={formatMobileNumber(field.value)}
                     onChange={(event) =>
-                      field.onChange(formatMobileNumber(event.target.value))
+                      field.onChange(formatMobileNumberInput(event.target.value))
                     }
                     disabled={isViewingMode}
                   />
