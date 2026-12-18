@@ -30,6 +30,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { SelectLocation } from "@/components/_reusable-form-components/select-location";
 import { SelectStatus } from "@/components/_reusable-form-components/select-status";
 import EnrolInClass from "@/components/_reusable-form-components/enrol-in-class";
+import { ParentEmailField, parentEmailSchema } from "./parent-email-fields";
 import {
   EnrolmentSubjectsTable,
   EnrolmentSubjectRow,
@@ -74,6 +75,7 @@ const formSchema = zod.object({
     .nonempty("Mobile number of one parent is required"),
   parent2FullName: zod.string().optional(),
   parent2Mobile: zod.string().optional(),
+  ...parentEmailSchema.shape,
 });
 
 export type StudentFormInitialValues = Partial<zod.infer<typeof formSchema>>;
@@ -94,6 +96,8 @@ const studentFormDefaults: zod.infer<typeof formSchema> = {
   parent1Mobile: "",
   parent2FullName: "",
   parent2Mobile: "",
+  parent1Email: "",
+  parent2Email: "",
 };
 
 const formatMobileNumber = (value: string | undefined) => {
@@ -170,9 +174,11 @@ const StudentDataForm = ({
           parent1Id,
           parent1FullName,
           parent1Mobile,
+          parent1Email,
           parent2Id,
           parent2FullName,
           parent2Mobile,
+          parent2Email,
         } = studentData;
 
         setStudentId(student_id || "");
@@ -191,8 +197,10 @@ const StudentDataForm = ({
         form.setValue("suburb", suburb_of_home || "");
         form.setValue("parent1FullName", parent1FullName || "");
         form.setValue("parent1Mobile", parent1Mobile || "");
+        form.setValue("parent1Email", parent1Email || "");
         form.setValue("parent2FullName", parent2FullName || "");
         form.setValue("parent2Mobile", parent2Mobile || "");
+        form.setValue("parent2Email", parent2Email || "");
       } else if (initialValues) {
         form.reset({ ...studentFormDefaults, ...initialValues });
       }
@@ -255,6 +263,7 @@ const StudentDataForm = ({
       first_name: data.parent1FullName,
       last_name: "",
       parent_mobile: normaliseMobileNumber(data.parent1Mobile),
+      email: data.parent1Email || null,
     };
 
     const parent2Data: CreateParentDataParams = {
@@ -263,6 +272,7 @@ const StudentDataForm = ({
       first_name: data.parent2FullName || "",
       last_name: "",
       parent_mobile: normaliseMobileNumber(data.parent2Mobile || ""),
+      email: data.parent2Email || null,
     };
 
     run(async () => {
@@ -680,99 +690,112 @@ const StudentDataForm = ({
           <div className="text-xl font-bold mt-8 col-span-4">
             Parents&apos; Details
           </div>
-          <Controller
-            name="parent1FullName"
-            control={form.control}
-            render={({ field, fieldState }) => (
-              <Field>
-                <FieldLabel htmlFor="parent1-full-name">
-                  Parent 1 Full Name
-                  <span className="text-red-500">*</span>
-                </FieldLabel>
-                <Input
-                  id="parent1-full-name"
-                  {...field}
-                  disabled={isViewingMode}
-                />
-                {fieldState.invalid && (
-                  <FieldError errors={[fieldState.error]} />
-                )}
-              </Field>
-            )}
-          />
-          <Controller
-            name="parent1Mobile"
-            control={form.control}
-            render={({ field, fieldState }) => (
-              <Field>
-                <FieldLabel htmlFor="parent1-mobile">
-                  Parent 1 Mobile
-                  <span className="text-red-500">*</span>
-                </FieldLabel>
-                <Input
-                  id="parent1-mobile"
-                  {...field}
-                  type="tel"
-                  inputMode="numeric"
-                  maxLength={12}
-                  value={formatMobileNumber(field.value)}
-                  onChange={(event) =>
-                    field.onChange(formatMobileNumber(event.target.value))
-                  }
-                  disabled={isViewingMode}
-                />
-                {fieldState.invalid && (
-                  <FieldError errors={[fieldState.error]} />
-                )}
-              </Field>
-            )}
-          />
-
-          <Controller
-            name="parent2FullName"
-            control={form.control}
-            render={({ field, fieldState }) => (
-              <Field>
-                <FieldLabel htmlFor="parent2-full-name">
-                  Parent 2 Full Name
-                </FieldLabel>
-                <Input
-                  id="parent2-full-name"
-                  {...field}
-                  disabled={isViewingMode}
-                />
-                {fieldState.invalid && (
-                  <FieldError errors={[fieldState.error]} />
-                )}
-              </Field>
-            )}
-          />
-          <Controller
-            name="parent2Mobile"
-            control={form.control}
-            render={({ field, fieldState }) => (
-              <Field>
-                <FieldLabel htmlFor="parent2-mobile">
-                  Parent 2 Mobile
-                </FieldLabel>
-                <Input
-                  id="parent2-mobile"
-                  {...field}
-                  type="tel"
-                  inputMode="numeric"
-                  maxLength={12}
-                  value={formatMobileNumber(field.value)}
-                  onChange={(event) =>
-                    field.onChange(formatMobileNumber(event.target.value))
-                  }
-                  disabled={isViewingMode}
-                />
-                {fieldState.invalid && (
-                  <FieldError errors={[fieldState.error]} />
-                )}
-              </Field>
-            )}
-          />
+          <div className="col-span-4 grid grid-cols-1 gap-5 md:grid-cols-3">
+            <Controller
+              name="parent1FullName"
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <Field>
+                  <FieldLabel htmlFor="parent1-full-name">
+                    Parent 1 Full Name
+                    <span className="text-red-500">*</span>
+                  </FieldLabel>
+                  <Input
+                    id="parent1-full-name"
+                    {...field}
+                    disabled={isViewingMode}
+                  />
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
+              )}
+            />
+            <Controller
+              name="parent1Mobile"
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <Field>
+                  <FieldLabel htmlFor="parent1-mobile">
+                    Parent 1 Mobile
+                    <span className="text-red-500">*</span>
+                  </FieldLabel>
+                  <Input
+                    id="parent1-mobile"
+                    {...field}
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={12}
+                    value={formatMobileNumber(field.value)}
+                    onChange={(event) =>
+                      field.onChange(formatMobileNumber(event.target.value))
+                    }
+                    disabled={isViewingMode}
+                  />
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
+              )}
+            />
+            <ParentEmailField
+              label="Parent 1 Email"
+              input={{ ...form.register("parent1Email"), disabled: isViewingMode }}
+              error={form.formState.errors.parent1Email?.message}
+            />
+          </div>
+          <div className="col-span-4 grid grid-cols-1 gap-5 md:grid-cols-3">
+            <Controller
+              name="parent2FullName"
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <Field>
+                  <FieldLabel htmlFor="parent2-full-name">
+                    Parent 2 Full Name
+                  </FieldLabel>
+                  <Input
+                    id="parent2-full-name"
+                    {...field}
+                    disabled={isViewingMode}
+                  />
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
+              )}
+            />
+            <Controller
+              name="parent2Mobile"
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <Field>
+                  <FieldLabel htmlFor="parent2-mobile">
+                    Parent 2 Mobile
+                  </FieldLabel>
+                  <Input
+                    id="parent2-mobile"
+                    {...field}
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={12}
+                    value={formatMobileNumber(field.value)}
+                    onChange={(event) =>
+                      field.onChange(formatMobileNumber(event.target.value))
+                    }
+                    disabled={isViewingMode}
+                  />
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
+              )}
+            />
+            <ParentEmailField
+              label="Parent 2 Email"
+              input={{ ...form.register("parent2Email"), disabled: isViewingMode }}
+              error={form.formState.errors.parent2Email?.message}
+            />
+          </div>
         </div>
 
         {!studentData && (
