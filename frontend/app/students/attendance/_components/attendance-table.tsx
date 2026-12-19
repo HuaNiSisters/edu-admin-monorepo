@@ -166,7 +166,8 @@ const AttendanceTable = ({ classData, term }: AttendanceTableProps) => {
   async function sendToSelected() {
     const template = generalTemplates.find((item) => item.id === selectedTemplateId);
     const selected = studentAndAttendanceMap.filter((student) => selectedStudentIds.has(student.studentId));
-    if (!template || !selected.length || !term?.term_id) return;
+    const termId = term?.term_id;
+    if (!template || !selected.length || !termId) return;
     setSending(true);
     let sentCount = 0;
     for (const student of selected) {
@@ -191,12 +192,12 @@ const AttendanceTable = ({ classData, term }: AttendanceTableProps) => {
           phone,
           Object.fromEntries(template.variables.map((variable) => [variable, values[variable]])),
           undefined,
-          { studentId: student.studentId, termId: term.term_id },
+          { studentId: student.studentId, termId },
         );
         sentCount += 1;
         setStudentSmsSends((previous) => [
-          ...previous.filter((send) => !(send.student_id === student.studentId && send.term_id === term.term_id && send.template_id === template.id && send.phone_number === phone)),
-          { student_id: student.studentId, term_id: term.term_id, template_id: template.id, phone_number: phone, sent_at: new Date().toISOString() },
+          ...previous.filter((send) => !(send.student_id === student.studentId && send.term_id === termId && send.template_id === template.id && send.phone_number === phone)),
+          { student_id: student.studentId, term_id: termId, template_id: template.id, phone_number: phone, sent_at: new Date().toISOString() },
         ]);
       } catch {
         // Keep sending to the remaining selected students.
@@ -309,14 +310,15 @@ const AttendanceTable = ({ classData, term }: AttendanceTableProps) => {
         onToggleAll={(selected) => setSelectedStudentIds(selected ? new Set(studentAndAttendanceMap.map((student) => student.studentId)) : new Set())}
         onToggleAttendance={(studentId, _classId, week) => void handleToggle(studentId, week)}
         renderStudentCell={(student) => (
-          <div className="space-y-1">
-          <Link href={`/student/${student.studentId}`} className="hover:underline">{student.firstName} {student.lastName}</Link>
-          {isAdmin && generalTemplates.map((template) => (
-              <div key={template.id} className="flex items-center gap-2 text-sm">
-                <span>{template.name}:</span>
+          <div className="space-y-0.5">
+          <Link href={`/student/${student.studentId}`} title={`${student.firstName} ${student.lastName}`} className="block truncate font-medium hover:underline">{student.firstName} {student.lastName}</Link>
+          {isAdmin && <div className="flex flex-wrap gap-x-2 gap-y-0.5">
+          {generalTemplates.map((template) => (
+              <div key={template.id} className="inline-flex min-w-0 max-w-full items-center gap-1 text-xs">
+                <span className="truncate" title={template.name}>{template.name}:</span>
                 {studentHasTemplateSend(student, template.id) ? <Check className="size-4 text-green-600" aria-label="Sent" /> : <X className="size-4 text-destructive" aria-label="Not sent" />}
               </div>
-            ))}
+            ))}</div>}
           </div>
         )}
         toolbar={isAdmin ? (

@@ -8,6 +8,7 @@ import { formatValuesRemoveUnderscores } from "@/utils/text-utils";
 import AttendanceTable from "../_components/attendance-table";
 import { SelectTerm } from "@/components/_reusable-form-components/select-term";
 import { LoadingBar } from "@/components/loading-bar";
+import { getDefaultAttendanceTerm } from "@/utils/attendance-term";
 
 type ClassAttendancePageProps = {
   params: Promise<{ id: string }>;
@@ -32,20 +33,21 @@ const ClassAttendanceContent = ({ params }: ClassAttendancePageProps) => {
 
   // Fetch class and terms on mount
   useEffect(() => {
+    let cancelled = false;
+    setClassData(undefined);
+    setTerms([]);
+    setSelectedTermId("");
     run(async () => {
       const [selectedClass, allTerms] = await Promise.all([
         classService.getClassByIdAsync(classId),
         termService.getTermsAsync(),
       ]);
+      if (cancelled) return;
       setClassData(selectedClass);
       setTerms(allTerms);
-      const currentTerm = allTerms.find((t) => {
-        const now = new Date();
-        return new Date(t.start_date) <= now && now <= new Date(t.end_date);
-      });
-      const defaultTerm = currentTerm ?? allTerms[0];
-      if (defaultTerm) setSelectedTermId(defaultTerm.term_id);
+      setSelectedTermId(getDefaultAttendanceTerm(allTerms)?.term_id ?? "");
     });
+    return () => { cancelled = true; };
   }, [classId, run]);
 
   const selectedTerm = terms.find((t) => t.term_id === selectedTermId);
@@ -67,14 +69,17 @@ const ClassAttendanceContent = ({ params }: ClassAttendancePageProps) => {
           </p>
         )}
       </div>
-      <SelectTerm
-        value={selectedTermId}
-        onChange={(termData) => {
-          if (termData.term_id) setSelectedTermId(termData.term_id);
-        }}
-        disabled={isPending}
-        inlineDateRange
-      />
+      {selectedTermId && (
+        <SelectTerm
+          value={selectedTermId}
+          onChange={(termData) => {
+            if (termData.term_id) setSelectedTermId(termData.term_id);
+          }}
+          disabled={isPending}
+          inlineDateRange
+        />
+      )}
+      {classData && !selectedTermId && <p>No terms available.</p>}
 
       <AttendanceTable classData={classData} term={selectedTerm} />
     </div>

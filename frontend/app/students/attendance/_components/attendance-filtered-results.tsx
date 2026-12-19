@@ -48,7 +48,7 @@ function weeksFor(term: Term, day: string): AttendanceGridWeek[] {
   const end = new Date(term.end_date);
   while (first.getDay() !== days[day.toLowerCase()] && first <= end) first.setDate(first.getDate() + 1);
   const today = new Date();
-  const output: Week[] = [];
+  const output: AttendanceGridWeek[] = [];
   for (let date = new Date(first), number = 1; date <= end; date.setDate(date.getDate() + 7), number += 1) {
     const finish = new Date(date);
     finish.setDate(finish.getDate() + 6);
@@ -234,12 +234,12 @@ const AttendanceFilteredResults = ({ classes, terms, filters }: Props) => {
           onToggleAll={(selected) => setSelectedStudentIds(selected ? new Set(results.map((student) => student.studentId)) : new Set())}
           onToggleAttendance={(studentId, classId, week) => void toggleAttendance(studentId, classId, week)}
           renderStudentCell={(student) => (
-            <div className="space-y-1">
-              <Link href={`/student/${student.studentId}`} className="hover:underline">{student.firstName} {student.lastName}</Link>
-              {isAdmin && <div className="space-y-0.5 text-xs text-muted-foreground">
+            <div className="space-y-0.5">
+              <Link href={`/student/${student.studentId}`} title={`${student.firstName} ${student.lastName}`} className="block truncate font-medium hover:underline">{student.firstName} {student.lastName}</Link>
+              {isAdmin && <div className="flex flex-wrap gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
                 {templates.map((template) => (
-                  <div key={template.id} className="flex items-center gap-1.5">
-                    <span>{template.name}:</span>
+                  <div key={template.id} className="inline-flex min-w-0 max-w-full items-center gap-1">
+                    <span className="truncate" title={template.name}>{template.name}:</span>
                     {studentHasTemplateSend(student, template.id) ? <Check className="size-3.5 text-green-600" aria-label="Sent" /> : <X className="size-3.5 text-destructive" aria-label="Not sent" />}
                   </div>
                 ))}
