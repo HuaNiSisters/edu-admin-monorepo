@@ -1,17 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 import { ClassTimeWithSubjectAndTutor } from "@/lib/api/types";
 import { classService } from "@/lib/services";
-import { FieldLabel } from "@/components/ui/field";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { FieldError, FieldLabel } from "@/components/ui/field";
+import { TabSelect } from "./tab-select";
 import { formatValuesRemoveUnderscores } from "@/utils/text-utils";
 
 const isNonEmptyString = (value: string | null | undefined): value is string =>
@@ -70,6 +64,8 @@ interface SelectClassCascadingProps {
   value: string;
   onChange: (classId: string) => void;
   disabled?: boolean;
+  showErrors?: boolean;
+  classError?: string;
 }
 
 /**
@@ -83,7 +79,10 @@ export function SelectClassCascading({
   value,
   onChange,
   disabled,
+  showErrors = false,
+  classError,
 }: SelectClassCascadingProps) {
+  const id = useId();
   const [classes, setClasses] = useState<ClassTimeWithSubjectAndTutor[]>([]);
   const [selectedGrade, setSelectedGrade] = useState("");
   const [selectedSubject, setSelectedSubject] = useState("");
@@ -101,9 +100,9 @@ export function SelectClassCascading({
       (classTime) => classTime.class_id === value,
     );
     if (!matchedClass) return;
-    setSelectedGrade((prev) => prev || toSelectValue(matchedClass.grade));
-    setSelectedSubject((prev) => prev || matchedClass.subject_name || "");
-    setSelectedLocation((prev) => prev || matchedClass.location || "");
+    setSelectedGrade(toSelectValue(matchedClass.grade));
+    setSelectedSubject(matchedClass.subject_name || "");
+    setSelectedLocation(matchedClass.location || "");
   }, [value, classes]);
 
   const grades = Array.from(
@@ -145,99 +144,108 @@ export function SelectClassCascading({
     )
     .sort(compareClassesChronologically);
 
+  const gradeError =
+    showErrors && !value && !selectedGrade ? "Grade is required" : undefined;
+  const subjectError =
+    showErrors && !value && !selectedSubject ? "Subject is required" : undefined;
+  const locationError =
+    showErrors && !value && !selectedLocation ? "Location is required" : undefined;
+  const classErrorMessage =
+    classError || (showErrors && !value ? "Class is required" : undefined);
+
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <div className="grid gap-2">
-        <FieldLabel>Grade</FieldLabel>
-        <Select
+        <FieldLabel htmlFor={`${id}-grade`}>Grade</FieldLabel>
+        <TabSelect
+          id={`${id}-grade`}
+          label="Grade"
+          placeholder="Select grade"
+          options={grades.map((grade) => ({ value: grade, label: `Grade ${grade}` }))}
           value={selectedGrade}
           onValueChange={(grade) => {
+            if (grade === selectedGrade) return;
             setSelectedGrade(grade);
             setSelectedSubject("");
             setSelectedLocation("");
             onChange("");
           }}
           disabled={disabled}
-        >
-          <SelectTrigger>
-            <SelectValue placeholder="Select grade" />
-          </SelectTrigger>
-          <SelectContent>
-            {grades.map((grade) => (
-              <SelectItem key={grade} value={grade}>
-                Grade {grade}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          invalid={Boolean(gradeError)}
+          errorId={gradeError ? `${id}-grade-error` : undefined}
+        />
+        {gradeError && (
+          <FieldError id={`${id}-grade-error`}>{gradeError}</FieldError>
+        )}
       </div>
 
       <div className="grid gap-2">
-        <FieldLabel>Subject</FieldLabel>
-        <Select
+        <FieldLabel htmlFor={`${id}-subject`}>Subject</FieldLabel>
+        <TabSelect
+          id={`${id}-subject`}
+          label="Subject"
+          placeholder="Select subject"
+          options={subjects.map((subject) => ({ value: subject, label: subject }))}
           value={selectedSubject}
           onValueChange={(subject) => {
+            if (subject === selectedSubject) return;
             setSelectedSubject(subject);
             setSelectedLocation("");
             onChange("");
           }}
           disabled={disabled || !selectedGrade}
-        >
-          <SelectTrigger>
-            <SelectValue placeholder="Select subject" />
-          </SelectTrigger>
-          <SelectContent>
-            {subjects.map((subject) => (
-              <SelectItem key={subject} value={subject}>
-                {subject}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          invalid={Boolean(subjectError)}
+          errorId={subjectError ? `${id}-subject-error` : undefined}
+        />
+        {subjectError && (
+          <FieldError id={`${id}-subject-error`}>{subjectError}</FieldError>
+        )}
       </div>
 
       <div className="grid gap-2">
-        <FieldLabel>Location</FieldLabel>
-        <Select
+        <FieldLabel htmlFor={`${id}-location`}>Location</FieldLabel>
+        <TabSelect
+          id={`${id}-location`}
+          label="Location"
+          placeholder="Select location"
+          options={locations.map((location) => ({
+            value: location,
+            label: formatValuesRemoveUnderscores(location),
+          }))}
           value={selectedLocation}
           onValueChange={(location) => {
+            if (location === selectedLocation) return;
             setSelectedLocation(location);
             onChange("");
           }}
           disabled={disabled || !selectedSubject}
-        >
-          <SelectTrigger>
-            <SelectValue placeholder="Select location" />
-          </SelectTrigger>
-          <SelectContent>
-            {locations.map((location) => (
-              <SelectItem key={location} value={location}>
-                {formatValuesRemoveUnderscores(location)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          invalid={Boolean(locationError)}
+          errorId={locationError ? `${id}-location-error` : undefined}
+        />
+        {locationError && (
+          <FieldError id={`${id}-location-error`}>{locationError}</FieldError>
+        )}
       </div>
 
       <div className="grid gap-2">
-        <FieldLabel>Class</FieldLabel>
-        <Select
+        <FieldLabel htmlFor={`${id}-class`}>Class</FieldLabel>
+        <TabSelect
+          id={`${id}-class`}
+          label="Class"
+          placeholder="Select class"
+          options={matchingClasses.map((classTime) => ({
+            value: classTime.class_id,
+            label: `${classTime.day_of_week} ${classTime.start_time} - ${classTime.end_time}${classTime.tutor ? ` (${classTime.tutor})` : ""}`,
+          }))}
           value={value}
           onValueChange={onChange}
           disabled={disabled || !selectedLocation}
-        >
-          <SelectTrigger>
-            <SelectValue placeholder="Select class" />
-          </SelectTrigger>
-          <SelectContent>
-            {matchingClasses.map((classTime) => (
-              <SelectItem key={classTime.class_id} value={classTime.class_id}>
-                {classTime.day_of_week} {classTime.start_time} - {classTime.end_time}
-                {classTime.tutor ? ` (${classTime.tutor})` : ""}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          invalid={Boolean(classErrorMessage)}
+          errorId={classErrorMessage ? `${id}-class-error` : undefined}
+        />
+        {classErrorMessage && (
+          <FieldError id={`${id}-class-error`}>{classErrorMessage}</FieldError>
+        )}
       </div>
     </div>
   );

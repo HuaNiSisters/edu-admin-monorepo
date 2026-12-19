@@ -1,3 +1,6 @@
+"use client";
+
+import { useRef } from "react";
 import {
   Dialog,
   DialogContent,
@@ -19,6 +22,7 @@ interface ReusableDialogProps extends React.PropsWithChildren {
   confirmText?: string;
   confirmDisabled?: boolean;
   contentClassName?: string;
+  focusTitleOnOpen?: boolean;
 }
 
 export const ReusableDialog = ({
@@ -33,13 +37,30 @@ export const ReusableDialog = ({
   confirmText = "OK",
   confirmDisabled = false,
   contentClassName,
+  focusTitleOnOpen = false,
   children,
 }: ReusableDialogProps) => {
+  const titleRef = useRef<HTMLHeadingElement>(null);
+
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent showCloseButton={canClose} className={contentClassName}>
+      <DialogContent
+        showCloseButton={canClose}
+        className={contentClassName}
+        onOpenAutoFocus={focusTitleOnOpen ? (event) => {
+          if (titleRef.current) {
+            event.preventDefault();
+            titleRef.current.focus();
+          }
+        } : undefined}
+      >
         <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
+          <DialogTitle
+            ref={focusTitleOnOpen ? titleRef : undefined}
+            tabIndex={focusTitleOnOpen ? -1 : undefined}
+          >
+            {title}
+          </DialogTitle>
         </DialogHeader>
 
         {children}

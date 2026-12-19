@@ -23,9 +23,11 @@ type StudentWithParents = StudentInfo & {
   parent1Id: string;
   parent1FullName: string;
   parent1Mobile: string;
+  parent1Email?: string | null;
   parent2Id?: string;
   parent2FullName?: string;
   parent2Mobile?: string;
+  parent2Email?: string | null;
 };
 
 type ClassTimeWithSubjectAndTutor = ClassTime & {
