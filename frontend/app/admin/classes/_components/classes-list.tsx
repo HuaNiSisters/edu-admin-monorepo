@@ -100,7 +100,7 @@ const ClassesList = ({
   const hasActiveFilters = columnFilters.length > 0;
 
   const onClickRow = (classId: string) => {
-    router.push(`/students/attendance/${classId}`);
+    router.push(`/admin/classes/attendance/${classId}`);
   };
 
   return (

@@ -51,18 +51,22 @@ const ClassAttendanceContent = ({ params }: ClassAttendancePageProps) => {
   }, [classId, run]);
 
   const selectedTerm = terms.find((t) => t.term_id === selectedTermId);
+  const classHeading = classData?.subject_name
+    ? [
+        classData.grade != null ? `Y${classData.grade}` : null,
+        classData.subject_name,
+        classData.day_of_week,
+        `${classData.start_time.slice(0, 5)} – ${classData.end_time.slice(0, 5)}`,
+        classData.location ? `(${formatValuesRemoveUnderscores(classData.location)})` : null,
+      ].filter(Boolean).join(" ")
+    : "Class Attendance";
 
   return (
     <div className="space-y-4">
       <div>
         <LoadingBar isLoading={isPending} />
 
-        <h1 className="text-2xl font-bold text-gray-900">
-          {classData?.subject_name
-            ? `${classData.subject_name} - Grade ${classData.grade} ${classData.day_of_week} ${classData.start_time} –
-              ${classData.end_time} (${formatValuesRemoveUnderscores(classData?.location ?? "")})`
-            : "Class Attendance"}
-        </h1>
+        <h1 className="text-2xl font-bold text-gray-900">{classHeading}</h1>
         {classData && (
           <p className="mt-1 text-sm text-gray-500 space-x-3">
             {classData.tutor && <span>{classData.tutor}</span>}

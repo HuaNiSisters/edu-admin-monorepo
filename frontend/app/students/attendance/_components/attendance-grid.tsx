@@ -85,7 +85,7 @@ function AttendanceGrid<T extends AttendanceGridStudent>({
   const weekNumbers = [...new Set(classes.flatMap((item) => item.weeks.map((week) => week.number)))].sort((a, b) => a - b);
   const weekCount = groupByClass ? weekNumbers.length : classes.reduce((count, item) => count + item.weeks.length, 0);
   const selectionColumnWidth = 40;
-  const fixedWidth = (isAdmin ? selectionColumnWidth : 0) + (groupByClass ? 136 : 0);
+  const fixedWidth = (isAdmin ? selectionColumnWidth : 0) + (groupByClass ? 152 : 0);
   const stickyStudentLeft = isAdmin ? "left-10" : "left-0";
 
   function selectionCell(student: T, rowSpan = 1) {
@@ -129,7 +129,7 @@ function AttendanceGrid<T extends AttendanceGridStudent>({
             onCheckedChange={() => void toggleAttendance(student.studentId, classItem.classId, week.number)}
             className={compactCheckboxClassName}
           />
-          {showDate && <span className="text-[11px] leading-none text-muted-foreground">{date}</span>}
+          {showDate && <span className="text-xs leading-tight text-muted-foreground">{date}</span>}
         </div>
       </TableCell>
     );
@@ -139,15 +139,15 @@ function AttendanceGrid<T extends AttendanceGridStudent>({
     <div className="space-y-2">
       {toolbar}
       {readOnly && students.length > 0 && <p className="text-sm text-muted-foreground">Attendance is read-only for your account.</p>}
-      <div className="overflow-hidden rounded-lg border bg-card [--attendance-student-width:176px] [--attendance-week-width:44px] max-[1000px]:[--attendance-student-width:152px] max-[1000px]:[--attendance-week-width:40px] max-sm:[--attendance-student-width:136px]">
+      <div className="overflow-hidden rounded-lg border bg-card [--attendance-student-width:192px] [--attendance-week-width:48px] max-[1000px]:[--attendance-student-width:168px] max-[1000px]:[--attendance-week-width:44px] max-sm:[--attendance-student-width:144px]">
        <Table
-         className="table-fixed text-sm"
+         className="table-fixed text-base"
          style={{ minWidth: `calc(var(--attendance-student-width) + ${fixedWidth}px + var(--attendance-week-width) * ${weekCount})` }}
        >
         <colgroup>
           {isAdmin && <col style={{ width: selectionColumnWidth }} />}
           <col style={{ width: "var(--attendance-student-width)" }} />
-          {groupByClass && <col style={{ width: 136 }} />}
+          {groupByClass && <col style={{ width: 152 }} />}
           {Array.from({ length: weekCount }, (_, index) => <col key={index} />)}
         </colgroup>
         <TableHeader>
@@ -165,7 +165,7 @@ function AttendanceGrid<T extends AttendanceGridStudent>({
             <TableHead scope="col" className={`sticky ${stickyStudentLeft} z-20 h-9 bg-card px-2 py-1`}>Student</TableHead>
             {groupByClass && <TableHead scope="col" className="h-9 bg-card px-2 py-1">Class</TableHead>}
             {groupByClass ? weekNumbers.map((number) => (
-              <TableHead key={number} scope="col" aria-label={`Week ${number}`} className="h-9 bg-card px-1 py-1 text-center text-xs">
+              <TableHead key={number} scope="col" aria-label={`Week ${number}`} className="h-9 bg-card px-1 py-1 text-center text-base">
                 W{number}
               </TableHead>
             )) : classes.flatMap((classItem) => classItem.weeks.map((week) => {
@@ -176,10 +176,10 @@ function AttendanceGrid<T extends AttendanceGridStudent>({
                   scope="col"
                   aria-label={`${classItem.label}, Week ${week.number}, ${date}`}
                   title={`Week ${week.number} · ${date}`}
-                  className={`h-9 bg-card px-1 py-1 text-center text-xs leading-tight max-[1000px]:px-0.5 ${week.isCurrentWeek ? "font-bold" : ""}`}
+                  className={`h-9 bg-card px-1 py-1 text-center text-base leading-tight max-[1000px]:px-0.5 ${week.isCurrentWeek ? "font-bold" : ""}`}
                 >
                   <div>W{week.number}</div>
-                  <div className="text-[11px] font-normal text-muted-foreground">{date.replace("Sept", "Sep")}</div>
+                  <div className="text-xs font-normal text-muted-foreground">{date.replace("Sept", "Sep")}</div>
                 </TableHead>
               );
             }))}
@@ -192,7 +192,7 @@ function AttendanceGrid<T extends AttendanceGridStudent>({
               <TableRow key={`${student.studentId}:${classItem.classId}`} className="group bg-card hover:bg-muted">
                 {index === 0 && selectionCell(student, studentClasses.length)}
                 {index === 0 && studentCell(student, studentClasses.length)}
-                <TableCell title={classItem.label} className="whitespace-pre-line break-words px-2 py-1 text-xs">
+                <TableCell title={classItem.label} className="whitespace-pre-line break-words px-2 py-1 text-base">
                   {classItem.displayLabel ?? classItem.label}
                 </TableCell>
                 {weekNumbers.map((number) => {
