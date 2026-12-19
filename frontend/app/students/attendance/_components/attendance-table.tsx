@@ -22,6 +22,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toSmsPhoneNumber } from "@/utils/phone-utils";
+import { compareAttendanceStudents } from "@/utils/attendance-student-sort";
+import { findAttendanceRecord, restoreAttendanceRecord, withAttendanceStatus } from "@/utils/attendance-records";
 import { toast } from "sonner";
 import { Check, X } from "lucide-react";
 import AttendanceGrid, { type AttendanceGridClass, type AttendanceGridStudent } from "./attendance-grid";
@@ -116,8 +118,9 @@ function generateWeeks(
 
 const AttendanceTable = ({ classData, term }: AttendanceTableProps) => {
   const { run, isPending } = useAsync();
-  const { isUserAdmin } = useAuth();
+  const { isUserAdmin, isUserReceptionist } = useAuth();
   const isAdmin = isUserAdmin();
+  const canEditAttendance = isAdmin || isUserReceptionist();
   const [generalTemplates, setGeneralTemplates] = useState<SMSTemplateSummary[]>([]);
   const [studentSmsSends, setStudentSmsSends] = useState<StudentSmsSend[]>([]);
   const [smsStatusError, setSmsStatusError] = useState("");
@@ -225,7 +228,7 @@ const AttendanceTable = ({ classData, term }: AttendanceTableProps) => {
         rows.filter(
           (r, i, self) =>
             i === self.findIndex((s) => s.studentId === r.studentId),
-        ),
+        ).sort(compareAttendanceStudents),
       );
     });
   }, [term?.term_id, classData?.class_id, run, classData, isAdmin]);
@@ -255,42 +258,32 @@ const AttendanceTable = ({ classData, term }: AttendanceTableProps) => {
 
   const handleToggle = useCallback(
     async (studentId: string, week: number) => {
-      if (!classData || !term) return;
-
-      // Capture BEFORE state changes
+      if (!classData || !term?.term_id || !canEditAttendance) return;
       const student = studentAndAttendanceMap.find(
         (s) => s.studentId === studentId,
       );
-      const record = student?.attendanceRecords.find(
-        (r) => Number(r.week) === Number(week),
-      );
+      if (!student) return;
+      const cell = { studentId, classId: classData.class_id, termId: term.term_id, week };
+      const previous = findAttendanceRecord(student.attendanceRecords, cell);
+      const newStatus = previous?.status === "present" ? "absent" : "present";
 
-      const newStatus: AttendanceStatus =
-        record?.status === "present" ? "absent" : "present";
-
-      // Now optimistically update
       setStudentAndAttendanceMap((prev) =>
-        prev.map((s) => {
-          if (s.studentId !== studentId) return s;
-          return {
-            ...s,
-            attendanceRecords: s.attendanceRecords.map((r) =>
-              r.week === week ? { ...r, status: newStatus } : r,
-            ),
-          };
+        prev.map((s) => s.studentId !== studentId ? s : {
+          ...s, attendanceRecords: withAttendanceStatus(s.attendanceRecords, cell, newStatus),
         }),
       );
-
-      // Use the captured newStatus
-      await classService.updateStudentAttendanceInClassAndTermPerWeekAsync(
-        studentId,
-        classData.class_id,
-        term?.term_id || "",
-        week,
-        newStatus,
-      );
+      try {
+        await classService.updateStudentAttendanceInClassAndTermPerWeekAsync(
+          studentId, cell.classId, cell.termId, week, newStatus,
+        );
+      } catch (error) {
+        setStudentAndAttendanceMap((prev) => prev.map((s) => s.studentId !== studentId ? s : {
+          ...s, attendanceRecords: restoreAttendanceRecord(s.attendanceRecords, cell, previous),
+        }));
+        throw error;
+      }
     },
-    [classData, term, studentAndAttendanceMap],
+    [canEditAttendance, classData, term, studentAndAttendanceMap],
   );
 
   return (
@@ -300,6 +293,7 @@ const AttendanceTable = ({ classData, term }: AttendanceTableProps) => {
         classes={gridClasses}
         students={gridStudents}
         isAdmin={isAdmin}
+        readOnly={!canEditAttendance}
         selectedStudentIds={selectedStudentIds}
         onToggleStudent={(studentId, selected) => setSelectedStudentIds((previous) => {
           const next = new Set(previous);
@@ -308,7 +302,7 @@ const AttendanceTable = ({ classData, term }: AttendanceTableProps) => {
           return next;
         })}
         onToggleAll={(selected) => setSelectedStudentIds(selected ? new Set(studentAndAttendanceMap.map((student) => student.studentId)) : new Set())}
-        onToggleAttendance={(studentId, _classId, week) => void handleToggle(studentId, week)}
+        onToggleAttendance={(studentId, _classId, week) => handleToggle(studentId, week)}
         renderStudentCell={(student) => (
           <div className="space-y-0.5">
           <Link href={`/student/${student.studentId}`} title={`${student.firstName} ${student.lastName}`} className="block truncate font-medium hover:underline">{student.firstName} {student.lastName}</Link>

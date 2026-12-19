@@ -12,6 +12,9 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatValuesRemoveUnderscores } from "@/utils/text-utils";
 import { formatPhoneNumber, toSmsPhoneNumber } from "@/utils/phone-utils";
+import { compareAttendanceStudents } from "@/utils/attendance-student-sort";
+import { formatTime } from "@/utils/time-utils";
+import { findAttendanceRecord, restoreAttendanceRecord, withAttendanceStatus } from "@/utils/attendance-records";
 import type { SMSTemplateSummary, StudentSmsSend } from "@/lib/api/types/sms";
 import { toast } from "sonner";
 import AttendanceGrid, { type AttendanceGridClass, type AttendanceGridWeek } from "./attendance-grid";
@@ -59,8 +62,9 @@ function weeksFor(term: Term, day: string): AttendanceGridWeek[] {
 
 const AttendanceFilteredResults = ({ classes, terms, filters }: Props) => {
   const { run, isPending } = useAsync();
-  const { isUserAdmin } = useAuth();
+  const { isUserAdmin, isUserReceptionist } = useAuth();
   const isAdmin = isUserAdmin();
+  const canEditAttendance = isAdmin || isUserReceptionist();
   const [results, setResults] = useState<Result[]>([]);
   const [templates, setTemplates] = useState<SMSTemplateSummary[]>([]);
   const [studentSmsSends, setStudentSmsSends] = useState<StudentSmsSend[]>([]);
@@ -134,31 +138,41 @@ const AttendanceFilteredResults = ({ classes, terms, filters }: Props) => {
         result.attendanceByClass[classData.class_id] = student.attendanceRecords;
         byStudent.set(student.studentId, result);
       }
-      setResults([...byStudent.values()].sort((a, b) => `${a.lastName} ${a.firstName}`.localeCompare(`${b.lastName} ${b.firstName}`)));
+      setResults([...byStudent.values()].sort(compareAttendanceStudents));
     });
   }, [isAdmin, matchingClasses, run, term]);
 
   const gridClasses: AttendanceGridClass[] = useMemo(() => matchingClasses.map((classData) => ({
     classId: classData.class_id,
     label: `${classData.subject_name} · Grade ${classData.grade} · ${classData.day_of_week} ${classData.start_time} · ${formatValuesRemoveUnderscores(classData.location ?? "")}`,
+    displayLabel: `${classData.grade != null ? `Y${classData.grade} ` : ""}${classData.subject_name ?? "Class"}\n${classData.day_of_week} ${formatTime(classData.start_time)}`,
     weeks: term ? weeksFor(term, classData.day_of_week) : [],
   })), [matchingClasses, term]);
 
   const toggleAttendance = async (studentId: string, classId: string, week: number) => {
     const row = results.find((item) => item.studentId === studentId);
-    if (!row) return;
-    const current = row.attendanceByClass[classId]?.find((record) => record.week === week);
-    const status = current?.status === "present" ? "absent" : "present";
+    if (!row || !canEditAttendance || !filters.termId) return;
+    const cell = { studentId, classId, termId: filters.termId, week };
+    const previous = findAttendanceRecord(row.attendanceByClass[classId] ?? [], cell);
+    const status = previous?.status === "present" ? "absent" : "present";
     setResults((previous) => previous.map((item) => item.studentId !== studentId ? item : {
       ...item,
       attendanceByClass: {
         ...item.attendanceByClass,
-        [classId]: current
-          ? item.attendanceByClass[classId].map((record) => record.week === week ? { ...record, status } : record)
-          : [...(item.attendanceByClass[classId] ?? []), { attendance_id: "", student_id: studentId, class_id: classId, term_id: filters.termId, week, status, notes: null }],
+        [classId]: withAttendanceStatus(item.attendanceByClass[classId] ?? [], cell, status),
       },
     }));
-    await classService.updateStudentAttendanceInClassAndTermPerWeekAsync(studentId, classId, filters.termId, week, status);
+    try {
+      await classService.updateStudentAttendanceInClassAndTermPerWeekAsync(studentId, classId, cell.termId, week, status);
+    } catch (error) {
+      setResults((items) => items.map((item) => item.studentId !== studentId ? item : {
+        ...item, attendanceByClass: {
+          ...item.attendanceByClass,
+          [classId]: restoreAttendanceRecord(item.attendanceByClass[classId] ?? [], cell, previous),
+        },
+      }));
+      throw error;
+    }
   };
 
   const selectedCount = results.filter((student) => selectedStudentIds.has(student.studentId)).length;
@@ -226,13 +240,15 @@ const AttendanceFilteredResults = ({ classes, terms, filters }: Props) => {
         <p className="rounded-md border p-4 text-sm text-muted-foreground">No students are enrolled in the matching classes for Term {term?.name} {term?.year}.</p>
       ) : (
         <AttendanceGrid
+          groupByClass
           classes={gridClasses}
           students={results}
           isAdmin={isAdmin}
+          readOnly={!canEditAttendance}
           selectedStudentIds={selectedStudentIds}
           onToggleStudent={toggleSelected}
           onToggleAll={(selected) => setSelectedStudentIds(selected ? new Set(results.map((student) => student.studentId)) : new Set())}
-          onToggleAttendance={(studentId, classId, week) => void toggleAttendance(studentId, classId, week)}
+          onToggleAttendance={toggleAttendance}
           renderStudentCell={(student) => (
             <div className="space-y-0.5">
               <Link href={`/student/${student.studentId}`} title={`${student.firstName} ${student.lastName}`} className="block truncate font-medium hover:underline">{student.firstName} {student.lastName}</Link>
@@ -246,10 +262,6 @@ const AttendanceFilteredResults = ({ classes, terms, filters }: Props) => {
               </div>}
             </div>
           )}
-          renderClassCell={(student) => matchingClasses
-            .filter((classData) => student.attendanceByClass[classData.class_id])
-            .map((classData) => `${classData.subject_name} Grade ${classData.grade}\n${classData.day_of_week} ${classData.start_time}`)
-            .join("\n\n")}
           toolbar={isAdmin ? (
             <div className="flex flex-wrap items-center justify-end gap-2">
               <span className="text-sm text-muted-foreground">{selectedCount} selected</span>

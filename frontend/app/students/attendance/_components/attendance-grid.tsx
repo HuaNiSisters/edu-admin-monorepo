@@ -1,6 +1,7 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import { toast } from "sonner";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Table,
@@ -21,6 +22,7 @@ export type AttendanceGridWeek = {
 export type AttendanceGridClass = {
   classId: string;
   label: string;
+  displayLabel?: string;
   weeks: AttendanceGridWeek[];
 };
 
@@ -37,12 +39,13 @@ type AttendanceGridProps<T extends AttendanceGridStudent> = {
   classes: AttendanceGridClass[];
   students: T[];
   isAdmin: boolean;
+  readOnly: boolean;
   selectedStudentIds: Set<string>;
   onToggleStudent: (studentId: string, selected: boolean) => void;
   onToggleAll: (selected: boolean) => void;
-  onToggleAttendance: (studentId: string, classId: string, week: number) => void;
+  onToggleAttendance: (studentId: string, classId: string, week: number) => Promise<void>;
   renderStudentCell?: (student: T) => ReactNode;
-  renderClassCell?: (student: T) => ReactNode;
+  groupByClass?: boolean;
   toolbar?: ReactNode;
 };
 
@@ -50,37 +53,103 @@ function AttendanceGrid<T extends AttendanceGridStudent>({
   classes,
   students,
   isAdmin,
+  readOnly,
   selectedStudentIds,
   onToggleStudent,
   onToggleAll,
   onToggleAttendance,
   renderStudentCell,
-  renderClassCell,
+  groupByClass = false,
   toolbar,
 }: AttendanceGridProps<T>) {
+  const pendingRequests = useRef(new Set<string>());
+  const [pendingKeys, setPendingKeys] = useState(new Set<string>());
+  const cellKey = (studentId: string, classId: string, week: number) => [studentId, classId, week].join(":");
+
+  async function toggleAttendance(studentId: string, classId: string, week: number) {
+    const key = cellKey(studentId, classId, week);
+    if (readOnly || pendingRequests.current.has(key)) return;
+    pendingRequests.current.add(key);
+    setPendingKeys(new Set(pendingRequests.current));
+    try {
+      await onToggleAttendance(studentId, classId, week);
+    } catch (error) {
+      const permissionError = error instanceof Error && /permission|row.level security|42501/i.test(error.message);
+      toast.error(permissionError ? "You don’t have permission to edit attendance." : "Could not save attendance. Please try again.");
+    } finally {
+      pendingRequests.current.delete(key);
+      setPendingKeys(new Set(pendingRequests.current));
+    }
+  }
+
   const allSelected = students.length > 0 && students.every((student) => selectedStudentIds.has(student.studentId));
-  const weekCount = classes.reduce((count, item) => count + item.weeks.length, 0);
-  const fixedWidth = (isAdmin ? 32 : 0) + (renderClassCell ? 136 : 0);
-  const stickyStudentLeft = isAdmin ? "left-8" : "left-0";
+  const weekNumbers = [...new Set(classes.flatMap((item) => item.weeks.map((week) => week.number)))].sort((a, b) => a - b);
+  const weekCount = groupByClass ? weekNumbers.length : classes.reduce((count, item) => count + item.weeks.length, 0);
+  const selectionColumnWidth = 40;
+  const fixedWidth = (isAdmin ? selectionColumnWidth : 0) + (groupByClass ? 136 : 0);
+  const stickyStudentLeft = isAdmin ? "left-10" : "left-0";
+
+  function selectionCell(student: T, rowSpan = 1) {
+    return isAdmin && (
+      <TableCell rowSpan={rowSpan} className={`sticky left-0 z-10 bg-card pl-3 pr-1 py-1 ${rowSpan > 1 ? "align-top pt-2" : ""}`}>
+        <Checkbox
+          aria-label={`Select ${student.firstName} ${student.lastName}`}
+          checked={selectedStudentIds.has(student.studentId)}
+          onCheckedChange={(checked) => onToggleStudent(student.studentId, Boolean(checked))}
+          className={`${compactCheckboxClassName} translate-y-0`}
+        />
+      </TableCell>
+    );
+  }
+
+  function studentCell(student: T, rowSpan = 1) {
+    return (
+      <TableCell rowSpan={rowSpan} className={`sticky ${stickyStudentLeft} z-10 whitespace-normal bg-card px-2 py-1 ${rowSpan > 1 ? "align-top pt-2" : ""}`}>
+        {renderStudentCell?.(student) ?? <span className="block truncate" title={`${student.firstName} ${student.lastName}`}>{student.firstName} {student.lastName}</span>}
+      </TableCell>
+    );
+  }
+
+  function attendanceCell(student: T, classItem: AttendanceGridClass, week: AttendanceGridWeek, showDate = false) {
+    const record = student.attendanceByClass[classItem.classId]?.find((item) => item.week === week.number);
+    const saving = pendingKeys.has(cellKey(student.studentId, classItem.classId, week.number));
+    const date = week.date.toLocaleDateString("en-AU", { day: "2-digit", month: "short" }).replace("Sept", "Sep");
+    return (
+      <TableCell key={`${classItem.classId}-${week.number}`} className="px-1 py-1 text-center">
+        <div className="flex flex-col items-center gap-1">
+          <Checkbox
+            checked={record?.status === "present"}
+            disabled={readOnly || saving}
+            aria-busy={saving || undefined}
+            aria-label={`${student.firstName} ${student.lastName}, ${classItem.label}, week ${week.number}, ${date}: ${record?.status ?? "unmarked"}`}
+            onCheckedChange={() => void toggleAttendance(student.studentId, classItem.classId, week.number)}
+            className={compactCheckboxClassName}
+          />
+          {showDate && <span className="text-[11px] leading-none text-muted-foreground">{date}</span>}
+        </div>
+      </TableCell>
+    );
+  }
 
   return (
     <div className="space-y-2">
       {toolbar}
-      <div className="rounded-md border bg-background [--attendance-student-width:152px] [--attendance-week-width:44px] max-[1000px]:[--attendance-student-width:128px] max-[1000px]:[--attendance-week-width:40px] max-sm:[--attendance-student-width:112px]">
+      {readOnly && students.length > 0 && <p className="text-sm text-muted-foreground">Attendance is read-only for your account.</p>}
+      <div className="overflow-hidden rounded-lg border bg-card [--attendance-student-width:152px] [--attendance-week-width:44px] max-[1000px]:[--attendance-student-width:128px] max-[1000px]:[--attendance-week-width:40px] max-sm:[--attendance-student-width:112px]">
        <Table
          className="table-fixed text-sm"
          style={{ minWidth: `calc(var(--attendance-student-width) + ${fixedWidth}px + var(--attendance-week-width) * ${weekCount})` }}
        >
         <colgroup>
-          {isAdmin && <col style={{ width: 32 }} />}
+          {isAdmin && <col style={{ width: selectionColumnWidth }} />}
           <col style={{ width: "var(--attendance-student-width)" }} />
-          {renderClassCell && <col style={{ width: 136 }} />}
+          {groupByClass && <col style={{ width: 136 }} />}
           {Array.from({ length: weekCount }, (_, index) => <col key={index} />)}
         </colgroup>
         <TableHeader>
           <TableRow>
             {isAdmin && (
-              <TableHead scope="col" className="sticky left-0 z-20 h-9 px-1 py-1">
+              <TableHead scope="col" className="sticky left-0 z-20 h-9 bg-card pl-3 pr-1 py-1">
                 <Checkbox
                   aria-label="Select all students"
                   checked={allSelected}
@@ -89,9 +158,13 @@ function AttendanceGrid<T extends AttendanceGridStudent>({
                 />
               </TableHead>
             )}
-            <TableHead scope="col" className={`sticky ${stickyStudentLeft} z-20 h-9 px-2 py-1`}>Student</TableHead>
-            {renderClassCell && <TableHead scope="col" className="h-9 px-2 py-1">Class</TableHead>}
-            {classes.flatMap((classItem) => classItem.weeks.map((week) => {
+            <TableHead scope="col" className={`sticky ${stickyStudentLeft} z-20 h-9 bg-card px-2 py-1`}>Student</TableHead>
+            {groupByClass && <TableHead scope="col" className="h-9 bg-card px-2 py-1">Class</TableHead>}
+            {groupByClass ? weekNumbers.map((number) => (
+              <TableHead key={number} scope="col" aria-label={`Week ${number}`} className="h-9 bg-card px-1 py-1 text-center text-xs">
+                W{number}
+              </TableHead>
+            )) : classes.flatMap((classItem) => classItem.weeks.map((week) => {
               const date = week.date.toLocaleDateString("en-AU", { day: "2-digit", month: "short" });
               return (
                 <TableHead
@@ -99,7 +172,7 @@ function AttendanceGrid<T extends AttendanceGridStudent>({
                   scope="col"
                   aria-label={`${classItem.label}, Week ${week.number}, ${date}`}
                   title={`Week ${week.number} · ${date}`}
-                  className={`h-9 px-1 py-1 text-center text-xs leading-tight max-[1000px]:px-0.5 ${week.isCurrentWeek ? "font-bold" : ""}`}
+                  className={`h-9 bg-card px-1 py-1 text-center text-xs leading-tight max-[1000px]:px-0.5 ${week.isCurrentWeek ? "font-bold" : ""}`}
                 >
                   <div>W{week.number}</div>
                   <div className="text-[11px] font-normal text-muted-foreground">{date.replace("Sept", "Sep")}</div>
@@ -109,35 +182,28 @@ function AttendanceGrid<T extends AttendanceGridStudent>({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {students.map((student) => (
-            <TableRow key={student.studentId} className="group bg-background hover:bg-muted">
-              {isAdmin && (
-                <TableCell className="sticky left-0 z-10 bg-background px-1 py-1 group-hover:bg-muted">
-                  <Checkbox
-                    aria-label={`Select ${student.firstName} ${student.lastName}`}
-                    checked={selectedStudentIds.has(student.studentId)}
-                    onCheckedChange={(checked) => onToggleStudent(student.studentId, Boolean(checked))}
-                    className={`${compactCheckboxClassName} translate-y-0`}
-                  />
+          {groupByClass ? students.flatMap((student) => {
+            const studentClasses = classes.filter((item) => student.attendanceByClass[item.classId] !== undefined);
+            return studentClasses.map((classItem, index) => (
+              <TableRow key={`${student.studentId}:${classItem.classId}`} className="group bg-card hover:bg-muted">
+                {index === 0 && selectionCell(student, studentClasses.length)}
+                {index === 0 && studentCell(student, studentClasses.length)}
+                <TableCell title={classItem.label} className="whitespace-pre-line break-words px-2 py-1 text-xs">
+                  {classItem.displayLabel ?? classItem.label}
                 </TableCell>
-              )}
-              <TableCell className={`sticky ${stickyStudentLeft} z-10 whitespace-normal bg-background px-2 py-1 group-hover:bg-muted`}>
-                {renderStudentCell?.(student) ?? <span className="block truncate" title={`${student.firstName} ${student.lastName}`}>{student.firstName} {student.lastName}</span>}
-              </TableCell>
-              {renderClassCell && <TableCell className="whitespace-pre-line break-words px-2 py-1 text-xs">{renderClassCell(student)}</TableCell>}
-              {classes.flatMap((classItem) => classItem.weeks.map((week) => {
-                const record = student.attendanceByClass[classItem.classId]?.find((item) => item.week === week.number);
-                return (
-                  <TableCell key={`${classItem.classId}-${week.number}`} className="px-1 py-1 text-center">
-                    <Checkbox
-                      checked={record?.status === "present"}
-                      aria-label={`${student.firstName} ${student.lastName}, ${classItem.label}, week ${week.number}: ${record?.status ?? "unmarked"}`}
-                      onCheckedChange={() => onToggleAttendance(student.studentId, classItem.classId, week.number)}
-                      className={compactCheckboxClassName}
-                    />
-                  </TableCell>
-                );
-              }))}
+                {weekNumbers.map((number) => {
+                  const week = classItem.weeks.find((item) => item.number === number);
+                  return week ? attendanceCell(student, classItem, week, true) : (
+                    <TableCell key={number} className="px-1 py-1 text-center text-muted-foreground">—</TableCell>
+                  );
+                })}
+              </TableRow>
+            ));
+          }) : students.map((student) => (
+            <TableRow key={student.studentId} className="group bg-card hover:bg-muted">
+              {selectionCell(student)}
+              {studentCell(student)}
+              {classes.flatMap((classItem) => classItem.weeks.map((week) => attendanceCell(student, classItem, week)))}
             </TableRow>
           ))}
         </TableBody>
