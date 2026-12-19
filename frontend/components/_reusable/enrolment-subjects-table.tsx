@@ -81,6 +81,7 @@ export function EnrolmentSubjectsTable({
         <div className="flex gap-2">
           {onEdit && (
             <Button
+              type="button"
               className="bg-blue-600 text-white hover:bg-blue-700"
               size="icon"
               onClick={() => onEdit(enrolment)}
@@ -91,6 +92,7 @@ export function EnrolmentSubjectsTable({
           )}
           {onDelete && (
             <Button
+              type="button"
               className="bg-red-600 text-white hover:bg-red-700"
               size="icon"
               onClick={() => onDelete(enrolment)}

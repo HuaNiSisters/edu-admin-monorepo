@@ -3,18 +3,38 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Check, X } from "lucide-react";
-import { Attendance, ClassTimeWithSubjectAndTutor, Term } from "@/lib/api/types";
+import {
+  Attendance,
+  ClassTimeWithSubjectAndTutor,
+  Term,
+} from "@/lib/api/types";
 import { classService, smsService } from "@/lib/services";
 import { useAsync } from "@/hooks/use-async";
 import { useAuth } from "@/hooks/use-auth";
 import { LoadingBar } from "@/components/loading-bar";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { formatValuesRemoveUnderscores } from "@/utils/text-utils";
 import { formatPhoneNumber, toSmsPhoneNumber } from "@/utils/phone-utils";
+import { compareAttendanceStudents } from "@/utils/attendance-student-sort";
+import { formatTime } from "@/utils/time-utils";
+import {
+  findAttendanceRecord,
+  restoreAttendanceRecord,
+  withAttendanceStatus,
+} from "@/utils/attendance-records";
 import type { SMSTemplateSummary, StudentSmsSend } from "@/lib/api/types/sms";
 import { toast } from "sonner";
-import AttendanceGrid, { type AttendanceGridClass, type AttendanceGridWeek } from "./attendance-grid";
+import AttendanceGrid, {
+  type AttendanceGridClass,
+  type AttendanceGridWeek,
+} from "./attendance-grid";
 import AttendanceSmsDialog from "./attendance-sms-dialog";
 
 type AttendanceFilters = {
@@ -39,55 +59,89 @@ type Result = {
   lastName: string;
   attendanceByClass: Record<string, Attendance[]>;
   studentMobile: string;
+  school: string;
   parents: { firstName: string; lastName: string; mobile: string }[];
 };
 
 function weeksFor(term: Term, day: string): AttendanceGridWeek[] {
-  const days: Record<string, number> = { sunday: 0, monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5, saturday: 6 };
+  const days: Record<string, number> = {
+    sunday: 0,
+    monday: 1,
+    tuesday: 2,
+    wednesday: 3,
+    thursday: 4,
+    friday: 5,
+    saturday: 6,
+  };
   const first = new Date(term.start_date);
   const end = new Date(term.end_date);
-  while (first.getDay() !== days[day.toLowerCase()] && first <= end) first.setDate(first.getDate() + 1);
+  while (first.getDay() !== days[day.toLowerCase()] && first <= end)
+    first.setDate(first.getDate() + 1);
   const today = new Date();
-  const output: Week[] = [];
-  for (let date = new Date(first), number = 1; date <= end; date.setDate(date.getDate() + 7), number += 1) {
+  const output: AttendanceGridWeek[] = [];
+  for (
+    let date = new Date(first), number = 1;
+    date <= end;
+    date.setDate(date.getDate() + 7), number += 1
+  ) {
     const finish = new Date(date);
     finish.setDate(finish.getDate() + 6);
-    output.push({ number, date: new Date(date), isCurrentWeek: today >= date && today <= finish });
+    output.push({
+      number,
+      date: new Date(date),
+      isCurrentWeek: today >= date && today <= finish,
+    });
   }
   return output;
 }
 
 const AttendanceFilteredResults = ({ classes, terms, filters }: Props) => {
   const { run, isPending } = useAsync();
-  const { isUserAdmin } = useAuth();
+  const { isUserAdmin, isUserReceptionist } = useAuth();
   const isAdmin = isUserAdmin();
+  const canEditAttendance = isAdmin || isUserReceptionist();
   const [results, setResults] = useState<Result[]>([]);
   const [templates, setTemplates] = useState<SMSTemplateSummary[]>([]);
   const [studentSmsSends, setStudentSmsSends] = useState<StudentSmsSend[]>([]);
-  const [selectedStudentIds, setSelectedStudentIds] = useState<Set<string>>(new Set());
+  const [selectedStudentIds, setSelectedStudentIds] = useState<Set<string>>(
+    new Set(),
+  );
   const [selectedTemplateId, setSelectedTemplateId] = useState("");
   const [sending, setSending] = useState(false);
   const [smsStatusLoading, setSmsStatusLoading] = useState(false);
   const [smsStatusError, setSmsStatusError] = useState("");
   const term = terms.find((item) => item.term_id === filters.termId);
-  const matchingClasses = useMemo(() => classes.filter((item) =>
-    (!filters.days.length || filters.days.includes(item.day_of_week)) &&
-    filters.grades.includes(String(item.grade)) &&
-    filters.subjects.includes(item.subject_name ?? "") &&
-    (!filters.startTime || item.start_time.slice(0, 5) === filters.startTime) &&
-    (!filters.locations.length || filters.locations.includes(item.location ?? "")) &&
-    (!filters.tutor.length || filters.tutor.includes(item.tutor ?? ""))
-  ), [classes, filters]);
+  const matchingClasses = useMemo(
+    () =>
+      classes.filter(
+        (item) =>
+          (!filters.days.length || filters.days.includes(item.day_of_week)) &&
+          filters.grades.includes(String(item.grade)) &&
+          filters.subjects.includes(item.subject_name ?? "") &&
+          (!filters.startTime ||
+            item.start_time.slice(0, 5) === filters.startTime) &&
+          (!filters.locations.length ||
+            filters.locations.includes(item.location ?? "")) &&
+          (!filters.tutor.length || filters.tutor.includes(item.tutor ?? "")),
+      ),
+    [classes, filters],
+  );
 
   useEffect(() => {
     if (!isAdmin) return;
     let cancelled = false;
-    smsService.getSMSTemplatesAsync().then((items) => {
-      if (!cancelled) setTemplates(items.filter((item) => item.category === "general"));
-    }).catch(() => {
-      if (!cancelled) toast.error("Unable to load general SMS templates.");
-    });
-    return () => { cancelled = true; };
+    smsService
+      .getSMSTemplatesAsync()
+      .then((items) => {
+        if (!cancelled)
+          setTemplates(items.filter((item) => item.category === "general"));
+      })
+      .catch(() => {
+        if (!cancelled) toast.error("Unable to load general SMS templates.");
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [isAdmin]);
 
   useEffect(() => {
@@ -100,27 +154,41 @@ const AttendanceFilteredResults = ({ classes, terms, filters }: Props) => {
     let cancelled = false;
     setSmsStatusLoading(true);
     setSmsStatusError("");
-    smsService.getStudentSmsSendsAsync(term.term_id).then((sends) => {
-      if (!cancelled) {
-        setStudentSmsSends(sends);
-        setSmsStatusLoading(false);
-      }
-    }).catch(() => {
-      if (!cancelled) {
-        setSmsStatusError("Sent-message history is unavailable. Check that the backend API is running and connected to the database.");
-        setSmsStatusLoading(false);
-      }
-    });
-    return () => { cancelled = true; };
+    smsService
+      .getStudentSmsSendsAsync(term.term_id)
+      .then((sends) => {
+        if (!cancelled) {
+          setStudentSmsSends(sends);
+          setSmsStatusLoading(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setSmsStatusError(
+            "Sent-message history is unavailable. Check that the backend API is running and connected to the database.",
+          );
+          setSmsStatusLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [isAdmin, term]);
 
   useEffect(() => {
     if (!term) return;
     run(async () => {
-      const grouped = await Promise.all(matchingClasses.map(async (classData) => {
-        const students = await classService.getEnrolmentsWithAttendanceByClassAndTermAsync(classData.class_id, term.term_id, isAdmin);
-        return students.map((student) => ({ classData, student }));
-      }));
+      const grouped = await Promise.all(
+        matchingClasses.map(async (classData) => {
+          const students =
+            await classService.getEnrolmentsWithAttendanceByClassAndTermAsync(
+              classData.class_id,
+              term.term_id,
+              true,
+            );
+          return students.map((student) => ({ classData, student }));
+        }),
+      );
       const byStudent = new Map<string, Result>();
       for (const { classData, student } of grouped.flat()) {
         const result = byStudent.get(student.studentId) ?? {
@@ -128,54 +196,118 @@ const AttendanceFilteredResults = ({ classes, terms, filters }: Props) => {
           firstName: student.firstName,
           lastName: student.lastName,
           studentMobile: student.studentMobile,
+          school: student.school,
           parents: student.parents,
           attendanceByClass: {},
         };
-        result.attendanceByClass[classData.class_id] = student.attendanceRecords;
+        result.attendanceByClass[classData.class_id] =
+          student.attendanceRecords;
         byStudent.set(student.studentId, result);
       }
-      setResults([...byStudent.values()].sort((a, b) => `${a.lastName} ${a.firstName}`.localeCompare(`${b.lastName} ${b.firstName}`)));
+      setResults([...byStudent.values()].sort(compareAttendanceStudents));
     });
   }, [isAdmin, matchingClasses, run, term]);
 
-  const gridClasses: AttendanceGridClass[] = useMemo(() => matchingClasses.map((classData) => ({
-    classId: classData.class_id,
-    label: `${classData.subject_name} · Grade ${classData.grade} · ${classData.day_of_week} ${classData.start_time} · ${formatValuesRemoveUnderscores(classData.location ?? "")}`,
-    weeks: term ? weeksFor(term, classData.day_of_week) : [],
-  })), [matchingClasses, term]);
+  const gridClasses: AttendanceGridClass[] = useMemo(
+    () =>
+      matchingClasses.map((classData) => ({
+        classId: classData.class_id,
+        label: `${classData.subject_name} · Grade ${classData.grade} · ${classData.day_of_week} ${classData.start_time} · ${formatValuesRemoveUnderscores(classData.location ?? "")}`,
+        displayLabel: `${classData.grade != null ? `Y${classData.grade} ` : ""}${classData.subject_name ?? "Class"}\n${classData.day_of_week} ${formatTime(classData.start_time)}`,
+        weeks: term ? weeksFor(term, classData.day_of_week) : [],
+      })),
+    [matchingClasses, term],
+  );
 
-  const toggleAttendance = async (studentId: string, classId: string, week: number) => {
+  const toggleAttendance = async (
+    studentId: string,
+    classId: string,
+    week: number,
+  ) => {
     const row = results.find((item) => item.studentId === studentId);
-    if (!row) return;
-    const current = row.attendanceByClass[classId]?.find((record) => record.week === week);
-    const status = current?.status === "present" ? "absent" : "present";
-    setResults((previous) => previous.map((item) => item.studentId !== studentId ? item : {
-      ...item,
-      attendanceByClass: {
-        ...item.attendanceByClass,
-        [classId]: current
-          ? item.attendanceByClass[classId].map((record) => record.week === week ? { ...record, status } : record)
-          : [...(item.attendanceByClass[classId] ?? []), { attendance_id: "", student_id: studentId, class_id: classId, term_id: filters.termId, week, status, notes: null }],
-      },
-    }));
-    await classService.updateStudentAttendanceInClassAndTermPerWeekAsync(studentId, classId, filters.termId, week, status);
+    if (!row || !canEditAttendance || !filters.termId) return;
+    const cell = { studentId, classId, termId: filters.termId, week };
+    const previous = findAttendanceRecord(
+      row.attendanceByClass[classId] ?? [],
+      cell,
+    );
+    const status = previous?.status === "present" ? "absent" : "present";
+    setResults((previous) =>
+      previous.map((item) =>
+        item.studentId !== studentId
+          ? item
+          : {
+              ...item,
+              attendanceByClass: {
+                ...item.attendanceByClass,
+                [classId]: withAttendanceStatus(
+                  item.attendanceByClass[classId] ?? [],
+                  cell,
+                  status,
+                ),
+              },
+            },
+      ),
+    );
+    try {
+      await classService.updateStudentAttendanceInClassAndTermPerWeekAsync(
+        studentId,
+        classId,
+        cell.termId,
+        week,
+        status,
+      );
+    } catch (error) {
+      setResults((items) =>
+        items.map((item) =>
+          item.studentId !== studentId
+            ? item
+            : {
+                ...item,
+                attendanceByClass: {
+                  ...item.attendanceByClass,
+                  [classId]: restoreAttendanceRecord(
+                    item.attendanceByClass[classId] ?? [],
+                    cell,
+                    previous,
+                  ),
+                },
+              },
+        ),
+      );
+      throw error;
+    }
   };
 
-  const selectedCount = results.filter((student) => selectedStudentIds.has(student.studentId)).length;
-  const toggleSelected = (studentId: string, selected: boolean) => setSelectedStudentIds((previous) => {
-    const next = new Set(previous);
-    if (selected) next.add(studentId);
-    else next.delete(studentId);
-    return next;
-  });
+  const selectedCount = results.filter((student) =>
+    selectedStudentIds.has(student.studentId),
+  ).length;
+  const toggleSelected = (studentId: string, selected: boolean) =>
+    setSelectedStudentIds((previous) => {
+      const next = new Set(previous);
+      if (selected) next.add(studentId);
+      else next.delete(studentId);
+      return next;
+    });
   const studentHasTemplateSend = (row: Result, templateId: string) => {
     const phone = toSmsPhoneNumber(row.parents[0]?.mobile || row.studentMobile);
-    return Boolean(phone && studentSmsSends.some((send) => send.student_id === row.studentId && send.term_id === filters.termId && send.template_id === templateId && toSmsPhoneNumber(send.phone_number) === phone));
+    return Boolean(
+      phone &&
+      studentSmsSends.some(
+        (send) =>
+          send.student_id === row.studentId &&
+          send.term_id === filters.termId &&
+          send.template_id === templateId &&
+          toSmsPhoneNumber(send.phone_number) === phone,
+      ),
+    );
   };
 
   const sendToSelected = async () => {
     const template = templates.find((item) => item.id === selectedTemplateId);
-    const selected = results.filter((student) => selectedStudentIds.has(student.studentId));
+    const selected = results.filter((student) =>
+      selectedStudentIds.has(student.studentId),
+    );
     if (!template || !selected.length) return;
     setSending(true);
     let sentCount = 0;
@@ -189,80 +321,159 @@ const AttendanceFilteredResults = ({ classes, terms, filters }: Props) => {
         "student.first_name": student.firstName,
         "student.last_name": student.lastName,
         "student.mobile": student.studentMobile,
-        "parent1.full_name": parent ? `${parent.firstName} ${parent.lastName}`.trim() : "",
+        "parent1.full_name": parent
+          ? `${parent.firstName} ${parent.lastName}`.trim()
+          : "",
         "parent1.first_name": parent?.firstName ?? "",
         "parent1.last_name": parent?.lastName ?? "",
         "parent1.phone": parent?.mobile ?? "",
       };
-      if (template.variables.some((variable) => !values[variable]?.trim())) continue;
+      if (template.variables.some((variable) => !values[variable]?.trim()))
+        continue;
       try {
         await smsService.sendSMSTemplateAsync(
           template.id,
           phone,
-          Object.fromEntries(template.variables.map((variable) => [variable, values[variable]])),
+          Object.fromEntries(
+            template.variables.map((variable) => [variable, values[variable]]),
+          ),
           undefined,
           { studentId: student.studentId, termId: filters.termId },
         );
         sentCount += 1;
         setStudentSmsSends((previous) => [
-          ...previous.filter((send) => !(send.student_id === student.studentId && send.term_id === filters.termId && send.template_id === template.id && send.phone_number === phone)),
-          { student_id: student.studentId, term_id: filters.termId, template_id: template.id, phone_number: phone, sent_at: new Date().toISOString() },
+          ...previous.filter(
+            (send) =>
+              !(
+                send.student_id === student.studentId &&
+                send.term_id === filters.termId &&
+                send.template_id === template.id &&
+                send.phone_number === phone
+              ),
+          ),
+          {
+            student_id: student.studentId,
+            term_id: filters.termId,
+            template_id: template.id,
+            phone_number: phone,
+            sent_at: new Date().toISOString(),
+          },
         ]);
       } catch {
         // Continue sending to the remaining selected students.
       }
     }
     setSending(false);
-    if (sentCount) toast.success(`Message sent to ${sentCount} student${sentCount === 1 ? "" : "s"}.`);
-    else toast.error("No messages were sent. Check the selected students' phone numbers and template details.");
+    if (sentCount)
+      toast.success(
+        `Message sent to ${sentCount} student${sentCount === 1 ? "" : "s"}.`,
+      );
+    else
+      toast.error(
+        "No messages were sent. Check the selected students' phone numbers and template details.",
+      );
   };
 
   return (
     <section className="space-y-2">
       <LoadingBar isLoading={isPending} />
       {matchingClasses.length === 0 ? (
-        <p className="rounded-md border p-4 text-sm text-muted-foreground">No classes match the selected filters.</p>
+        <p className="rounded-md border p-4 text-sm text-muted-foreground">
+          No classes match the selected filters.
+        </p>
       ) : results.length === 0 && !isPending ? (
-        <p className="rounded-md border p-4 text-sm text-muted-foreground">No students are enrolled in the matching classes for Term {term?.name} {term?.year}.</p>
+        <p className="rounded-md border p-4 text-sm text-muted-foreground">
+          No students are enrolled in the matching classes for Term {term?.name}{" "}
+          {term?.year}.
+        </p>
       ) : (
         <AttendanceGrid
+          groupByClass
           classes={gridClasses}
           students={results}
           isAdmin={isAdmin}
+          readOnly={!canEditAttendance}
           selectedStudentIds={selectedStudentIds}
           onToggleStudent={toggleSelected}
-          onToggleAll={(selected) => setSelectedStudentIds(selected ? new Set(results.map((student) => student.studentId)) : new Set())}
-          onToggleAttendance={(studentId, classId, week) => void toggleAttendance(studentId, classId, week)}
+          onToggleAll={(selected) =>
+            setSelectedStudentIds(
+              selected
+                ? new Set(results.map((student) => student.studentId))
+                : new Set(),
+            )
+          }
+          onToggleAttendance={toggleAttendance}
           renderStudentCell={(student) => (
-            <div className="space-y-1">
-              <Link href={`/student/${student.studentId}`} className="hover:underline">{student.firstName} {student.lastName}</Link>
-              {isAdmin && <div className="space-y-0.5 text-xs text-muted-foreground">
-                {templates.map((template) => (
-                  <div key={template.id} className="flex items-center gap-1.5">
-                    <span>{template.name}:</span>
-                    {studentHasTemplateSend(student, template.id) ? <Check className="size-3.5 text-green-600" aria-label="Sent" /> : <X className="size-3.5 text-destructive" aria-label="Not sent" />}
-                  </div>
-                ))}
-              </div>}
+            <div className="space-y-0.5">
+              <Link
+                href={`/student/${student.studentId}`}
+                title={`${student.firstName} ${student.lastName}`}
+                className="block truncate font-medium leading-6 hover:underline"
+              >
+                {student.firstName} {student.lastName}
+              </Link>
+              {isAdmin && (
+                <div className="flex flex-wrap gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+                  {templates.map((template) => (
+                    <div
+                      key={template.id}
+                      className="inline-flex min-w-0 max-w-full items-center gap-1"
+                    >
+                      <span className="truncate" title={template.name}>
+                        {template.name}:
+                      </span>
+                      {studentHasTemplateSend(student, template.id) ? (
+                        <Check
+                          className="size-3.5 text-green-600"
+                          aria-label="Sent"
+                        />
+                      ) : (
+                        <X
+                          className="size-3.5 text-destructive"
+                          aria-label="Not sent"
+                        />
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
-          renderClassCell={(student) => matchingClasses
-            .filter((classData) => student.attendanceByClass[classData.class_id])
-            .map((classData) => `${classData.subject_name} Grade ${classData.grade}\n${classData.day_of_week} ${classData.start_time}`)
-            .join("\n\n")}
-          toolbar={isAdmin ? (
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              <span className="text-sm text-muted-foreground">{selectedCount} selected</span>
-              <AttendanceSmsDialog
-                students={results}
-                selectedIds={selectedStudentIds}
-                templates={templates}
-                termId={filters.termId}
-                onSent={(sends) => setStudentSmsSends((previous) => [...previous.filter((item) => !sends.some((send) => send.student_id === item.student_id && send.term_id === item.term_id && send.template_id === item.template_id && send.phone_number === item.phone_number)), ...sends])}
-              />
-              {smsStatusError && <span className="text-sm text-destructive" role="alert">{smsStatusError}</span>}
-            </div>
-          ) : null}
+          toolbar={
+            isAdmin ? (
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <span className="text-sm text-muted-foreground">
+                  {selectedCount} selected
+                </span>
+                <AttendanceSmsDialog
+                  students={results}
+                  selectedIds={selectedStudentIds}
+                  templates={templates}
+                  termId={filters.termId}
+                  onSent={(sends) =>
+                    setStudentSmsSends((previous) => [
+                      ...previous.filter(
+                        (item) =>
+                          !sends.some(
+                            (send) =>
+                              send.student_id === item.student_id &&
+                              send.term_id === item.term_id &&
+                              send.template_id === item.template_id &&
+                              send.phone_number === item.phone_number,
+                          ),
+                      ),
+                      ...sends,
+                    ])
+                  }
+                />
+                {smsStatusError && (
+                  <span className="text-sm text-destructive" role="alert">
+                    {smsStatusError}
+                  </span>
+                )}
+              </div>
+            ) : null
+          }
         />
       )}
     </section>

@@ -10,6 +10,7 @@ export interface Enquiry {
   closed_at: string | null;
   // "Website" for online submissions, or the staff member's name.
   created_by: string;
+  created_by_name?: string;
   first_name: string;
   surname: string;
   gender: string | null;

@@ -9,6 +9,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Enquiry } from "@/lib/api/types/enquiry";
 import { enquiryService } from "@/lib/services/enquiryService";
 import { createEnquiryColumns } from "./enquiries-columns";
+import { EnquiryExpandedDetails } from "./enquiry-expanded-details";
 
 type EnquiryView = "open" | "closed";
 
@@ -101,7 +102,13 @@ export default function EnquiriesList({
         </div>
       </div>
       {statusError && <p role="alert" className="text-sm text-destructive">{statusError}</p>}
-      <DataTable columns={columns} data={displayedEnquiries} />
+      <DataTable
+        key={view}
+        columns={columns}
+        data={displayedEnquiries}
+        getRowId={(enquiry) => enquiry.enquiry_id}
+        renderExpandedRow={(enquiry) => <EnquiryExpandedDetails enquiry={enquiry} />}
+      />
     </div>
   );
 }
