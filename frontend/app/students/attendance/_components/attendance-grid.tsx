@@ -12,6 +12,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { Attendance } from "@/lib/api/types";
+import type { StudentAttendanceRow } from "@/lib/api/types/class";
+import AttendanceStudentDetails from "./attendance-student-details";
 
 export type AttendanceGridWeek = {
   number: number;
@@ -26,10 +28,7 @@ export type AttendanceGridClass = {
   weeks: AttendanceGridWeek[];
 };
 
-export type AttendanceGridStudent = {
-  studentId: string;
-  firstName: string;
-  lastName: string;
+export type AttendanceGridStudent = Pick<StudentAttendanceRow, "studentId" | "firstName" | "lastName" | "studentMobile" | "parents" | "school"> & {
   attendanceByClass: Record<string, Attendance[]>;
 };
 
@@ -105,7 +104,12 @@ function AttendanceGrid<T extends AttendanceGridStudent>({
   function studentCell(student: T, rowSpan = 1) {
     return (
       <TableCell rowSpan={rowSpan} className={`sticky ${stickyStudentLeft} z-10 whitespace-normal bg-card px-2 py-1 ${rowSpan > 1 ? "align-top pt-2" : ""}`}>
-        {renderStudentCell?.(student) ?? <span className="block truncate" title={`${student.firstName} ${student.lastName}`}>{student.firstName} {student.lastName}</span>}
+        <div className="flex items-start gap-1">
+          <AttendanceStudentDetails {...student} />
+          <div className="min-w-0 flex-1">
+            {renderStudentCell?.(student) ?? <span className="block truncate" title={`${student.firstName} ${student.lastName}`}>{student.firstName} {student.lastName}</span>}
+          </div>
+        </div>
       </TableCell>
     );
   }
@@ -135,7 +139,7 @@ function AttendanceGrid<T extends AttendanceGridStudent>({
     <div className="space-y-2">
       {toolbar}
       {readOnly && students.length > 0 && <p className="text-sm text-muted-foreground">Attendance is read-only for your account.</p>}
-      <div className="overflow-hidden rounded-lg border bg-card [--attendance-student-width:152px] [--attendance-week-width:44px] max-[1000px]:[--attendance-student-width:128px] max-[1000px]:[--attendance-week-width:40px] max-sm:[--attendance-student-width:112px]">
+      <div className="overflow-hidden rounded-lg border bg-card [--attendance-student-width:176px] [--attendance-week-width:44px] max-[1000px]:[--attendance-student-width:152px] max-[1000px]:[--attendance-week-width:40px] max-sm:[--attendance-student-width:136px]">
        <Table
          className="table-fixed text-sm"
          style={{ minWidth: `calc(var(--attendance-student-width) + ${fixedWidth}px + var(--attendance-week-width) * ${weekCount})` }}

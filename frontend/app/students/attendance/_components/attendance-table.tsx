@@ -37,6 +37,7 @@ type StudentAttendanceRow = {
   lastName: string;
   gender: string | null;
   studentMobile: string;
+  school: string;
   parents: { firstName: string; lastName: string; mobile: string }[];
   attendanceRecords: Attendance[];
 };
@@ -220,7 +221,7 @@ const AttendanceTable = ({ classData, term }: AttendanceTableProps) => {
         await classService.getEnrolmentsWithAttendanceByClassAndTermAsync(
           classData.class_id,
           term.term_id!,
-          isAdmin,
+          true,
         );
 
       // Dedupe in case of Strict Mode double-invoke

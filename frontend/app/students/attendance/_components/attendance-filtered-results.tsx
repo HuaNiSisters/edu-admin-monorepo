@@ -42,6 +42,7 @@ type Result = {
   lastName: string;
   attendanceByClass: Record<string, Attendance[]>;
   studentMobile: string;
+  school: string;
   parents: { firstName: string; lastName: string; mobile: string }[];
 };
 
@@ -122,7 +123,7 @@ const AttendanceFilteredResults = ({ classes, terms, filters }: Props) => {
     if (!term) return;
     run(async () => {
       const grouped = await Promise.all(matchingClasses.map(async (classData) => {
-        const students = await classService.getEnrolmentsWithAttendanceByClassAndTermAsync(classData.class_id, term.term_id, isAdmin);
+        const students = await classService.getEnrolmentsWithAttendanceByClassAndTermAsync(classData.class_id, term.term_id, true);
         return students.map((student) => ({ classData, student }));
       }));
       const byStudent = new Map<string, Result>();
@@ -132,6 +133,7 @@ const AttendanceFilteredResults = ({ classes, terms, filters }: Props) => {
           firstName: student.firstName,
           lastName: student.lastName,
           studentMobile: student.studentMobile,
+          school: student.school,
           parents: student.parents,
           attendanceByClass: {},
         };
