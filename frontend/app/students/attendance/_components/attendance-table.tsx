@@ -22,6 +22,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toSmsPhoneNumber } from "@/utils/phone-utils";
+import { compareAttendanceStudents } from "@/utils/attendance-student-sort";
+import { findAttendanceRecord, restoreAttendanceRecord, withAttendanceStatus } from "@/utils/attendance-records";
 import { toast } from "sonner";
 import { Check, X } from "lucide-react";
 import AttendanceGrid, { type AttendanceGridClass, type AttendanceGridStudent } from "./attendance-grid";
@@ -35,6 +37,7 @@ type StudentAttendanceRow = {
   lastName: string;
   gender: string | null;
   studentMobile: string;
+  school: string;
   parents: { firstName: string; lastName: string; mobile: string }[];
   attendanceRecords: Attendance[];
 };
@@ -116,8 +119,9 @@ function generateWeeks(
 
 const AttendanceTable = ({ classData, term }: AttendanceTableProps) => {
   const { run, isPending } = useAsync();
-  const { isUserAdmin } = useAuth();
+  const { isUserAdmin, isUserReceptionist } = useAuth();
   const isAdmin = isUserAdmin();
+  const canEditAttendance = isAdmin || isUserReceptionist();
   const [generalTemplates, setGeneralTemplates] = useState<SMSTemplateSummary[]>([]);
   const [studentSmsSends, setStudentSmsSends] = useState<StudentSmsSend[]>([]);
   const [smsStatusError, setSmsStatusError] = useState("");
@@ -166,7 +170,8 @@ const AttendanceTable = ({ classData, term }: AttendanceTableProps) => {
   async function sendToSelected() {
     const template = generalTemplates.find((item) => item.id === selectedTemplateId);
     const selected = studentAndAttendanceMap.filter((student) => selectedStudentIds.has(student.studentId));
-    if (!template || !selected.length || !term?.term_id) return;
+    const termId = term?.term_id;
+    if (!template || !selected.length || !termId) return;
     setSending(true);
     let sentCount = 0;
     for (const student of selected) {
@@ -191,12 +196,12 @@ const AttendanceTable = ({ classData, term }: AttendanceTableProps) => {
           phone,
           Object.fromEntries(template.variables.map((variable) => [variable, values[variable]])),
           undefined,
-          { studentId: student.studentId, termId: term.term_id },
+          { studentId: student.studentId, termId },
         );
         sentCount += 1;
         setStudentSmsSends((previous) => [
-          ...previous.filter((send) => !(send.student_id === student.studentId && send.term_id === term.term_id && send.template_id === template.id && send.phone_number === phone)),
-          { student_id: student.studentId, term_id: term.term_id, template_id: template.id, phone_number: phone, sent_at: new Date().toISOString() },
+          ...previous.filter((send) => !(send.student_id === student.studentId && send.term_id === termId && send.template_id === template.id && send.phone_number === phone)),
+          { student_id: student.studentId, term_id: termId, template_id: template.id, phone_number: phone, sent_at: new Date().toISOString() },
         ]);
       } catch {
         // Keep sending to the remaining selected students.
@@ -216,7 +221,7 @@ const AttendanceTable = ({ classData, term }: AttendanceTableProps) => {
         await classService.getEnrolmentsWithAttendanceByClassAndTermAsync(
           classData.class_id,
           term.term_id!,
-          isAdmin,
+          true,
         );
 
       // Dedupe in case of Strict Mode double-invoke
@@ -224,7 +229,7 @@ const AttendanceTable = ({ classData, term }: AttendanceTableProps) => {
         rows.filter(
           (r, i, self) =>
             i === self.findIndex((s) => s.studentId === r.studentId),
-        ),
+        ).sort(compareAttendanceStudents),
       );
     });
   }, [term?.term_id, classData?.class_id, run, classData, isAdmin]);
@@ -254,42 +259,32 @@ const AttendanceTable = ({ classData, term }: AttendanceTableProps) => {
 
   const handleToggle = useCallback(
     async (studentId: string, week: number) => {
-      if (!classData || !term) return;
-
-      // Capture BEFORE state changes
+      if (!classData || !term?.term_id || !canEditAttendance) return;
       const student = studentAndAttendanceMap.find(
         (s) => s.studentId === studentId,
       );
-      const record = student?.attendanceRecords.find(
-        (r) => Number(r.week) === Number(week),
-      );
+      if (!student) return;
+      const cell = { studentId, classId: classData.class_id, termId: term.term_id, week };
+      const previous = findAttendanceRecord(student.attendanceRecords, cell);
+      const newStatus = previous?.status === "present" ? "absent" : "present";
 
-      const newStatus: AttendanceStatus =
-        record?.status === "present" ? "absent" : "present";
-
-      // Now optimistically update
       setStudentAndAttendanceMap((prev) =>
-        prev.map((s) => {
-          if (s.studentId !== studentId) return s;
-          return {
-            ...s,
-            attendanceRecords: s.attendanceRecords.map((r) =>
-              r.week === week ? { ...r, status: newStatus } : r,
-            ),
-          };
+        prev.map((s) => s.studentId !== studentId ? s : {
+          ...s, attendanceRecords: withAttendanceStatus(s.attendanceRecords, cell, newStatus),
         }),
       );
-
-      // Use the captured newStatus
-      await classService.updateStudentAttendanceInClassAndTermPerWeekAsync(
-        studentId,
-        classData.class_id,
-        term?.term_id || "",
-        week,
-        newStatus,
-      );
+      try {
+        await classService.updateStudentAttendanceInClassAndTermPerWeekAsync(
+          studentId, cell.classId, cell.termId, week, newStatus,
+        );
+      } catch (error) {
+        setStudentAndAttendanceMap((prev) => prev.map((s) => s.studentId !== studentId ? s : {
+          ...s, attendanceRecords: restoreAttendanceRecord(s.attendanceRecords, cell, previous),
+        }));
+        throw error;
+      }
     },
-    [classData, term, studentAndAttendanceMap],
+    [canEditAttendance, classData, term, studentAndAttendanceMap],
   );
 
   return (
@@ -299,6 +294,7 @@ const AttendanceTable = ({ classData, term }: AttendanceTableProps) => {
         classes={gridClasses}
         students={gridStudents}
         isAdmin={isAdmin}
+        readOnly={!canEditAttendance}
         selectedStudentIds={selectedStudentIds}
         onToggleStudent={(studentId, selected) => setSelectedStudentIds((previous) => {
           const next = new Set(previous);
@@ -307,16 +303,17 @@ const AttendanceTable = ({ classData, term }: AttendanceTableProps) => {
           return next;
         })}
         onToggleAll={(selected) => setSelectedStudentIds(selected ? new Set(studentAndAttendanceMap.map((student) => student.studentId)) : new Set())}
-        onToggleAttendance={(studentId, _classId, week) => void handleToggle(studentId, week)}
+        onToggleAttendance={(studentId, _classId, week) => handleToggle(studentId, week)}
         renderStudentCell={(student) => (
-          <div className="space-y-1">
-          <Link href={`/student/${student.studentId}`} className="hover:underline">{student.firstName} {student.lastName}</Link>
-          {isAdmin && generalTemplates.map((template) => (
-              <div key={template.id} className="flex items-center gap-2 text-sm">
-                <span>{template.name}:</span>
+          <div className="space-y-0.5">
+          <Link href={`/student/${student.studentId}`} title={`${student.firstName} ${student.lastName}`} className="block truncate font-medium hover:underline">{student.firstName} {student.lastName}</Link>
+          {isAdmin && <div className="flex flex-wrap gap-x-2 gap-y-0.5">
+          {generalTemplates.map((template) => (
+              <div key={template.id} className="inline-flex min-w-0 max-w-full items-center gap-1 text-xs">
+                <span className="truncate" title={template.name}>{template.name}:</span>
                 {studentHasTemplateSend(student, template.id) ? <Check className="size-4 text-green-600" aria-label="Sent" /> : <X className="size-4 text-destructive" aria-label="Not sent" />}
               </div>
-            ))}
+            ))}</div>}
           </div>
         )}
         toolbar={isAdmin ? (

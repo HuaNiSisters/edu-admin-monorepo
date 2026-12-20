@@ -37,7 +37,7 @@ export default function AttendanceSmsDialog({ students, selectedIds, templates, 
   const selectedStudents = useMemo(() => students.filter((student) => selectedIds.has(student.studentId)), [students, selectedIds]);
   const previewStudent = selectedStudents[0];
   const parent = previewStudent?.parents[0];
-  const values = {
+  const values: Record<string, string> = {
     "student.full_name": previewStudent ? `${previewStudent.firstName} ${previewStudent.lastName}`.trim() : "",
     "student.first_name": previewStudent?.firstName ?? "",
     "student.last_name": previewStudent?.lastName ?? "",

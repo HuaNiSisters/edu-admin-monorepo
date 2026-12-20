@@ -1,31 +1,6 @@
 import { Location } from "../generated/prisma/enums.js";
 import { prisma } from "../src/lib/prisma.js";
-
-/** 2026 fee schedule for a 10-week term. Prices are in dollars per term. */
-const feeSchedule = [
-  ...[1, 2].flatMap((grade) => [
-    { grade, subject_name: "Maths", price_per_term: 200 },
-    { grade, subject_name: "English", price_per_term: 200 },
-  ]),
-  ...[3, 4, 5].flatMap((grade) => [
-    { grade, subject_name: "Maths", price_per_term: 300 },
-    { grade, subject_name: "English", price_per_term: 300 },
-  ]),
-  ...[6, 7, 8, 9, 10].flatMap((grade) => [
-    { grade, subject_name: "Maths", price_per_term: 350 },
-    { grade, subject_name: "English", price_per_term: 350 },
-    { grade, subject_name: "Science", price_per_term: 400 },
-  ]),
-  { grade: 11, subject_name: "Maths", price_per_term: 400 },
-  { grade: 11, subject_name: "English", price_per_term: 400 },
-  { grade: 12, subject_name: "Maths", price_per_term: 450 },
-  { grade: 12, subject_name: "English", price_per_term: 450 },
-  { grade: 11, subject_name: "Biology", price_per_term: 550 },
-  { grade: 12, subject_name: "Biology", price_per_term: 550 },
-  { grade: 4, subject_name: "OC", price_per_term: 600 },
-  { grade: 5, subject_name: "Selective", price_per_term: 800 },
-  { grade: 6, subject_name: "Selective", price_per_term: 800 },
-] as const;
+import { subjectFees2026 } from "./subject-fees-2026.js";
 
 // The fee schedule does not distinguish campuses, so create each offering for
 // every configured location. The compound-key upsert makes reruns safe and
@@ -36,17 +11,17 @@ async function main() {
   let count = 0;
 
   for (const location of locations) {
-    for (const offering of feeSchedule) {
+    for (const { grade, subject_name, price_per_term } of subjectFees2026) {
       await prisma.subjectOffering.upsert({
         where: {
           subject_name_grade_location: {
-            subject_name: offering.subject_name,
-            grade: offering.grade,
+            subject_name,
+            grade,
             location,
           },
         },
-        update: { price_per_term: offering.price_per_term },
-        create: { ...offering, location },
+        update: { price_per_term },
+        create: { subject_name, grade, price_per_term, location },
       });
       count += 1;
     }

@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import FilterContent from "@/components/filter-content";
 import { X } from "lucide-react";
 import AttendanceFilteredResults from "./_components/attendance-filtered-results";
+import { getDefaultAttendanceTerm } from "@/utils/attendance-term";
 
 const DAY_ORDER = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 type Filters = {
@@ -49,8 +50,7 @@ const AttendancePage = () => {
       setClasses(classData);
       setTerms(termData);
       setTutorName(resolvedTutorName);
-      const now = new Date();
-      const term = termData.find((item) => new Date(item.start_date) <= now && now <= new Date(item.end_date)) ?? termData[0];
+      const term = getDefaultAttendanceTerm(termData);
       setFilters((current) => ({ ...current, tutor: isTutor && resolvedTutorName ? [resolvedTutorName] : current.tutor, termId: term?.term_id ?? "" }));
     });
   }, [isTutor, run, userId]);
