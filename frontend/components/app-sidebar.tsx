@@ -147,7 +147,7 @@ function AppSidebarContent() {
                   <span className="text-[15px] font-medium text-white tracking-[0.01em]">
                     PEAK Tuition
                   </span>
-                  <span className="text-[10px] text-white/30 tracking-[0.12em] uppercase font-normal">
+                  <span className="text-[10px] text-white/75 tracking-[0.12em] uppercase font-normal">
                     Admin Hub
                   </span>
                 </div>

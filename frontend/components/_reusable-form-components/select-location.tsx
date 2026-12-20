@@ -8,7 +8,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { formatValuesRemoveUnderscores } from "@/utils/text-utils";
+import type { ComponentProps } from "react";
+
 interface SelectLocationProps {
+  triggerProps?: ComponentProps<typeof SelectTrigger>;
   options: string[];
   value?: string;
   onChange?: (value: string) => void;
@@ -16,12 +19,15 @@ interface SelectLocationProps {
 }
 
 const SelectLocation = (props: SelectLocationProps) => {
-  const { options, value, onChange, disabled } = props;
+  const { triggerProps, options, value, onChange, disabled } = props;
+  const locationName = value ? formatValuesRemoveUnderscores(value) : "";
 
   return (
     <Select value={value} onValueChange={onChange} disabled={disabled}>
-      <SelectTrigger>
-        <SelectValue />
+      <SelectTrigger {...triggerProps} className="w-full min-w-0">
+        <span className="min-w-0 flex-1 truncate text-left">
+          <SelectValue>{locationName}</SelectValue>
+        </span>
       </SelectTrigger>
       <SelectContent>
         <SelectGroup>

@@ -18,6 +18,7 @@ type StudentAttendanceRow = {
   lastName: string;
   gender: string | null;
   studentMobile: string;
+  school: string;
   parents: { firstName: string; lastName: string; mobile: string }[];
   attendanceRecords: Attendance[];
 };

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { LoadingBar } from "@/components/loading-bar";
 import { Enquiry } from "@/lib/api/types/enquiry";
 import { enquiryService } from "@/lib/services/enquiryService";
+import { enquiryCreatorName } from "@/lib/utils/enquiry-creators";
 import EnquiryForm, { enquiryToFormValues } from "../_components/enquiry-form";
 
 export default function EnquiryEditPage({ params }: { params: Promise<{ id: string }> }) {
@@ -45,7 +46,7 @@ export default function EnquiryEditPage({ params }: { params: Promise<{ id: stri
         </Button>
         <h1 className="text-2xl font-semibold">Edit Enquiry</h1>
         {enquiry && <p className="mt-1 text-sm text-muted-foreground">
-          Created {new Date(enquiry.created_at).toLocaleString("en-AU", { timeZone: "Australia/Sydney" })} by {enquiry.created_by}
+          Created {new Date(enquiry.created_at).toLocaleString("en-AU", { timeZone: "Australia/Sydney" })} by {enquiryCreatorName(enquiry)}
         </p>}
       </div>
       {loading && <p role="status">Loading enquiry…</p>}

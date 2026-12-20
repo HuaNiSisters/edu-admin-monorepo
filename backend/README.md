@@ -3,6 +3,9 @@
 To start the BE, just run this on the backend folder: 
 `npm run dev`
 
+Set `DATABASE_URL` in `backend/.env` for Prisma queries and migrations.
+`DIRECT_DB_URL` is optional and overrides the runtime connection when set.
+
 Ensure you are on nvm v22.12.0
 
 You can do that by running: 
@@ -119,14 +122,29 @@ or later (`nvm use v22.12.0`) and create a realistic sample dataset with:
 
 `npm run seed:sample`
 
-The command is repeatable: it replaces only records associated with the
-`@sample.eduadmin.test` sample identities. It leaves any real tutors and their
-subject offerings unchanged.
-It creates 100 students, 120 parents, 10 tutors, 20 classes, 200 enrolments,
-2,000 attendance records, payments, 2026 terms, and classes restricted to the
-existing subject names. The command generates the Prisma client before it
-runs. Remove just this sample dataset with
+The command is repeatable and identifies sample records by their sample emails
+and stable IDs. It reuses existing subject offerings without changing their
+prices or tutors. The shared `scripts/subject-fees-2026.ts` table supplies
+prices for new offerings and lesson lengths for sample classes. To update
+existing offering prices to the 2026 schedule, run `npm run seed:fees:2026`
+explicitly.
+
+It creates 100 students across Years 1–12, 120 parents, 10 tutors, 102 classes,
+200 enrolments, attendance records, payments, and 2026 terms. The command
+generates the Prisma client before it runs. Remove the sample dataset with
 `npm run clean:sample`.
+
+To add attendance examples to existing sample-only classes, preview the target
+term first. The command uses `DATABASE_URL` and leaves existing records intact.
+
+```bash
+npm run seed:attendance-demo -- --year=2026 --term=4
+npm run seed:attendance-demo -- --year=2026 --term=4 --apply
+```
+
+The second command adds three demo students per eligible class, with weekly
+attendance examples. Classes containing non-sample students or lacking capacity
+are skipped. Repeating the command preserves existing attendance.
 
 ## Generate term dates
 

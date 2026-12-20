@@ -1,0 +1,45 @@
+.form {
+  container: student-form / inline-size;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+.form :where([data-slot="input"], [data-slot="select-trigger"]) {
+  min-height: 2.75rem;
+}
+
+.form [data-slot="input"]:not(:focus),
+.form [data-slot="select-trigger"] > [data-slot="select-value"] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.form [data-slot="select-trigger"] > [data-slot="select-value"] {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+
+@container student-form (min-width: 32rem) {
+  .fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container student-form (min-width: 49rem) {
+  .fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container student-form (min-width: 66rem) {
+  .studentFields {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

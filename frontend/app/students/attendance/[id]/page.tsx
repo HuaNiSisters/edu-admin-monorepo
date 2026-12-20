@@ -8,6 +8,7 @@ import { formatValuesRemoveUnderscores } from "@/utils/text-utils";
 import AttendanceTable from "../_components/attendance-table";
 import { SelectTerm } from "@/components/_reusable-form-components/select-term";
 import { LoadingBar } from "@/components/loading-bar";
+import { getDefaultAttendanceTerm } from "@/utils/attendance-term";
 
 type ClassAttendancePageProps = {
   params: Promise<{ id: string }>;
@@ -32,49 +33,57 @@ const ClassAttendanceContent = ({ params }: ClassAttendancePageProps) => {
 
   // Fetch class and terms on mount
   useEffect(() => {
+    let cancelled = false;
+    setClassData(undefined);
+    setTerms([]);
+    setSelectedTermId("");
     run(async () => {
       const [selectedClass, allTerms] = await Promise.all([
         classService.getClassByIdAsync(classId),
         termService.getTermsAsync(),
       ]);
+      if (cancelled) return;
       setClassData(selectedClass);
       setTerms(allTerms);
-      const currentTerm = allTerms.find((t) => {
-        const now = new Date();
-        return new Date(t.start_date) <= now && now <= new Date(t.end_date);
-      });
-      const defaultTerm = currentTerm ?? allTerms[0];
-      if (defaultTerm) setSelectedTermId(defaultTerm.term_id);
+      setSelectedTermId(getDefaultAttendanceTerm(allTerms)?.term_id ?? "");
     });
+    return () => { cancelled = true; };
   }, [classId, run]);
 
   const selectedTerm = terms.find((t) => t.term_id === selectedTermId);
+  const classHeading = classData?.subject_name
+    ? [
+        classData.grade != null ? `Y${classData.grade}` : null,
+        classData.subject_name,
+        classData.day_of_week,
+        `${classData.start_time.slice(0, 5)} – ${classData.end_time.slice(0, 5)}`,
+        classData.location ? `(${formatValuesRemoveUnderscores(classData.location)})` : null,
+      ].filter(Boolean).join(" ")
+    : "Class Attendance";
 
   return (
     <div className="space-y-4">
       <div>
         <LoadingBar isLoading={isPending} />
 
-        <h1 className="text-2xl font-bold text-gray-900">
-          {classData?.subject_name
-            ? `${classData.subject_name} - Grade ${classData.grade} ${classData.day_of_week} ${classData.start_time} –
-              ${classData.end_time} (${formatValuesRemoveUnderscores(classData?.location ?? "")})`
-            : "Class Attendance"}
-        </h1>
+        <h1 className="text-2xl font-bold text-gray-900">{classHeading}</h1>
         {classData && (
           <p className="mt-1 text-sm text-gray-500 space-x-3">
             {classData.tutor && <span>{classData.tutor}</span>}
           </p>
         )}
       </div>
-      <SelectTerm
-        value={selectedTermId}
-        onChange={(termData) => {
-          if (termData.term_id) setSelectedTermId(termData.term_id);
-        }}
-        disabled={isPending}
-        inlineDateRange
-      />
+      {selectedTermId && (
+        <SelectTerm
+          value={selectedTermId}
+          onChange={(termData) => {
+            if (termData.term_id) setSelectedTermId(termData.term_id);
+          }}
+          disabled={isPending}
+          inlineDateRange
+        />
+      )}
+      {classData && !selectedTermId && <p>No terms available.</p>}
 
       <AttendanceTable classData={classData} term={selectedTerm} />
     </div>

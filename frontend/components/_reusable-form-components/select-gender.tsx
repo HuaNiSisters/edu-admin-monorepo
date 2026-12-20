@@ -7,8 +7,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import type { ComponentProps } from "react";
 
 interface SelectGenderProps {
+  triggerProps?: ComponentProps<typeof SelectTrigger>;
   options: string[];
   value?: string;
   onChange?: (value: string) => void;
@@ -16,7 +18,7 @@ interface SelectGenderProps {
 }
 
 const SelectGender = (props: SelectGenderProps) => {
-  const { options, value, onChange } = props;
+  const { triggerProps, options, value, onChange } = props;
 
   const mapValueToLabel: Record<string, string> = {
     M: "Male",
@@ -25,7 +27,7 @@ const SelectGender = (props: SelectGenderProps) => {
 
   return (
     <Select value={value} onValueChange={onChange} disabled={props.disabled}>
-      <SelectTrigger>
+      <SelectTrigger {...triggerProps} className="w-full min-w-0">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

@@ -5,10 +5,12 @@ import * as React from "react";
 import {
   ColumnDef,
   ColumnFiltersState,
+  ExpandedState,
   SortingState,
   VisibilityState,
   flexRender,
   getCoreRowModel,
+  getExpandedRowModel,
   getFilteredRowModel,
   getPaginationRowModel,
   getSortedRowModel,
@@ -30,6 +32,8 @@ interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
   data: TData[];
   onRowClick?: (row: TData) => void;
+  getRowId?: (row: TData, index: number) => string;
+  renderExpandedRow?: (row: TData) => React.ReactNode;
 
   columnFilters?: ColumnFiltersState;
   setColumnFilters?: React.Dispatch<React.SetStateAction<ColumnFiltersState>>;
@@ -44,12 +48,15 @@ export function DataTable<TData, TValue>({
   columns,
   data,
   onRowClick,
+  getRowId,
+  renderExpandedRow,
   columnFilters: externalColumnFilters,
   setColumnFilters: externalSetColumnFilters,
   columnVisibility: externalColumnVisibility,
   onColumnVisibilityChange: externalSetColumnVisibility,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
+  const [expanded, setExpanded] = React.useState<ExpandedState>({});
   const [internalColumnFilters, setInternalColumnFilters] =
     React.useState<ColumnFiltersState>([]);
   const [internalColumnVisibility, setInternalColumnVisibility] =
@@ -65,17 +72,22 @@ export function DataTable<TData, TValue>({
   const table = useReactTable({
     data,
     columns,
+    getRowId,
+    getRowCanExpand: () => Boolean(renderExpandedRow),
     getCoreRowModel: getCoreRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
+    getExpandedRowModel: getExpandedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
 
     onSortingChange: setSorting,
+    onExpandedChange: setExpanded,
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
 
     state: {
       sorting,
+      expanded,
       columnFilters,
       columnVisibility,
     },
@@ -108,43 +120,51 @@ export function DataTable<TData, TValue>({
           <TableBody>
             {table.getRowModel().rows?.length ? (
               table.getRowModel().rows.map((row) => (
-                <TableRow
-                  key={row.id}
-                  data-state={row.getIsSelected() && "selected"}
-                  onClick={() => onRowClick?.(row.original)}
-                  className={
-                    onRowClick
-                      ? "cursor-pointer [&:has([data-row-hover-ignore]:hover)]:hover:bg-transparent"
-                      : "cursor-default hover:bg-transparent"
-                  }
-                >
-                  {row.getVisibleCells().map((cell) => (
-                    <TableCell
-                      key={cell.id}
-                      style={{ width: cell.column.getSize() }}
-                      className={
-                        cell.column.id === "select" || cell.column.id === "sent"
-                          ? "cursor-default"
-                          : undefined
-                      }
-                      data-row-hover-ignore={
-                        cell.column.id === "select" || cell.column.id === "sent"
-                          ? "true"
-                          : undefined
-                      }
-                      onClick={
-                        cell.column.id === "select" || cell.column.id === "sent"
-                          ? (event) => event.stopPropagation()
-                          : undefined
-                      }
-                    >
-                      {flexRender(
-                        cell.column.columnDef.cell,
-                        cell.getContext(),
-                      )}
-                    </TableCell>
-                  ))}
-                </TableRow>
+                <React.Fragment key={row.id}>
+                  <TableRow
+                    data-state={row.getIsSelected() && "selected"}
+                    onClick={() => onRowClick?.(row.original)}
+                    className={
+                      onRowClick
+                        ? "cursor-pointer [&:has([data-row-hover-ignore]:hover)]:hover:bg-transparent"
+                        : "cursor-default hover:bg-transparent"
+                    }
+                  >
+                    {row.getVisibleCells().map((cell) => (
+                      <TableCell
+                        key={cell.id}
+                        style={{ width: cell.column.getSize() }}
+                        className={
+                          cell.column.id === "select" || cell.column.id === "sent"
+                            ? "cursor-default"
+                            : undefined
+                        }
+                        data-row-hover-ignore={
+                          cell.column.id === "select" || cell.column.id === "sent"
+                            ? "true"
+                            : undefined
+                        }
+                        onClick={
+                          cell.column.id === "select" || cell.column.id === "sent"
+                            ? (event) => event.stopPropagation()
+                            : undefined
+                        }
+                      >
+                        {flexRender(
+                          cell.column.columnDef.cell,
+                          cell.getContext(),
+                        )}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                  {renderExpandedRow && row.getIsExpanded() && (
+                    <TableRow>
+                      <TableCell colSpan={row.getVisibleCells().length} className="whitespace-normal bg-muted/30">
+                        {renderExpandedRow(row.original)}
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </React.Fragment>
               ))
             ) : (
               <TableRow>

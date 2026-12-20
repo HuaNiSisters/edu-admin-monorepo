@@ -424,9 +424,9 @@ async updateStudentAttendanceInClassAndTermPerWeekAsync(studentId: string, class
   }
 }
 
-async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: string, includeSmsContacts = false) {
-  const studentFields = includeSmsContacts
-    ? `student_id, first_name, last_name, gender, student_mobile,
+async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: string, includeStudentDetails = false) {
+  const studentFields = includeStudentDetails
+    ? `student_id, first_name, last_name, gender, student_mobile, school,
        parents:StudentParent (Parent (first_name, last_name, parent_mobile))`
     : "student_id, first_name, last_name, gender";
   const { data, error } = await this.supabase
@@ -445,6 +445,7 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
         last_name: string;
         gender: string | null;
         student_mobile?: string;
+        school?: string;
         parents?: {
           Parent: {
             first_name: string;
@@ -484,6 +485,7 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
         lastName: student.last_name,
         gender: student.gender,
         studentMobile: student.student_mobile ?? "",
+        school: student.school ?? "",
         parents,
         attendanceRecords: attendanceData ?? [],
       };

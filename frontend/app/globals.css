@@ -51,13 +51,13 @@
 
     /* ── Sidebar ── */
     --sidebar-background: 60 3% 6%;           /* #111110 */
-    --sidebar-foreground: 0 0% 100% / 45%;    /* dimmed white text */
+    --sidebar-foreground: 0 0% 88%;
     --sidebar-primary: 153 40% 30% / 25%;     /* rgba(45,106,79,0.25) active bg */
-    --sidebar-primary-foreground: 148 40% 64%; /* #7EC8A0 mint green active text */
+    --sidebar-primary-foreground: 148 45% 72%;
     --sidebar-accent: 0 0% 100% / 6%;         /* subtle hover */
-    --sidebar-accent-foreground: 0 0% 100% / 85%;
+    --sidebar-accent-foreground: 0 0% 100%;
     --sidebar-border: 0 0% 100% / 7%;
-    --sidebar-ring: 153 40% 30%;
+    --sidebar-ring: 148 45% 72%;
   }
 
   .dark {
@@ -103,13 +103,13 @@
 
     /* ── Sidebar ── */
     --sidebar-background: 60 5% 4%;           /* #0A0A09 */
-    --sidebar-foreground: 0 0% 100% / 45%;    /* dimmed white text */
+    --sidebar-foreground: 0 0% 88%;
     --sidebar-primary: 149 45% 51% / 25%;     /* translucent green active bg */
-    --sidebar-primary-foreground: 148 40% 64%; /* #7EC8A0 mint green active text */
+    --sidebar-primary-foreground: 148 45% 72%;
     --sidebar-accent: 0 0% 100% / 6%;         /* subtle hover */
-    --sidebar-accent-foreground: 0 0% 100% / 85%;
+    --sidebar-accent-foreground: 0 0% 100%;
     --sidebar-border: 0 0% 100% / 7%;
-    --sidebar-ring: 149 45% 51%;
+    --sidebar-ring: 148 45% 72%;
   }
 }
 
