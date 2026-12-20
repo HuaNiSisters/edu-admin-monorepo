@@ -34,6 +34,12 @@ export type AttendanceGridStudent = Pick<StudentAttendanceRow, "studentId" | "fi
 
 const compactCheckboxClassName = "relative size-4 [&_svg]:size-3 after:absolute after:-inset-1 [@media(pointer:coarse)]:after:-inset-2";
 
+function formatAttendanceDate(date: Date) {
+  const day = String(date.getDate()).padStart(2, "0");
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  return `${day}/${month}`;
+}
+
 type AttendanceGridProps<T extends AttendanceGridStudent> = {
   classes: AttendanceGridClass[];
   students: T[];
@@ -117,7 +123,7 @@ function AttendanceGrid<T extends AttendanceGridStudent>({
   function attendanceCell(student: T, classItem: AttendanceGridClass, week: AttendanceGridWeek, showDate = false) {
     const record = student.attendanceByClass[classItem.classId]?.find((item) => item.week === week.number);
     const saving = pendingKeys.has(cellKey(student.studentId, classItem.classId, week.number));
-    const date = week.date.toLocaleDateString("en-AU", { day: "2-digit", month: "short" }).replace("Sept", "Sep");
+    const date = formatAttendanceDate(week.date);
     return (
       <TableCell key={`${classItem.classId}-${week.number}`} className="px-1 py-1 text-center">
         <div className="flex flex-col items-center gap-1">
@@ -169,7 +175,7 @@ function AttendanceGrid<T extends AttendanceGridStudent>({
                 W{number}
               </TableHead>
             )) : classes.flatMap((classItem) => classItem.weeks.map((week) => {
-              const date = week.date.toLocaleDateString("en-AU", { day: "2-digit", month: "short" });
+              const date = formatAttendanceDate(week.date);
               return (
                 <TableHead
                   key={`${classItem.classId}-${week.number}`}
@@ -179,7 +185,7 @@ function AttendanceGrid<T extends AttendanceGridStudent>({
                   className={`h-9 bg-card px-1 py-1 text-center text-base leading-tight max-[1000px]:px-0.5 ${week.isCurrentWeek ? "font-bold" : ""}`}
                 >
                   <div>W{week.number}</div>
-                  <div className="text-xs font-normal text-muted-foreground">{date.replace("Sept", "Sep")}</div>
+                  <div className="text-xs font-normal text-muted-foreground">{date}</div>
                 </TableHead>
               );
             }))}
