@@ -102,7 +102,7 @@ const SMSTemplatesPage = () => {
           <SelectContent>
             {templates.map((template) => (
               <SelectItem key={template.id} value={template.id}>
-                {template.name} ({template.category === "owing" ? "Owing" : "General"} · {template.provider})
+                {template.name}
               </SelectItem>
             ))}
           </SelectContent>

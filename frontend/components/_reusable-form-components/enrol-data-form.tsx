@@ -23,6 +23,12 @@ export interface EnrolDataFormHandle {
   submit: () => void;
 }
 
+export type EnrolmentSelection = {
+  classId: string;
+  termId: string;
+  classStartDate: string;
+};
+
 interface EnrolDataFormProps {
   studentId?: string;
   // Pre-fill the form, e.g. when editing a previously-added pending enrolment.
@@ -35,12 +41,8 @@ interface EnrolDataFormProps {
   // directly. Lets the form be reused before a student exists yet (e.g. the
   // create-student flow, which only wants the selected classId/termId to
   // stash locally and enrol later once the student has been created).
-  onEnrol?: (data: {
-    classId: string;
-    termId: string;
-    classStartDate: string;
-  }) => Promise<void> | void;
-  afterSubmit?: () => void;
+  onEnrol?: (data: EnrolmentSelection) => Promise<void> | void;
+  afterSubmit?: (data: EnrolmentSelection) => void;
   ref?: React.Ref<EnrolDataFormHandle>;
 }
 
@@ -54,7 +56,8 @@ export default function EnrolDataForm({
   // isEditing?
   // disabled student selection, if passed in from prop
 
-  const { run, isPending } = useAsync();
+  const { run } = useAsync();
+  const [showClassErrors, setShowClassErrors] = useState(false);
 
   const formSchema = zod.object({
     classId: zod.string().nonempty("Class is required"),
@@ -84,11 +87,12 @@ export default function EnrolDataForm({
         ? "Class added. It will be enrolled when the student is created."
         : "Successfully enrolled student in class",
     );
-    afterSubmit?.();
+    afterSubmit?.(data);
   }
 
   useImperativeHandle(ref, () => ({
     submit() {
+      setShowClassErrors(true);
       form.handleSubmit((data) => {
         run(async () => {
           if (studentId) {
@@ -159,11 +163,6 @@ export default function EnrolDataForm({
         end_date: termData.end_date!,
       });
       termId = newlyCreatedTerm.term_id;
-    } else {
-      await termService.updateTermAsync(termData.term_id!, {
-        start_date: termData.start_date!,
-        end_date: termData.end_date!,
-      });
     }
     form.setValue("termId", termId);
   };
@@ -180,10 +179,9 @@ export default function EnrolDataForm({
                 <SelectClassCascading
                   value={field.value}
                   onChange={field.onChange}
+                  showErrors={showClassErrors}
+                  classError={fieldState.error?.message}
                 />
-                {fieldState.invalid && (
-                  <FieldError errors={[fieldState.error]} />
-                )}
               </Field>
             )}
           />

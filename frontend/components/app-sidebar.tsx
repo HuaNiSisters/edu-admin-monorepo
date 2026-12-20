@@ -19,6 +19,7 @@ import {
   CollapsibleContent,
 } from "@/components/ui/collapsible";
 import Link from "next/link";
+import Image from "next/image";
 
 import {
   Home,
@@ -29,6 +30,7 @@ import {
   HandCoins,
   MessageCircleQuestion,
   CalendarCheck,
+  CalendarDays,
   BookOpenText,
   GraduationCap,
   MessageSquareMore,
@@ -113,11 +115,15 @@ function AppSidebarContent() {
   const { isUserAdmin, isUserReceptionist, isUserTutor } = useAuth();
   const pathname = usePathname();
   const isTutor = isUserTutor();
+  const isReceptionist = isUserReceptionist();
   const visibleStudentItems = studentsSidebarItems.filter(
-    (item) =>
-      item.url === "/students/follow-up"
-        ? isUserAdmin() || isUserReceptionist()
-        : !isTutor || ["Search", "Attendance"].includes(item.name),
+    (item) => {
+      if (isReceptionist && item.url === "/students/payments") return false;
+      if (item.url === "/students/follow-up") {
+        return isUserAdmin() || isReceptionist;
+      }
+      return !isTutor || ["Search", "Attendance"].includes(item.name);
+    },
   );
 
   return (
@@ -128,8 +134,14 @@ function AppSidebarContent() {
           <SidebarMenuItem key="home">
             <SidebarMenuButton asChild className="hover:bg-[#0A0A09]">
               <Link href="/">
-                <div className="w-6 h-6 rounded-lg bg-[#2D6A4F] flex items-center justify-center flex-shrink-0">
-                  <GraduationCap className="w-4 h-4 text-white" />
+                <div className="flex h-6 w-6 flex-shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white">
+                  <Image
+                    src="/peak-tuition-logo.jpeg"
+                    alt=""
+                    width={24}
+                    height={24}
+                    className="h-full w-full object-contain"
+                  />
                 </div>
                 <div className="flex flex-col leading-tight">
                   <span className="text-[15px] font-medium text-white tracking-[0.01em]">
@@ -155,6 +167,18 @@ function AppSidebarContent() {
                     <Home />
                     <span>Home</span>
                   </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem key="timetable">
+                <SidebarMenuButton asChild>
+                  <a
+                    href="https://docs.google.com/spreadsheets/d/1m9y15x6ePLoP2fKZeRmkGZlsEvJSHoN1MzLocQsgy_k/edit?gid=2094550466#gid=2094550466"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <CalendarDays />
+                    <span>Timetable</span>
+                  </a>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>

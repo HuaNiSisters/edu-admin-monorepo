@@ -508,10 +508,10 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
   }
 
   async createParentAsync(data: CreateParentDataParams) {
-    console.log({ createParentData: data });
+    const { parent_id, ...parentData } = data;
     const { data: responseData, error } = await this.supabase
       .from("Parent")
-      .insert(data)
+      .insert(parent_id ? data : parentData)
       .select()
       .single();
 
@@ -537,17 +537,14 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
   }
 
   async linkParentToStudentAsync(student_id: string, parent_id: string) {
-    const { data: responseData, error } = await this.supabase
+    const { error } = await this.supabase
       .from("StudentParent")
-      .insert({ student_id, parent_id })
-      .select()
-      .single();
+      .insert({ student_id, parent_id });
 
     if (!!error) {
       throw new Error("Failed to link parent to student: " + error.message);
     }
 
-    return responseData;
   }
 
   // ─── Students ────────────────────────────────────────────────────────────────
@@ -580,19 +577,18 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
               Parent (
                 parent_id,
                 first_name,
-                parent_mobile
+                parent_mobile,
+                email
               )
             )
           `,
         )
         .eq("student_id", id)
         .single();
-    console.log({ getStudentParentData, getStudentParentError });
     if (!!getStudentParentError) {
       throw new Error(getStudentParentError.message);
     }
 
-    console.log({ getStudentParentData });
     const studentParentDataNormalised = {
       ...getStudentParentData,
       parents:
@@ -601,7 +597,6 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
         ) ?? [],
     };
     const trialStatuses = await this.getStudentTrialStatusesAsync([id]);
-    console.log({ studentParentDataNormalised });
     return {
       ...studentParentDataNormalised,
       is_on_trial: trialStatuses.get(id) ?? false,
