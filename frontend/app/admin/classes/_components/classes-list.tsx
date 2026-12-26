@@ -1,10 +1,13 @@
 "use client";
 
+import { SCHOOL_GRADE_OPTIONS } from "@/utils/school-grades";
 import { useMemo, useState } from "react";
 import { ColumnFiltersState } from "@tanstack/react-table";
-import { ClassTimeWithSubjectAndTutor } from "@/lib/api/types";
+import { ClassTimeWithSubjectAndTutor, EmployeeInfo } from "@/lib/api/types";
+import { getTutorFilterOptions } from "@/utils/tutor-filter-options";
 import { createClassColumns } from "./classes-columns";
 import FilterContent from "@/components/filter-content";
+import { FilterRow } from "@/components/filter-row";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { X } from "lucide-react";
@@ -24,6 +27,7 @@ const DAY_ORDER = [
 
 interface ClassesListProps {
   classes: ClassTimeWithSubjectAndTutor[];
+  tutors?: EmployeeInfo[];
   onEdit?: (classTime: ClassTimeWithSubjectAndTutor) => void; // make optional
   onDelete?: (classTime: ClassTimeWithSubjectAndTutor) => void;
   isTutor?: boolean;
@@ -32,6 +36,7 @@ interface ClassesListProps {
 
 const ClassesList = ({
   classes,
+  tutors = [],
   onEdit,
   onDelete,
   isTutor = false,
@@ -55,15 +60,7 @@ const ClassesList = ({
     [classes],
   );
 
-  const gradeOptions = useMemo(
-    () =>
-      [
-        ...new Set(
-          classes.map((c) => String(c.grade)).filter((g) => g !== "null"),
-        ),
-      ].sort((a, b) => Number(a) - Number(b)),
-    [classes],
-  );
+  const gradeOptions = SCHOOL_GRADE_OPTIONS;
 
   const dayOptions = DAY_ORDER.filter((d) =>
     classes.some((c) => c.day_of_week === d),
@@ -81,21 +78,12 @@ const ClassesList = ({
     [classes],
   );
 
-  // Derive which status labels actually exist in the data.
-  const statusOptions = useMemo(() => {
-    const hasActive = classes.some((c) => c.active === true);
-    const hasInactive = classes.some((c) => c.active === false);
-    const options: string[] = [];
-    if (hasActive) options.push("Active");
-    if (hasInactive) options.push("Inactive");
-    return options;
-  }, [classes]);
+  const statusOptions = ["Active", "Inactive"];
 
-  const tutorOptions = useMemo(() => {
-    return [
-      ...new Set(classes.map((c) => c.tutor).filter(Boolean)),
-    ].sort() as string[];
-  }, [classes]);
+  const tutorOptions = useMemo(
+    () => getTutorFilterOptions(classes.map((c) => c.tutor), tutors),
+    [classes, tutors],
+  );
 
   const hasActiveFilters = columnFilters.length > 0;
 
@@ -105,8 +93,10 @@ const ClassesList = ({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="space-y-2">
+        <FilterRow primary>
         <FilterContent
+          searchable
           filterValue="day_of_week"
           filterName="Days"
           placeholderName="Day"
@@ -116,6 +106,7 @@ const ClassesList = ({
         />
 
         <FilterContent
+          searchable
           filterValue="grade"
           filterName="Grades"
           placeholderName="Grade"
@@ -125,6 +116,7 @@ const ClassesList = ({
         />
 
         <FilterContent
+          searchable
           filterValue="subject_name"
           filterName="Subjects"
           placeholderName="Subject"
@@ -133,12 +125,12 @@ const ClassesList = ({
           setColumnFilters={setColumnFilters}
         />
 
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-muted-foreground">Start Time</span>
+        <div className="flex flex-col gap-1">
+          <span className="sr-only">Start Time</span>
           <Input
-            type="time"
+            type="time" aria-label="Start Time"
             step="60"
-            className="w-[160px]"
+            className="w-full"
             value={
               (columnFilters.find((f) => f.id === "start_time")
                 ?.value as string) ?? ""
@@ -153,22 +145,15 @@ const ClassesList = ({
             }}
           />
         </div>
+        </FilterRow>
+        <FilterRow>
 
         <FilterContent
+          searchable
           filterValue="location"
           filterName="Locations"
           placeholderName="Location"
           options={locationOptions}
-          columnFilters={columnFilters}
-          setColumnFilters={setColumnFilters}
-        />
-
-        {/* Status filter stores "Active" | "Inactive" strings as the filter value */}
-        <FilterContent
-          filterValue="active"
-          filterName="Status"
-          placeholderName="Status"
-          options={statusOptions}
           columnFilters={columnFilters}
           setColumnFilters={setColumnFilters}
         />
@@ -185,6 +170,7 @@ const ClassesList = ({
         ) : (
           <FilterContent
             filterValue="tutor"
+            searchable
             filterName="Tutor"
             placeholderName="Tutor"
             options={tutorOptions}
@@ -193,7 +179,19 @@ const ClassesList = ({
           />
         )}
 
+        <FilterContent
+          searchable
+          filterValue="active"
+          filterName="Status"
+          placeholderName="Status"
+          options={statusOptions}
+          columnFilters={columnFilters}
+          setColumnFilters={setColumnFilters}
+        />
+
+        </FilterRow>
         {hasActiveFilters && (
+          <div className="flex justify-end">
           <Button
             variant="ghost"
             size="sm"
@@ -203,6 +201,7 @@ const ClassesList = ({
             <X className="size-3.5" />
             Clear filters
           </Button>
+          </div>
         )}
       </div>
 

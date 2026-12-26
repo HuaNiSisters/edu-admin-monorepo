@@ -1,9 +1,11 @@
 "use client";
 
+import { SCHOOL_GRADE_OPTIONS } from "@/utils/school-grades";
 import { useEffect, useMemo, useState } from "react";
 import { ColumnFiltersState } from "@tanstack/react-table";
 import { StudentOwing } from "@/lib/api/types/owing";
 import FilterContent from "@/components/filter-content";
+import { FilterRow } from "@/components/filter-row";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
@@ -33,6 +35,10 @@ import { smsService } from "@/lib/services";
 import type { OwingSmsSend, SMSTemplateSummary } from "@/lib/api/types/sms";
 import { formatPhoneNumber, toSmsPhoneNumber } from "@/utils/phone-utils";
 import { toast } from "sonner";
+import { useAuth } from "@/hooks/use-auth";
+import { useTeachingTutors } from "@/hooks/use-teaching-tutors";
+import { getTutorFilterOptions } from "@/utils/tutor-filter-options";
+import type { Term } from "@/lib/api/types";
 
 const currency = new Intl.NumberFormat("en-AU", {
   style: "currency",
@@ -194,8 +200,10 @@ function getOwingTemplateValues(
   };
 }
 
-export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
+export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; terms: Term[] }) {
   const router = useRouter();
+  const { currentUser } = useAuth();
+  const teachingTutors = useTeachingTutors(currentUser?.app_metadata?.role);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [sendDialogOpen, setSendDialogOpen] = useState(false);
@@ -302,16 +310,10 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
   );
 
   const termOptions = useMemo(
-    () => [...new Set(owingRows.map((owing) => owing.term_label))].sort(),
-    [owingRows],
+    () => terms.map((term) => `Term ${term.name} ${term.year}`),
+    [terms],
   );
-  const gradeOptions = useMemo(
-    () =>
-      [...new Set(owings.map((owing) => String(owing.grade)))].sort(
-        (a, b) => Number(a) - Number(b),
-      ),
-    [owings],
-  );
+  const gradeOptions = SCHOOL_GRADE_OPTIONS;
   const subjectOptions = useMemo(
     () => [...new Set(owings.map((owing) => owing.subject_name))].sort(),
     [owings],
@@ -324,8 +326,8 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
     [owings],
   );
   const tutorOptions = useMemo(
-    () => [...new Set(owings.map(({ tutor }) => tutor).filter(Boolean))].sort(),
-    [owings],
+    () => getTutorFilterOptions(owings.map(({ tutor }) => tutor), teachingTutors),
+    [owings, teachingTutors],
   );
   const locationOptions = useMemo(
     () =>
@@ -577,16 +579,19 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
           </Button>
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="space-y-2">
+        <FilterRow primary>
         <FilterContent
-          filterValue="term_label"
-          filterName="Terms"
-          placeholderName="Term"
-          options={termOptions}
+          searchable
+          filterValue="class_day"
+          filterName="Days"
+          placeholderName="Day"
+          options={classDayOptions}
           columnFilters={columnFilters}
           setColumnFilters={setColumnFilters}
         />
         <FilterContent
+          searchable
           filterValue="grade"
           filterName="Grades"
           placeholderName="Grade"
@@ -595,6 +600,7 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
           setColumnFilters={setColumnFilters}
         />
         <FilterContent
+          searchable
           filterValue="subject_name"
           filterName="Subjects"
           placeholderName="Subject"
@@ -602,20 +608,12 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
           columnFilters={columnFilters}
           setColumnFilters={setColumnFilters}
         />
-        <FilterContent
-          filterValue="class_day"
-          filterName="Days"
-          placeholderName="Day"
-          options={classDayOptions}
-          columnFilters={columnFilters}
-          setColumnFilters={setColumnFilters}
-        />
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-muted-foreground">Start Time</span>
+        <div className="flex flex-col gap-1">
+          <span className="sr-only">Start Time</span>
           <Input
-            type="time"
+            type="time" aria-label="Start Time"
             step="60"
-            className="w-[160px]"
+            className="w-full"
             value={
               (columnFilters.find((filter) => filter.id === "start_time")
                 ?.value as string) ?? ""
@@ -633,8 +631,19 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
             }}
           />
         </div>
+        </FilterRow>
+        <FilterRow>
+        <FilterContent searchable
+          filterValue="term_label"
+          filterName="Terms"
+          placeholderName="Term"
+          options={termOptions}
+          columnFilters={columnFilters}
+          setColumnFilters={setColumnFilters}
+        />
         <FilterContent
           filterValue="tutor"
+          searchable
           filterName="Tutors"
           placeholderName="Tutor"
           options={tutorOptions}
@@ -642,6 +651,7 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
           setColumnFilters={setColumnFilters}
         />
         <FilterContent
+          searchable
           filterValue="location"
           filterName="Locations"
           placeholderName="Location"
@@ -650,7 +660,7 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
           setColumnFilters={setColumnFilters}
         />
         <Input
-          className="h-9 w-[220px]"
+          className="h-9 w-full"
           placeholder="Search student"
           value={searchValue}
           onChange={(event) => {
@@ -665,7 +675,9 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
             });
           }}
         />
+        </FilterRow>
         {hasActiveFilters && (
+          <div className="flex justify-end">
           <Button
             variant="ghost"
             size="sm"
@@ -674,6 +686,7 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
           >
             <X className="size-3.5" /> Clear filters
           </Button>
+          </div>
         )}
       </div>
       <div className="text-sm text-muted-foreground" aria-live="polite">

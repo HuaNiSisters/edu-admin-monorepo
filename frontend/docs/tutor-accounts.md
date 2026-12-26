@@ -6,7 +6,7 @@ and the Actions column (Create account / Reset password); the Supabase Edge
 Function also enforces admin authorization.
 
 Employees includes Admin, Reception, and Tutor employees (stored in the existing
-`Tutor` directory for compatibility). Class tutor pickers include only Tutor employees. Admins create accounts
+`Tutor` directory for compatibility). Class tutor pickers include Tutor and Admin employees. Admins create accounts
 with generated temporary passwords; reception can view the list but cannot
 manage accounts. Employees sign in with email and password and can change their
 password after logging in. No invitation email is needed.
@@ -63,6 +63,8 @@ enabled until class-specific permissions are defined.
      reception.
    - `20261004000000_tutor_own_class_attendance`: narrows tutors' class,
      enrolment, term, and attendance reads to classes assigned to their account.
+   - `20261226000000_allow_admin_class_tutors`: includes admins in class tutor
+     pickers while preserving their administrator role.
 
    If you already applied the earlier migrations, only apply the pending ones.
    If you apply SQL manually in Supabase, run the new migration's SQL rather
