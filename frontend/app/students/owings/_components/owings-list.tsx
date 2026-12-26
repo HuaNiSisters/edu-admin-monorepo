@@ -695,7 +695,7 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
       <DataTable
         columns={columns}
         data={owingsWithStatus}
-        onRowClick={(row) => router.replace(`/student/${row.student_id}`)}
+        onRowClick={(row) => router.push(`/student/${row.student_id}`)}
         columnFilters={columnFilters}
         setColumnFilters={setColumnFilters}
         columnVisibility={{
