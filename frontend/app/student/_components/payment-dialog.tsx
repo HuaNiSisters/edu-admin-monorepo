@@ -26,6 +26,11 @@ import {
 import { enrolmentService, paymentService, termService } from "@/lib/services";
 import { formatValuesRemoveUnderscores } from "@/utils/text-utils";
 import { getTermFeeInCents } from "@/utils/term-fees";
+import {
+  canEnrolForPayment,
+  getPaymentEnrolmentOptions,
+  getPaymentTerms,
+} from "@/utils/payment-term-options";
 
 type PaymentDialogProps = {
   term: Term;
@@ -90,6 +95,10 @@ const PaymentDialog = ({
   const [studentEnrolments, setStudentEnrolments] = useState(enrolments);
   const [availableTerms, setAvailableTerms] = useState<Term[]>([term]);
   const [selectedTermId, setSelectedTermId] = useState(term.term_id);
+  const [optionsLoading, setOptionsLoading] = useState(false);
+  const [optionsError, setOptionsError] = useState("");
+  const [optionsAttempt, setOptionsAttempt] = useState(0);
+  const today = format(new Date(), "yyyy-MM-dd");
   const selectedTerm = availableTerms.find(
     (availableTerm) => availableTerm.term_id === selectedTermId,
   );
@@ -103,12 +112,18 @@ const PaymentDialog = ({
     enrolments.map((enrolment) => enrolment.class_id),
   );
 
+  const enrolmentOptions = useMemo(
+    () => selectedTerm
+      ? getPaymentEnrolmentOptions(enrolments, studentEnrolments, selectedTerm, today)
+      : [],
+    [enrolments, studentEnrolments, selectedTerm, today],
+  );
   const selectedEnrolments = useMemo(
     () =>
-      enrolments.filter((enrolment) =>
+      enrolmentOptions.filter((enrolment) =>
         selectedClassIds.includes(enrolment.class_id),
       ),
-    [enrolments, selectedClassIds],
+    [enrolmentOptions, selectedClassIds],
   );
 
   const paymentAnchorEnrolmentId = useMemo(
@@ -149,34 +164,39 @@ const PaymentDialog = ({
     setSelectedTermId(term.term_id);
     setSelectedClassIds(initialClassIds);
     setErrors({});
+    setOptionsError("");
 
     const studentId = enrolments[0]?.student_id;
-    if (!studentId) return;
+    if (!studentId || isEditingPayment) {
+      setOptionsLoading(false);
+      return;
+    }
 
+    let cancelled = false;
+    setOptionsLoading(true);
     const fetchStudentPaymentOptions = async () => {
-      const [studentEnrolments, terms] = await Promise.all([
-        enrolmentService.getEnrolmentsByStudentIdAsync(studentId),
-        termService.getTermsAsync(),
-      ]);
-
-      setStudentEnrolments(studentEnrolments);
-      setAvailableTerms(
-        Array.from(
-          new Map(
-            [term, ...terms]
-              .filter(
-                (availableTerm) =>
-                  new Date(availableTerm.start_date) >=
-                  new Date(term.start_date),
-              )
-              .map((availableTerm) => [availableTerm.term_id, availableTerm]),
-          ).values(),
-        ),
-      );
+      try {
+        const [allEnrolments, terms] = await Promise.all([
+          enrolmentService.getEnrolmentsByStudentIdAsync(studentId),
+          termService.getTermsAsync(),
+        ]);
+        if (cancelled) return;
+        setStudentEnrolments(allEnrolments);
+        setAvailableTerms(getPaymentTerms(
+          terms, term, allEnrolments, format(new Date(), "yyyy-MM-dd"),
+        ));
+      } catch (error) {
+        if (!cancelled) setOptionsError(
+          error instanceof Error ? error.message : "Failed to load payment terms.",
+        );
+      } finally {
+        if (!cancelled) setOptionsLoading(false);
+      }
     };
 
     fetchStudentPaymentOptions();
-  }, [enrolments, isEditingPayment, isOpen, paymentRecords, term]);
+    return () => { cancelled = true; };
+  }, [enrolments, isEditingPayment, isOpen, paymentRecords, term, optionsAttempt]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -211,7 +231,11 @@ const PaymentDialog = ({
 
   const selectTerm = (termId: string) => {
     setSelectedTermId(termId);
-    setSelectedClassIds(enrolments.map((enrolment) => enrolment.class_id));
+    const nextTerm = availableTerms.find((item) => item.term_id === termId);
+    const existing = studentEnrolments.filter((item) => item.term_id === termId);
+    const defaults = existing.length ? existing
+      : nextTerm && canEnrolForPayment(nextTerm, today) ? enrolments : [];
+    setSelectedClassIds(defaults.map((item) => item.class_id));
     setErrors((current) => ({ ...current, form: undefined }));
   };
 
@@ -238,6 +262,7 @@ const PaymentDialog = ({
   };
 
   const handleConfirm = async () => {
+    if (!isEditingPayment && (optionsLoading || optionsError || !selectedTerm)) return;
     const amountPaid = Number(formState.amountPaid);
     const nextErrors: PaymentDialogErrors = {};
 
@@ -291,23 +316,29 @@ const PaymentDialog = ({
 
     if (!isEditingPayment) {
       try {
-        const targetEnrolments = await Promise.all(
-          selectedEnrolments.map(async (enrolment) => {
-            const existingEnrolment = studentEnrolments.find(
-              (existing) =>
-                existing.term_id === selectedTermId &&
-                existing.class_id === enrolment.class_id,
-            );
-            if (existingEnrolment) return existingEnrolment;
+        const targetEnrolments: { enrolment_id: string }[] = [];
+        for (const enrolment of selectedEnrolments) {
+          const existingEnrolment = studentEnrolments.find(
+            (existing) =>
+              existing.term_id === selectedTermId &&
+              existing.class_id === enrolment.class_id,
+          );
+          if (existingEnrolment) {
+            targetEnrolments.push(existingEnrolment);
+            continue;
+          }
+          if (!selectedTerm || !canEnrolForPayment(selectedTerm, today)) {
+            throw new Error("This student is not enrolled in the selected term.");
+          }
 
-            return enrolmentService.enrolAsync({
-              studentId: enrolment.student_id,
-              classId: enrolment.class_id,
-              termId: selectedTermId,
-              classStartDate: selectedTerm?.start_date,
-            });
-          }),
-        );
+          const created = await enrolmentService.enrolAsync({
+            studentId: enrolment.student_id,
+            classId: enrolment.class_id,
+            termId: selectedTermId,
+            classStartDate: selectedTerm.start_date,
+          });
+          targetEnrolments.push(created);
+        }
 
         const termNumber = selectedTerm?.name ?? term.name;
         const feesInCents = selectedEnrolments.map((enrolment) =>
@@ -355,6 +386,16 @@ const PaymentDialog = ({
 
         await paymentService.createPaymentsAsync(payments);
       } catch (error) {
+        // An enrolment may have been created before a later save failed.
+        // Refresh before retrying so it can be reused.
+        const studentId = enrolments[0]?.student_id;
+        if (studentId) {
+          try {
+            setStudentEnrolments(await enrolmentService.getEnrolmentsByStudentIdAsync(studentId));
+          } catch {
+            setOptionsError("Unable to refresh enrolments. Retry loading payment options.");
+          }
+        }
         setErrors({
           form:
             error instanceof Error
@@ -443,7 +484,7 @@ const PaymentDialog = ({
       onClose={onClose}
       onCancel={onClose}
       onConfirm={savePayment}
-      confirmDisabled={isSaving}
+      confirmDisabled={isSaving || (!isEditingPayment && (optionsLoading || Boolean(optionsError)))}
       contentClassName="max-h-[90dvh] overflow-y-auto"
       confirmText={isEditingPayment ? "Save Payment" : "Add Payment"}
     >
@@ -460,7 +501,7 @@ const PaymentDialog = ({
           <Select
             value={selectedTermId}
             onValueChange={selectTerm}
-            disabled={isEditingPayment}
+            disabled={isEditingPayment || optionsLoading || Boolean(optionsError)}
           >
             <SelectTrigger className="w-full">
               <SelectValue />
@@ -478,8 +519,16 @@ const PaymentDialog = ({
           </Select>
           {!isEditingPayment && (
             <p className="text-xs text-muted-foreground">
-              Saving for a future term enrols the selected classes in that term.
+              Previous terms show the student’s enrolments. Saving new classes for a current or future term enrols them in that term.
             </p>
+          )}
+          {optionsError && (
+            <div className="text-sm text-red-600" role="alert">
+              {optionsError}{" "}
+              <Button type="button" variant="outline" size="sm" onClick={() => setOptionsAttempt((attempt) => attempt + 1)}>
+                Retry
+              </Button>
+            </div>
           )}
         </div>
 
@@ -490,7 +539,7 @@ const PaymentDialog = ({
           <div
             className={`rounded-md border divide-y ${errors.enrolments ? "border-destructive" : ""}`}
           >
-            {enrolments.map((enrolment) => {
+            {enrolmentOptions.map((enrolment) => {
               const classId = enrolment.class_id;
               const subjectOffering = enrolment.ClassTime.SubjectOffering;
 
