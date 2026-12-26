@@ -9,20 +9,25 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ChevronDown } from "lucide-react";
+import { Combobox, ComboboxChips, ComboboxChip, ComboboxChipsInput, ComboboxContent, ComboboxEmpty, ComboboxItem, ComboboxList, ComboboxTrigger, useComboboxAnchor } from "@/components/ui/combobox";
+import { ChevronDown, X } from "lucide-react";
 import { ColumnFiltersState } from "@tanstack/react-table";
 import { formatValuesRemoveUnderscores } from "@/utils/text-utils";
+import { cn } from "@/lib/utils";
 
 const MAX_VISIBLE_BADGES = 2;
 
 const FilterContent = ({
   filterValue,
   filterName,
+  placeholderName,
   options,
   columnFilters,
   setColumnFilters,
   disabled = false,
   required = false,
+  searchable = false,
+  triggerClassName,
 }: {
   filterValue: string;
   filterName: string;
@@ -32,7 +37,11 @@ const FilterContent = ({
   setColumnFilters: React.Dispatch<React.SetStateAction<ColumnFiltersState>>;
   disabled?: boolean;
   required?: boolean;
+  searchable?: boolean;
+  triggerClassName?: string;
 }) => {
+  const [search, setSearch] = React.useState("");
+  const anchor = useComboboxAnchor();
   const getSelected = (id: string): string[] =>
     (columnFilters.find((f) => f.id === id)?.value as string[]) ?? [];
 
@@ -56,13 +65,68 @@ const FilterContent = ({
   const overflow = selected.length - visible.length;
   const label = <>{filterName}{required && <span className="ml-0.5 text-destructive" aria-hidden="true">*</span>}</>;
 
+  if (searchable) {
+    return (
+      <div className="flex w-full min-w-0 flex-col gap-1">
+        <Combobox
+          multiple
+          items={options}
+          value={selected}
+          inputValue={search}
+          disabled={disabled}
+          onInputValueChange={setSearch}
+          filter={(option: string, query: string) => {
+            const name = formatValuesRemoveUnderscores(option).toLowerCase();
+            return query.trim().toLowerCase().split(/\s+/).every((word) => name.includes(word));
+          }}
+          onValueChange={(values: string[]) => {
+            setColumnFilters((previous) => {
+              const others = previous.filter((item) => item.id !== filterValue);
+              return values.length ? [...others, { id: filterValue, value: values }] : others;
+            });
+            setSearch("");
+          }}
+        >
+          <ComboboxChips ref={anchor} className="relative w-full pr-14 has-data-[slot=combobox-chip]:pr-14">
+            {selected.map((value) => (
+              <ComboboxChip
+                key={value}
+                removeLabel={`Remove ${value}`}
+                className="flex-row-reverse gap-0 pl-0 [&_[data-slot=combobox-chip-remove]]:ml-0 [&_[data-slot=combobox-chip-remove]]:mr-1 [&_[data-slot=combobox-chip-remove]]:rounded-l-sm [&_[data-slot=combobox-chip-remove]]:rounded-r-none [&_[data-slot=combobox-chip-remove]]:border-r [&_[data-slot=combobox-chip-remove]]:border-border [&_[data-slot=combobox-chip-remove]]:opacity-100"
+              >
+                {formatValuesRemoveUnderscores(value)}
+              </ComboboxChip>
+            ))}
+            <ComboboxChipsInput className="bg-transparent text-foreground placeholder:text-muted-foreground" placeholder={selected.length ? "" : placeholderName} aria-label={placeholderName} aria-required={required || undefined} disabled={disabled} />
+            <div className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1">
+              {selected.length > 0 && (
+                <button type="button" disabled={disabled} aria-label={`Clear ${filterName} selections`} onClick={() => { clear(filterValue); setSearch(""); }} className="text-muted-foreground hover:text-foreground">
+                  <X className="size-4" />
+                </button>
+              )}
+              <ComboboxTrigger disabled={disabled} aria-label={`Show ${filterName}`} className="text-muted-foreground" />
+            </div>
+          </ComboboxChips>
+          <ComboboxContent anchor={anchor} className="min-w-0 w-[var(--anchor-width)]">
+            <ComboboxList className="max-h-56 overscroll-y-contain">
+              {(option: string) => (
+                <ComboboxItem key={option} value={option}>{formatValuesRemoveUnderscores(option)}</ComboboxItem>
+              )}
+            </ComboboxList>
+            <ComboboxEmpty>No matches found.</ComboboxEmpty>
+          </ComboboxContent>
+        </Combobox>
+      </div>
+    );
+  }
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
           variant="outline"
           size="sm"
-          className="h-auto gap-1.5 border-dashed py-1.5"
+          className={cn("h-auto gap-1.5 border-dashed py-1.5", triggerClassName)}
           disabled={disabled}
         >
           {selected.length === 0 ? (

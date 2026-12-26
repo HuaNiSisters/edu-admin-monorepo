@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ColumnFiltersState } from "@tanstack/react-table";
 import { StudentOwing } from "@/lib/api/types/owing";
 import FilterContent from "@/components/filter-content";
+import { FilterRow } from "@/components/filter-row";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
@@ -582,16 +583,19 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
           </Button>
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="space-y-2">
+        <FilterRow primary>
         <FilterContent
-          filterValue="term_label"
-          filterName="Terms"
-          placeholderName="Term"
-          options={termOptions}
+          searchable
+          filterValue="class_day"
+          filterName="Days"
+          placeholderName="Day"
+          options={classDayOptions}
           columnFilters={columnFilters}
           setColumnFilters={setColumnFilters}
         />
         <FilterContent
+          searchable
           filterValue="grade"
           filterName="Grades"
           placeholderName="Grade"
@@ -600,6 +604,7 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
           setColumnFilters={setColumnFilters}
         />
         <FilterContent
+          searchable
           filterValue="subject_name"
           filterName="Subjects"
           placeholderName="Subject"
@@ -607,20 +612,12 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
           columnFilters={columnFilters}
           setColumnFilters={setColumnFilters}
         />
-        <FilterContent
-          filterValue="class_day"
-          filterName="Days"
-          placeholderName="Day"
-          options={classDayOptions}
-          columnFilters={columnFilters}
-          setColumnFilters={setColumnFilters}
-        />
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-muted-foreground">Start Time</span>
+        <div className="flex flex-col gap-1">
+          <span className="sr-only">Start Time</span>
           <Input
-            type="time"
+            type="time" aria-label="Start Time"
             step="60"
-            className="w-[160px]"
+            className="w-full"
             value={
               (columnFilters.find((filter) => filter.id === "start_time")
                 ?.value as string) ?? ""
@@ -638,8 +635,19 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
             }}
           />
         </div>
+        </FilterRow>
+        <FilterRow>
+        <FilterContent
+          filterValue="term_label"
+          filterName="Terms"
+          placeholderName="Term"
+          options={termOptions}
+          columnFilters={columnFilters}
+          setColumnFilters={setColumnFilters}
+        />
         <FilterContent
           filterValue="tutor"
+          searchable
           filterName="Tutors"
           placeholderName="Tutor"
           options={tutorOptions}
@@ -647,6 +655,7 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
           setColumnFilters={setColumnFilters}
         />
         <FilterContent
+          searchable
           filterValue="location"
           filterName="Locations"
           placeholderName="Location"
@@ -655,7 +664,7 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
           setColumnFilters={setColumnFilters}
         />
         <Input
-          className="h-9 w-[220px]"
+          className="h-9 w-full"
           placeholder="Search student"
           value={searchValue}
           onChange={(event) => {
@@ -670,7 +679,9 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
             });
           }}
         />
+        </FilterRow>
         {hasActiveFilters && (
+          <div className="flex justify-end">
           <Button
             variant="ghost"
             size="sm"
@@ -679,6 +690,7 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
           >
             <X className="size-3.5" /> Clear filters
           </Button>
+          </div>
         )}
       </div>
       <div className="text-sm text-muted-foreground" aria-live="polite">

@@ -94,7 +94,7 @@ const ClassesPage = () => {
     <div className="gap-y-4">
       <LoadingBar isLoading={isPending} />
 
-      <div className="flex justify-end">
+      <div className="mb-4 flex justify-end">
         <Button onClick={handleAdd} className="gap-2">
           <Plus className="size-4" />
           Add Class
