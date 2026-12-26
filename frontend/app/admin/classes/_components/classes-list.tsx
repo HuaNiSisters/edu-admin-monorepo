@@ -1,5 +1,6 @@
 "use client";
 
+import { SCHOOL_GRADE_OPTIONS } from "@/utils/school-grades";
 import { useMemo, useState } from "react";
 import { ColumnFiltersState } from "@tanstack/react-table";
 import { ClassTimeWithSubjectAndTutor, EmployeeInfo } from "@/lib/api/types";
@@ -59,15 +60,7 @@ const ClassesList = ({
     [classes],
   );
 
-  const gradeOptions = useMemo(
-    () =>
-      [
-        ...new Set(
-          classes.map((c) => String(c.grade)).filter((g) => g !== "null"),
-        ),
-      ].sort((a, b) => Number(a) - Number(b)),
-    [classes],
-  );
+  const gradeOptions = SCHOOL_GRADE_OPTIONS;
 
   const dayOptions = DAY_ORDER.filter((d) =>
     classes.some((c) => c.day_of_week === d),

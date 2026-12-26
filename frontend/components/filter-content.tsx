@@ -95,7 +95,7 @@ const FilterContent = ({
                 {formatValuesRemoveUnderscores(value)}
               </ComboboxChip>
             ))}
-            <ComboboxChipsInput className="bg-transparent text-foreground placeholder:text-muted-foreground" placeholder={selected.length ? "" : placeholderName} aria-label={placeholderName} aria-required={required || undefined} disabled={disabled} />
+            <ComboboxChipsInput className="w-0 min-w-[1ch] flex-[1_1_0%] bg-transparent text-foreground placeholder:text-muted-foreground" placeholder={selected.length ? "" : placeholderName} aria-label={placeholderName} aria-required={required || undefined} disabled={disabled} />
             <div className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1">
               {selected.length > 0 && (
                 <button type="button" disabled={disabled} aria-label={`Clear ${filterName} selections`} onClick={() => { clear(filterValue); setSearch(""); }} className="text-muted-foreground hover:text-foreground">

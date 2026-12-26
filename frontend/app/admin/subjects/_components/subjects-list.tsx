@@ -1,5 +1,6 @@
 "use client";
 
+import { SCHOOL_GRADE_OPTIONS } from "@/utils/school-grades";
 import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { ColumnFiltersState } from "@tanstack/react-table";
@@ -41,13 +42,7 @@ const SubjectsList = ({ subjectOfferings, onEdit }: SubjectsListProps) => {
     [subjectOfferings],
   );
 
-  const gradeOptions = useMemo(
-    () =>
-      [...new Set(subjectOfferings.map((s) => String(s.grade)))].sort(
-        (a, b) => Number(a) - Number(b),
-      ),
-    [subjectOfferings],
-  );
+  const gradeOptions = SCHOOL_GRADE_OPTIONS;
 
   return (
     <div className="space-y-3">

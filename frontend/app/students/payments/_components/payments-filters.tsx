@@ -1,5 +1,6 @@
 "use client";
 
+import { SCHOOL_GRADE_OPTIONS } from "@/utils/school-grades";
 import { useMemo } from "react";
 import { X } from "lucide-react";
 import { PaymentWithDetails, Term } from "@/lib/api/types";
@@ -62,9 +63,7 @@ const PaymentsFilters = ({
     [payments],
   );
 
-  const gradeOptions = Array.from({ length: 11 }, (_, index) =>
-    String(index + 2),
-  );
+  const gradeOptions = SCHOOL_GRADE_OPTIONS;
 
   const subjectOptions = useMemo(
     () =>
@@ -119,8 +118,6 @@ const PaymentsFilters = ({
           columnFilters={columnFilters}
           setColumnFilters={setColumnFilters}
         />
-        </FilterRow>
-        <FilterRow>
         <FilterContent searchable
           filterValue="term_label"
           filterName="Terms"
@@ -129,6 +126,8 @@ const PaymentsFilters = ({
           columnFilters={columnFilters}
           setColumnFilters={setColumnFilters}
         />
+        </FilterRow>
+        <FilterRow>
         <FilterContent
           searchable
           filterValue="location"
@@ -139,6 +138,7 @@ const PaymentsFilters = ({
           setColumnFilters={setColumnFilters}
         />
         <FilterContent
+          searchable
           filterValue="payment_type"
           filterName="Payment Types"
           placeholderName="Payment Type"
@@ -147,6 +147,7 @@ const PaymentsFilters = ({
           setColumnFilters={setColumnFilters}
         />
         <FilterContent
+          searchable
           filterValue="status"
           filterName="Payment Statuses"
           placeholderName="Payment Status"
@@ -168,7 +169,7 @@ const PaymentsFilters = ({
               onClick={clearFilters}
             >
               <X className="size-3.5" />
-              Clear
+              Clear filters
             </Button>
           )}
         </div>

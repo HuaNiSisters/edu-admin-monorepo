@@ -1,5 +1,6 @@
 "use client";
 
+import { SCHOOL_GRADE_OPTIONS } from "@/utils/school-grades";
 import { useEffect, useMemo, useState } from "react";
 import { ColumnFiltersState } from "@tanstack/react-table";
 import { StudentOwing } from "@/lib/api/types/owing";
@@ -312,13 +313,7 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
     () => terms.map((term) => `Term ${term.name} ${term.year}`),
     [terms],
   );
-  const gradeOptions = useMemo(
-    () =>
-      [...new Set(owings.map((owing) => String(owing.grade)))].sort(
-        (a, b) => Number(a) - Number(b),
-      ),
-    [owings],
-  );
+  const gradeOptions = SCHOOL_GRADE_OPTIONS;
   const subjectOptions = useMemo(
     () => [...new Set(owings.map((owing) => owing.subject_name))].sort(),
     [owings],

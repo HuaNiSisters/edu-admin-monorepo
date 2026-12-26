@@ -1,5 +1,6 @@
 "use client";
 
+import { SCHOOL_GRADE_OPTIONS } from "@/utils/school-grades";
 import React, { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import type { ColumnFiltersState } from "@tanstack/react-table";
 import { useAsync } from "@/hooks/use-async";
@@ -60,7 +61,7 @@ const AttendancePage = () => {
   }, [isTutor, run, userId]);
 
   const dayOptions = DAY_ORDER.filter((day) => classes.some((item) => item.day_of_week === day));
-  const gradeOptions = useMemo(() => [...new Set(classes.map((item) => String(item.grade)).filter((grade) => grade !== "null" && grade !== "undefined"))].sort((a, b) => Number(a) - Number(b)), [classes]);
+  const gradeOptions = SCHOOL_GRADE_OPTIONS;
   const subjectOptions = useMemo(() => [...new Set(classes.map((item) => item.subject_name).filter((value): value is string => Boolean(value)))].sort(), [classes]);
   const locationOptions = useMemo(() => [...new Set(classes.map((item) => item.location).filter((value): value is string => Boolean(value)))].sort(), [classes]);
   const tutorOptions = useMemo(() => getTutorFilterOptions(classes.map((item) => item.tutor), teachingTutors), [classes, teachingTutors]);
