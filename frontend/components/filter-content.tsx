@@ -27,7 +27,6 @@ const FilterContent = ({
   disabled = false,
   required = false,
   searchable = false,
-  triggerClassName,
 }: {
   filterValue: string;
   filterName: string;
@@ -38,7 +37,6 @@ const FilterContent = ({
   disabled?: boolean;
   required?: boolean;
   searchable?: boolean;
-  triggerClassName?: string;
 }) => {
   const [search, setSearch] = React.useState("");
   const anchor = useComboboxAnchor();
@@ -126,7 +124,10 @@ const FilterContent = ({
         <Button
           variant="outline"
           size="sm"
-          className={cn("h-auto gap-1.5 border-dashed py-1.5", triggerClassName)}
+          className={cn(
+            "h-auto gap-1.5 border-dashed py-1.5",
+            ["Terms", "Status"].includes(filterName) && "justify-start text-left [&>svg]:ml-auto hover:bg-muted hover:text-foreground hover:[&>span]:text-foreground dark:hover:bg-muted dark:hover:text-white dark:hover:[&>span]:text-white",
+          )}
           disabled={disabled}
         >
           {selected.length === 0 ? (

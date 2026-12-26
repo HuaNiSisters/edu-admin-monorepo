@@ -101,7 +101,7 @@ const AttendancePage = () => {
           <label className="flex flex-col gap-1"><span className="sr-only">Start Time</span><Input type="time" step="60" className="w-full" value={filters.startTime} onChange={(event) => setFilters((current) => ({ ...current, startTime: event.target.value }))} /></label>
         </FilterRow>
         <FilterRow>
-          <FilterContent
+          <FilterContent searchable
             filterValue="term_id"
             filterName="Terms"
             placeholderName="Term"

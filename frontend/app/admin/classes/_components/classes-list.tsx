@@ -85,15 +85,7 @@ const ClassesList = ({
     [classes],
   );
 
-  // Derive which status labels actually exist in the data.
-  const statusOptions = useMemo(() => {
-    const hasActive = classes.some((c) => c.active === true);
-    const hasInactive = classes.some((c) => c.active === false);
-    const options: string[] = [];
-    if (hasActive) options.push("Active");
-    if (hasInactive) options.push("Inactive");
-    return options;
-  }, [classes]);
+  const statusOptions = ["Active", "Inactive"];
 
   const tutorOptions = useMemo(
     () => getTutorFilterOptions(classes.map((c) => c.tutor), tutors),
@@ -195,10 +187,10 @@ const ClassesList = ({
         )}
 
         <FilterContent
+          searchable
           filterValue="active"
           filterName="Status"
           placeholderName="Status"
-          triggerClassName="justify-start text-left [&>svg]:ml-auto hover:bg-muted hover:text-foreground hover:[&>span]:text-foreground dark:text-foreground dark:hover:bg-muted dark:hover:text-white dark:hover:[&>span]:text-white dark:data-[state=open]:text-white"
           options={statusOptions}
           columnFilters={columnFilters}
           setColumnFilters={setColumnFilters}

@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import DownloadPaymentsReport from "./download-payments-report";
 import { PaymentFilters } from "./use-payment-filters";
-import { formatValuesRemoveUnderscores } from "@/utils/text-utils";
+import { Constants } from "@/types/database.types";
 
 const DAY_ORDER = [
   "Monday",
@@ -51,10 +51,8 @@ const PaymentsFilters = ({
         return Number(aYear) - Number(bYear) || Number(aTerm) - Number(bTerm);
       });
 
-    return labelsFromTerms.length
-      ? labelsFromTerms
-      : [...new Set(payments.map((payment) => payment.term_label))].sort();
-  }, [payments, terms]);
+    return labelsFromTerms;
+  }, [terms]);
 
   const dayOptions = useMemo(
     () =>
@@ -83,10 +81,7 @@ const PaymentsFilters = ({
     [payments],
   );
 
-  const paymentStatusOptions = useMemo(
-    () => [...new Set(payments.map((payment) => payment.status))].sort(),
-    [payments],
-  );
+  const paymentStatusOptions = [...Constants.public.Enums.PaymentStatus];
 
   const locationOptions = useMemo(
     () => [...new Set(payments.map((payment) => payment.location))].sort(),
@@ -126,7 +121,7 @@ const PaymentsFilters = ({
         />
         </FilterRow>
         <FilterRow>
-        <FilterContent
+        <FilterContent searchable
           filterValue="term_label"
           filterName="Terms"
           placeholderName="Term"
@@ -140,7 +135,6 @@ const PaymentsFilters = ({
           filterName="Locations"
           placeholderName="Location"
           options={locationOptions}
-          formatOption={formatValuesRemoveUnderscores}
           columnFilters={columnFilters}
           setColumnFilters={setColumnFilters}
         />

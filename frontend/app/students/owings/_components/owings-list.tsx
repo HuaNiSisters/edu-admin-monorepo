@@ -37,6 +37,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
 import { useTeachingTutors } from "@/hooks/use-teaching-tutors";
 import { getTutorFilterOptions } from "@/utils/tutor-filter-options";
+import type { Term } from "@/lib/api/types";
 
 const currency = new Intl.NumberFormat("en-AU", {
   style: "currency",
@@ -198,7 +199,7 @@ function getOwingTemplateValues(
   };
 }
 
-export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
+export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; terms: Term[] }) {
   const router = useRouter();
   const { currentUser } = useAuth();
   const teachingTutors = useTeachingTutors(currentUser?.app_metadata?.role);
@@ -308,8 +309,8 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
   );
 
   const termOptions = useMemo(
-    () => [...new Set(owingRows.map((owing) => owing.term_label))].sort(),
-    [owingRows],
+    () => terms.map((term) => `Term ${term.name} ${term.year}`),
+    [terms],
   );
   const gradeOptions = useMemo(
     () =>
@@ -637,7 +638,7 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
         </div>
         </FilterRow>
         <FilterRow>
-        <FilterContent
+        <FilterContent searchable
           filterValue="term_label"
           filterName="Terms"
           placeholderName="Term"
