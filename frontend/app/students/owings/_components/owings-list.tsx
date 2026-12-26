@@ -33,6 +33,9 @@ import { smsService } from "@/lib/services";
 import type { OwingSmsSend, SMSTemplateSummary } from "@/lib/api/types/sms";
 import { formatPhoneNumber, toSmsPhoneNumber } from "@/utils/phone-utils";
 import { toast } from "sonner";
+import { useAuth } from "@/hooks/use-auth";
+import { useTeachingTutors } from "@/hooks/use-teaching-tutors";
+import { getTutorFilterOptions } from "@/utils/tutor-filter-options";
 
 const currency = new Intl.NumberFormat("en-AU", {
   style: "currency",
@@ -196,6 +199,8 @@ function getOwingTemplateValues(
 
 export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
   const router = useRouter();
+  const { currentUser } = useAuth();
+  const teachingTutors = useTeachingTutors(currentUser?.app_metadata?.role);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [sendDialogOpen, setSendDialogOpen] = useState(false);
@@ -324,8 +329,8 @@ export default function OwingsList({ owings }: { owings: StudentOwing[] }) {
     [owings],
   );
   const tutorOptions = useMemo(
-    () => [...new Set(owings.map(({ tutor }) => tutor).filter(Boolean))].sort(),
-    [owings],
+    () => getTutorFilterOptions(owings.map(({ tutor }) => tutor), teachingTutors),
+    [owings, teachingTutors],
   );
   const locationOptions = useMemo(
     () =>

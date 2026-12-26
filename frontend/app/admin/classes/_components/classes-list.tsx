@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { ColumnFiltersState } from "@tanstack/react-table";
-import { ClassTimeWithSubjectAndTutor } from "@/lib/api/types";
+import { ClassTimeWithSubjectAndTutor, EmployeeInfo } from "@/lib/api/types";
+import { getTutorFilterOptions } from "@/utils/tutor-filter-options";
 import { createClassColumns } from "./classes-columns";
 import FilterContent from "@/components/filter-content";
 import { Input } from "@/components/ui/input";
@@ -24,6 +25,7 @@ const DAY_ORDER = [
 
 interface ClassesListProps {
   classes: ClassTimeWithSubjectAndTutor[];
+  tutors?: EmployeeInfo[];
   onEdit?: (classTime: ClassTimeWithSubjectAndTutor) => void; // make optional
   onDelete?: (classTime: ClassTimeWithSubjectAndTutor) => void;
   isTutor?: boolean;
@@ -32,6 +34,7 @@ interface ClassesListProps {
 
 const ClassesList = ({
   classes,
+  tutors = [],
   onEdit,
   onDelete,
   isTutor = false,
@@ -91,11 +94,10 @@ const ClassesList = ({
     return options;
   }, [classes]);
 
-  const tutorOptions = useMemo(() => {
-    return [
-      ...new Set(classes.map((c) => c.tutor).filter(Boolean)),
-    ].sort() as string[];
-  }, [classes]);
+  const tutorOptions = useMemo(
+    () => getTutorFilterOptions(classes.map((c) => c.tutor), tutors),
+    [classes, tutors],
+  );
 
   const hasActiveFilters = columnFilters.length > 0;
 

@@ -15,6 +15,8 @@ import FilterContent from "@/components/filter-content";
 import { X } from "lucide-react";
 import AttendanceFilteredResults from "./_components/attendance-filtered-results";
 import { getDefaultAttendanceTerm } from "@/utils/attendance-term";
+import { useTeachingTutors } from "@/hooks/use-teaching-tutors";
+import { getTutorFilterOptions } from "@/utils/tutor-filter-options";
 
 const DAY_ORDER = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 type Filters = {
@@ -32,6 +34,7 @@ const AttendancePage = () => {
   const { currentUser } = useAuth();
   const isTutor = currentUser?.app_metadata?.role === UserRole.Tutor;
   const userId = currentUser?.id;
+  const teachingTutors = useTeachingTutors(currentUser?.app_metadata?.role);
   const [classes, setClasses] = useState<ClassTimeWithSubjectAndTutor[]>([]);
   const [terms, setTerms] = useState<Term[]>([]);
   const [tutorName, setTutorName] = useState<string | null>(null);
@@ -59,7 +62,7 @@ const AttendancePage = () => {
   const gradeOptions = useMemo(() => [...new Set(classes.map((item) => String(item.grade)).filter((grade) => grade !== "null" && grade !== "undefined"))].sort((a, b) => Number(a) - Number(b)), [classes]);
   const subjectOptions = useMemo(() => [...new Set(classes.map((item) => item.subject_name).filter((value): value is string => Boolean(value)))].sort(), [classes]);
   const locationOptions = useMemo(() => [...new Set(classes.map((item) => item.location).filter((value): value is string => Boolean(value)))].sort(), [classes]);
-  const tutorOptions = useMemo(() => [...new Set(classes.map((item) => item.tutor).filter((value): value is string => Boolean(value)))].sort(), [classes]);
+  const tutorOptions = useMemo(() => getTutorFilterOptions(classes.map((item) => item.tutor), teachingTutors), [classes, teachingTutors]);
   const termOptions = useMemo(() => terms.map((term) => `Term ${term.name} ${term.year}`), [terms]);
 
   const updateMulti = useCallback((key: "days" | "grades" | "subjects" | "locations" | "tutor", value: string[]) => {

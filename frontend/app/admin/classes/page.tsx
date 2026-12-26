@@ -103,6 +103,7 @@ const ClassesPage = () => {
 
       <ClassesList
         classes={classes}
+        tutors={tutors}
         onEdit={handleEdit}
         onDelete={handleDelete}
       />
