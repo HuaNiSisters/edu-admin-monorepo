@@ -559,7 +559,8 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
   }
 
   return (
-    <div className="space-y-3">
+    <div className="relative space-y-3">
+      <h1 className="text-2xl font-semibold">Owings</h1>
       {mockSend && (
         <p
           role="status"
@@ -569,14 +570,6 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
           These checkmarks persist even after mock mode is disabled.
         </p>
       )}
-      <div className="flex justify-end">
-        <Button
-          disabled={statusLoading || Boolean(statusError)}
-          onClick={() => setSendDialogOpen(true)}
-        >
-          Send message
-        </Button>
-      </div>
       {statusError && (
         <div
           role="alert"
@@ -725,7 +718,7 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
             <Button
               variant="outline"
               size="sm"
-              className="hover:bg-muted hover:text-foreground dark:hover:bg-muted dark:hover:text-foreground"
+              className="absolute right-0 top-0 hover:bg-muted hover:text-foreground dark:hover:bg-muted dark:hover:text-foreground"
               disabled={!rows.length || isExporting}
               onClick={async () => {
                 setIsExporting(true);
@@ -742,8 +735,16 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
               {isExporting ? <Loader2 className="size-4 animate-spin" /> : <Printer className="size-4" />}
               Print
             </Button>
-            <div className="mt-2 text-sm text-muted-foreground" aria-live="polite">
-              {selectedIds.size} selected
+            <div className="mt-2 flex items-center justify-between gap-3">
+              <div className="text-sm text-muted-foreground" aria-live="polite">
+                {selectedIds.size} selected
+              </div>
+              <Button
+                disabled={statusLoading || Boolean(statusError)}
+                onClick={() => setSendDialogOpen(true)}
+              >
+                Send message
+              </Button>
             </div>
           </div>
         )}
