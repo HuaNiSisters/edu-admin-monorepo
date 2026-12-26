@@ -66,7 +66,7 @@ const ClassAttendanceContent = ({ params }: ClassAttendancePageProps) => {
       <div>
         <LoadingBar isLoading={isPending} />
 
-        <h1 className="text-2xl font-bold text-gray-900">{classHeading}</h1>
+        <h1 className="text-2xl font-bold text-foreground">{classHeading}</h1>
         {classData && (
           <p className="mt-1 text-sm text-gray-500 space-x-3">
             {classData.tutor && <span>{classData.tutor}</span>}
