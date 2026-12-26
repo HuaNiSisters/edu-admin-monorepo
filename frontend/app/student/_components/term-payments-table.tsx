@@ -27,6 +27,7 @@ import { formatValuesRemoveUnderscores } from "@/utils/text-utils";
 import PaymentDialog from "./payment-dialog";
 import { formatDate } from "@/utils/date-utils";
 import { formatCurrency } from "@/utils/currency-utils";
+import { getTermFeeInCents } from "@/utils/term-fees";
 import { downloadStudentInvoice } from "@/lib/utils/student-invoice";
 import StudentAttendanceGrid from "./student-attendance-grid";
 import AddPaymentButton from "./add-payment-button";
@@ -106,7 +107,6 @@ function groupPaymentRecords(
 }
 
 const TermPaymentsTable = ({
-  studentId,
   term,
   enrolments,
   payments,
@@ -247,7 +247,7 @@ const TermPaymentsTable = ({
     tutor: enrolment.ClassTime.Tutor
       ? `${enrolment.ClassTime.Tutor.first_name} ${enrolment.ClassTime.Tutor.last_name}`
       : null,
-    fees: Number(enrolment.ClassTime.SubjectOffering.price_per_term),
+    fees: getTermFeeInCents(Number(enrolment.ClassTime.SubjectOffering.price_per_term), term.name) / 100,
   }));
 
   const paymentColumns: ReusableTableColumn<PaymentDisplayGroup>[] = [

@@ -1,4 +1,5 @@
 import { createClient } from "../supabase/client";
+import { getTermFeeInCents } from "@/utils/term-fees";
 import { Constants } from "../../../types/database.types";
 
 import {
@@ -798,7 +799,7 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
         (total, payment) => total + Number(payment.amount_paid ?? 0),
         0,
       );
-      const termPrice = Number(offering.price_per_term ?? 0);
+      const termPrice = getTermFeeInCents(Number(offering.price_per_term ?? 0), term.name) / 100;
       const normalizedSubject = normalizeSubject(offering.subject_name);
       const normalizedLocation = String(offering.location).toLowerCase();
       const textbookEligible =

@@ -25,6 +25,7 @@ import {
 } from "@/lib/api/types";
 import { enrolmentService, paymentService, termService } from "@/lib/services";
 import { formatValuesRemoveUnderscores } from "@/utils/text-utils";
+import { getTermFeeInCents } from "@/utils/term-fees";
 
 type PaymentDialogProps = {
   term: Term;
@@ -308,24 +309,19 @@ const PaymentDialog = ({
           }),
         );
 
-        const totalDueInCents = selectedEnrolments.reduce(
-          (total, enrolment) =>
-            total +
-            Math.round(
-              Number(enrolment.ClassTime.SubjectOffering.price_per_term) * 100,
-            ),
-          0,
+        const termNumber = selectedTerm?.name ?? term.name;
+        const feesInCents = selectedEnrolments.map((enrolment) =>
+          getTermFeeInCents(Number(enrolment.ClassTime.SubjectOffering.price_per_term), termNumber),
         );
+        const totalDueInCents = feesInCents.reduce((total, fee) => total + fee, 0);
         const amountPaidInCents = Math.round(amountPaid * 100);
         let allocatedPaidInCents = 0;
-        const payments = selectedEnrolments.map((enrolment, index) => {
+        const payments = selectedEnrolments.map((_, index) => {
           const targetEnrolment = targetEnrolments[index];
           if (!targetEnrolment) {
             throw new Error("Unable to match a selected enrolment.");
           }
-          const amountDueInCents = Math.round(
-            Number(enrolment.ClassTime.SubjectOffering.price_per_term) * 100,
-          );
+          const amountDueInCents = feesInCents[index]!;
           const amountPaidForEnrolmentInCents =
             index === targetEnrolments.length - 1
               ? amountPaidInCents - allocatedPaidInCents

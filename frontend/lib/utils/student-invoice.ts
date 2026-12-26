@@ -1,5 +1,6 @@
 import { PDFDocument, rgb } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
+import { getTermWeeks } from "@/utils/term-fees";
 import type { PDFFont, PDFPage } from "pdf-lib";
 import type {
   EnrolmentWithClassAndTerm,
@@ -143,7 +144,7 @@ export const createStudentInvoicePdf = async ({
   coverText(page, { x: 40, top: 161, width: 500, height: 25 });
   drawText(
     page,
-    `Here is your invoice for ${term.year} Term ${term.name}:  ${termDates}  (10 weeks)`,
+    `Here is your invoice for ${term.year} Term ${term.name}:  ${termDates}  (${getTermWeeks(term.name)} weeks)`,
     41.5,
     176.1,
     regularFont,
@@ -184,7 +185,7 @@ export const createStudentInvoicePdf = async ({
     12,
     104,
   );
-  drawText(page, "(10 weeks)", 317.6, 302, regularFont, 12, 130);
+  drawText(page, `(${getTermWeeks(term.name)} weeks)`, 317.6, 302, regularFont, 12, 130);
 
   coverText(page, { x: 316, top: 344, width: 180, height: 38 });
   coverText(page, { x: 40, top: 388, width: 460, height: 34 });
