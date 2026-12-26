@@ -1,8 +1,17 @@
 import { Location } from ".";
 
+export type OwingBreakdown = {
+  classes: { grade: number; subject_name: string; fee_cents: number }[];
+  discount_cents: number;
+  textbook_fee_cents: number;
+  paid_cents: number;
+  balance_cents: number;
+};
+
 export type StudentOwing = {
   enrolment_id: string;
   amount_outstanding: number;
+  breakdown: OwingBreakdown;
   student_id: string;
   student_name: string;
   student_first_name: string;
