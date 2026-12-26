@@ -659,7 +659,6 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
           columnFilters={columnFilters}
           setColumnFilters={setColumnFilters}
         />
-        </FilterRow>
         <Input
           className="h-9 w-full"
           placeholder="Search student"
@@ -676,6 +675,7 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
             });
           }}
         />
+        </FilterRow>
         {hasActiveFilters && (
           <div className="flex justify-end">
           <Button

@@ -85,18 +85,20 @@ const FilterContent = ({
             setSearch("");
           }}
         >
-          <ComboboxChips ref={anchor} className="relative w-full pr-14 has-data-[slot=combobox-chip]:pr-14">
+          <ComboboxChips ref={anchor} className="w-full flex-nowrap">
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
             {selected.map((value) => (
               <ComboboxChip
                 key={value}
                 removeLabel={`Remove ${value}`}
-                className="flex-row-reverse gap-0 pl-0 [&_[data-slot=combobox-chip-remove]]:ml-0 [&_[data-slot=combobox-chip-remove]]:mr-1 [&_[data-slot=combobox-chip-remove]]:rounded-l-sm [&_[data-slot=combobox-chip-remove]]:rounded-r-none [&_[data-slot=combobox-chip-remove]]:border-r [&_[data-slot=combobox-chip-remove]]:border-border [&_[data-slot=combobox-chip-remove]]:opacity-100"
+                className="h-auto min-h-6 max-w-full flex-row-reverse gap-0 whitespace-normal pl-0 [&_[data-slot=combobox-chip-remove]]:ml-0 [&_[data-slot=combobox-chip-remove]]:mr-1 [&_[data-slot=combobox-chip-remove]]:shrink-0 [&_[data-slot=combobox-chip-remove]]:rounded-l-sm [&_[data-slot=combobox-chip-remove]]:rounded-r-none [&_[data-slot=combobox-chip-remove]]:border-r [&_[data-slot=combobox-chip-remove]]:border-border [&_[data-slot=combobox-chip-remove]]:opacity-100"
               >
-                {formatValuesRemoveUnderscores(value)}
+                <span className="min-w-0 break-words">{formatValuesRemoveUnderscores(value)}</span>
               </ComboboxChip>
             ))}
             <ComboboxChipsInput className="w-0 min-w-[1ch] flex-[1_1_0%] bg-transparent text-foreground placeholder:text-muted-foreground" placeholder={selected.length ? "" : placeholderName} aria-label={placeholderName} aria-required={required || undefined} disabled={disabled} />
-            <div className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1">
+            </div>
+            <div className="flex shrink-0 items-center gap-1">
               {selected.length > 0 && (
                 <button type="button" disabled={disabled} aria-label={`Clear ${filterName} selections`} onClick={() => { clear(filterValue); setSearch(""); }} className="text-muted-foreground hover:text-foreground">
                   <X className="size-4" />
