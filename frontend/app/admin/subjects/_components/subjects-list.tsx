@@ -49,8 +49,6 @@ const SubjectsList = ({ subjectOfferings, onEdit }: SubjectsListProps) => {
     [subjectOfferings],
   );
 
-  const hasActiveFilters = columnFilters.length > 0;
-
   return (
     <div className="space-y-3">
       <div className="space-y-2">
@@ -75,8 +73,6 @@ const SubjectsList = ({ subjectOfferings, onEdit }: SubjectsListProps) => {
           setColumnFilters={setColumnFilters}
         />
 
-        </FilterRow>
-        <FilterRow>
         <FilterContent
           searchable
           filterValue="location"
@@ -88,8 +84,7 @@ const SubjectsList = ({ subjectOfferings, onEdit }: SubjectsListProps) => {
         />
 
         </FilterRow>
-        {hasActiveFilters && (
-          <div className="flex justify-end">
+        <div className="flex justify-end">
           <Button
             variant="ghost"
             size="sm"
@@ -99,8 +94,7 @@ const SubjectsList = ({ subjectOfferings, onEdit }: SubjectsListProps) => {
             <X className="size-3.5" />
             Clear filters
           </Button>
-          </div>
-        )}
+        </div>
       </div>
 
       <DataTable
