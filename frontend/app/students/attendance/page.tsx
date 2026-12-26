@@ -1,5 +1,6 @@
 "use client";
 
+import { SCHOOL_GRADE_OPTIONS } from "@/utils/school-grades";
 import React, { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import type { ColumnFiltersState } from "@tanstack/react-table";
 import { useAsync } from "@/hooks/use-async";
@@ -12,9 +13,12 @@ import { createClient } from "@/lib/api/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import FilterContent from "@/components/filter-content";
+import { FilterRow } from "@/components/filter-row";
 import { X } from "lucide-react";
 import AttendanceFilteredResults from "./_components/attendance-filtered-results";
 import { getDefaultAttendanceTerm } from "@/utils/attendance-term";
+import { useTeachingTutors } from "@/hooks/use-teaching-tutors";
+import { getTutorFilterOptions } from "@/utils/tutor-filter-options";
 
 const DAY_ORDER = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 type Filters = {
@@ -32,6 +36,7 @@ const AttendancePage = () => {
   const { currentUser } = useAuth();
   const isTutor = currentUser?.app_metadata?.role === UserRole.Tutor;
   const userId = currentUser?.id;
+  const teachingTutors = useTeachingTutors(currentUser?.app_metadata?.role);
   const [classes, setClasses] = useState<ClassTimeWithSubjectAndTutor[]>([]);
   const [terms, setTerms] = useState<Term[]>([]);
   const [tutorName, setTutorName] = useState<string | null>(null);
@@ -56,10 +61,10 @@ const AttendancePage = () => {
   }, [isTutor, run, userId]);
 
   const dayOptions = DAY_ORDER.filter((day) => classes.some((item) => item.day_of_week === day));
-  const gradeOptions = useMemo(() => [...new Set(classes.map((item) => String(item.grade)).filter((grade) => grade !== "null" && grade !== "undefined"))].sort((a, b) => Number(a) - Number(b)), [classes]);
+  const gradeOptions = SCHOOL_GRADE_OPTIONS;
   const subjectOptions = useMemo(() => [...new Set(classes.map((item) => item.subject_name).filter((value): value is string => Boolean(value)))].sort(), [classes]);
   const locationOptions = useMemo(() => [...new Set(classes.map((item) => item.location).filter((value): value is string => Boolean(value)))].sort(), [classes]);
-  const tutorOptions = useMemo(() => [...new Set(classes.map((item) => item.tutor).filter((value): value is string => Boolean(value)))].sort(), [classes]);
+  const tutorOptions = useMemo(() => getTutorFilterOptions(classes.map((item) => item.tutor), teachingTutors), [classes, teachingTutors]);
   const termOptions = useMemo(() => terms.map((term) => `Term ${term.name} ${term.year}`), [terms]);
 
   const updateMulti = useCallback((key: "days" | "grades" | "subjects" | "locations" | "tutor", value: string[]) => {
@@ -78,7 +83,7 @@ const AttendancePage = () => {
   const clearFilters = () => setFilters((current) => ({ ...current, days: [], grades: [], subjects: [], startTime: "", locations: [], tutor: isTutor && tutorName ? [tutorName] : [] }));
 
   const filterComponent = (key: "days" | "grades" | "subjects" | "locations" | "tutor", filterValue: string, title: string, options: string[], locked = false, required = false) => (
-      <FilterContent disabled={locked} required={required} filterValue={filterValue} filterName={title} placeholderName={title} options={options} columnFilters={filters[key].length ? [{ id: filterValue, value: filters[key] }] : []} setColumnFilters={(next) => {
+      <FilterContent searchable={["tutor", "days", "grades", "subjects", "locations"].includes(key)} disabled={locked} required={required} filterValue={filterValue} filterName={title} placeholderName={({ days: "Day", grades: "Grade", subjects: "Subject", locations: "Location", tutor: "Tutor" })[key]} options={options} columnFilters={filters[key].length ? [{ id: filterValue, value: filters[key] }] : []} setColumnFilters={(next) => {
         if (locked) return;
         const nextFilters = typeof next === "function" ? next(filters[key].length ? [{ id: filterValue, value: filters[key] }] : []) : next;
         setSelected(key, (nextFilters.find((item) => item.id === filterValue)?.value as string[]) ?? []);
@@ -90,8 +95,14 @@ const AttendancePage = () => {
       <div className="space-y-4">
         <LoadingBar isLoading={isPending} />
         <h1 className="text-2xl font-bold">Attendance</h1>
-        <div className="w-fit [&>button]:w-fit [&>button]:whitespace-nowrap">
-          <FilterContent
+        <FilterRow primary>
+          {filterComponent("days", "days", "Days", dayOptions)}
+          {filterComponent("grades", "grades", "Grades", gradeOptions, false, true)}
+          {filterComponent("subjects", "subjects", "Subjects", subjectOptions, false, true)}
+          <label className="flex flex-col gap-1"><span className="sr-only">Start Time</span><Input type="time" step="60" className="w-full" value={filters.startTime} onChange={(event) => setFilters((current) => ({ ...current, startTime: event.target.value }))} /></label>
+        </FilterRow>
+        <FilterRow>
+          <FilterContent searchable
             filterValue="term_id"
             filterName="Terms"
             placeholderName="Term"
@@ -99,14 +110,10 @@ const AttendancePage = () => {
             columnFilters={selectedTermLabel ? [{ id: "term_id", value: [`Term ${selectedTermLabel.name} ${selectedTermLabel.year}`] }] : []}
             setColumnFilters={setTermFilter}
           />
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {filterComponent("days", "days", "Days", dayOptions)}
-          {filterComponent("grades", "grades", "Grades", gradeOptions, false, true)}
-          {filterComponent("subjects", "subjects", "Subjects", subjectOptions, false, true)}
-          <label className="flex items-center gap-2 text-sm text-muted-foreground">Start Time<Input type="time" step="60" className="w-[150px]" value={filters.startTime} onChange={(event) => setFilters((current) => ({ ...current, startTime: event.target.value }))} /></label>
           {filterComponent("locations", "locations", "Locations", locationOptions)}
           {filterComponent("tutor", "tutor", "Tutor", isTutor && tutorName ? [tutorName] : tutorOptions, isTutor)}
+        </FilterRow>
+        <div className="flex flex-wrap justify-end gap-2">
           <Button disabled={!canApply || isPending} onClick={() => setAppliedFilters({ ...filters, tutor: [...filters.tutor] })}>Apply Filter</Button>
           <Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground" onClick={clearFilters}><X className="size-3.5" />Clear filters</Button>
         </div>

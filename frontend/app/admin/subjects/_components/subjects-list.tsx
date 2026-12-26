@@ -1,11 +1,13 @@
 "use client";
 
+import { SCHOOL_GRADE_OPTIONS } from "@/utils/school-grades";
 import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { ColumnFiltersState } from "@tanstack/react-table";
 import { SubjectOffering } from "@/lib/api/types/IApiWrapper";
 import { createSubjectColumns } from "./subjects-columns";
 import FilterContent from "@/components/filter-content";
+import { FilterRow } from "@/components/filter-row";
 import { Button } from "@/components/ui/button";
 import { X } from "lucide-react";
 
@@ -40,20 +42,14 @@ const SubjectsList = ({ subjectOfferings, onEdit }: SubjectsListProps) => {
     [subjectOfferings],
   );
 
-  const gradeOptions = useMemo(
-    () =>
-      [...new Set(subjectOfferings.map((s) => String(s.grade)))].sort(
-        (a, b) => Number(a) - Number(b),
-      ),
-    [subjectOfferings],
-  );
-
-  const hasActiveFilters = columnFilters.length > 0;
+  const gradeOptions = SCHOOL_GRADE_OPTIONS;
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="space-y-2">
+        <FilterRow primary>
         <FilterContent
+          searchable
           filterValue="subject_name"
           filterName="Subjects"
           placeholderName="Subject"
@@ -63,6 +59,7 @@ const SubjectsList = ({ subjectOfferings, onEdit }: SubjectsListProps) => {
         />
 
         <FilterContent
+          searchable
           filterValue="grade"
           filterName="Grades"
           placeholderName="Grade"
@@ -72,6 +69,7 @@ const SubjectsList = ({ subjectOfferings, onEdit }: SubjectsListProps) => {
         />
 
         <FilterContent
+          searchable
           filterValue="location"
           filterName="Locations"
           placeholderName="Location"
@@ -80,7 +78,8 @@ const SubjectsList = ({ subjectOfferings, onEdit }: SubjectsListProps) => {
           setColumnFilters={setColumnFilters}
         />
 
-        {hasActiveFilters && (
+        </FilterRow>
+        <div className="flex justify-end">
           <Button
             variant="ghost"
             size="sm"
@@ -90,7 +89,7 @@ const SubjectsList = ({ subjectOfferings, onEdit }: SubjectsListProps) => {
             <X className="size-3.5" />
             Clear filters
           </Button>
-        )}
+        </div>
       </div>
 
       <DataTable

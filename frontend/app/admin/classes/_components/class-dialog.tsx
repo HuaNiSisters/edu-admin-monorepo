@@ -106,6 +106,8 @@ const ClassDialog = ({
   const [subjectSearch, setSubjectSearch] = useState("");
   const [tutorsSearch, setTutorsSearch] = useState("");
   const [isSelected, setIsSelected] = useState(false);
+  const [isTutorSearching, setIsTutorSearching] = useState(false);
+  const [dialogElement, setDialogElement] = useState<HTMLDivElement | null>(null);
 
   const form = useForm<ClassFormValues>({
     resolver: zodResolver(classFormSchema),
@@ -123,7 +125,9 @@ const ClassDialog = ({
   useEffect(() => {
     if (!open) {
       setSubjectSearch("");
+      setTutorsSearch("");
       setIsSelected(false);
+      setIsTutorSearching(false);
       return;
     }
     if (classTime) {
@@ -151,11 +155,14 @@ const ClassDialog = ({
       });
     } else {
       setSubjectSearch("");
+      setTutorsSearch("");
+      setIsTutorSearching(false);
       form.reset({
         offeringId: "",
         dayOfWeek: "",
         startTime: "",
         endTime: "",
+        tutor: "",
         capacity: "",
         active: true,
       });
@@ -181,12 +188,12 @@ const ClassDialog = ({
       : getSubjectLabel(s).toLowerCase().includes(subjectSearch.toLowerCase()),
   );
 
-  const filteredTutors = tutors.filter((t) =>
-    isSelected
-      ? true
-      : t.first_name.toLowerCase().includes(tutorsSearch.toLowerCase()) &&
-        t.last_name.toLowerCase().includes(tutorsSearch.toLowerCase()),
-  );
+  const tutorSearchWords = tutorsSearch.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const filteredTutors = tutors.filter((t) => {
+    if (!isTutorSearching) return true;
+    const name = `${t.first_name} ${t.last_name}`.toLowerCase();
+    return tutorSearchWords.every((word) => name.includes(word));
+  });
 
   const onSubmit = async (data: ClassFormValues) => {
     const newClassTime = {
@@ -212,6 +219,7 @@ const ClassDialog = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[480px]">
+        <div ref={setDialogElement} className="pointer-events-none absolute inset-0" />
         <DialogHeader>
           <DialogTitle>{isEditing ? "Edit Class" : "Add Class"}</DialogTitle>
         </DialogHeader>
@@ -251,7 +259,7 @@ const ClassDialog = ({
                       setIsSelected(false);
                     }}
                   />
-                  <ComboboxContent className="pointer-events-auto">
+                  <ComboboxContent portalContainer={dialogElement} className="pointer-events-auto">
                     <ComboboxList>
                       {filteredOfferings.length === 0 ? (
                         <div className="p-1 text-center text-sm text-muted-foreground">
@@ -347,6 +355,7 @@ const ClassDialog = ({
               <Field>
                 <FieldLabel htmlFor="tutor">Tutor (optional)</FieldLabel>
                 <Combobox
+                  autoHighlight
                   value={field.value}
                   onValueChange={(value) => {
                     field.onChange(value ?? "");
@@ -356,7 +365,7 @@ const ClassDialog = ({
                         ? `${selected.first_name} ${selected.last_name}`
                         : "",
                     );
-                    setIsSelected(true);
+                    setIsTutorSearching(false);
                   }}
                 >
                   <ComboboxInput
@@ -364,11 +373,12 @@ const ClassDialog = ({
                     value={tutorsSearch}
                     onChange={(e) => {
                       setTutorsSearch(e.target.value);
-                      setIsSelected(false);
+                      setIsTutorSearching(true);
+                      if (field.value) field.onChange("");
                     }}
                   />
-                  <ComboboxContent className="pointer-events-auto">
-                    <ComboboxList>
+                  <ComboboxContent portalContainer={dialogElement} className="pointer-events-auto">
+                    <ComboboxList className="max-h-[min(12rem,var(--available-height))] overscroll-y-contain touch-pan-y">
                       {filteredTutors.length === 0 ? (
                         <div className="p-1 text-center text-sm text-muted-foreground">
                           No tutors found.
@@ -378,7 +388,7 @@ const ClassDialog = ({
                           <ComboboxItem
                             key={tutor.tutor_id}
                             value={tutor.tutor_id}
-                            className="cursor-pointer hover:bg-accent hover:text-accent-foreground"
+                            className="cursor-pointer py-1 hover:bg-accent hover:text-accent-foreground"
                           >
                             {tutor.first_name} {tutor.last_name}
                           </ComboboxItem>

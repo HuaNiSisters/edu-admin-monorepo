@@ -1,14 +1,16 @@
 "use client";
 
+import { SCHOOL_GRADE_OPTIONS } from "@/utils/school-grades";
 import { useMemo } from "react";
 import { X } from "lucide-react";
 import { PaymentWithDetails, Term } from "@/lib/api/types";
 import FilterContent from "@/components/filter-content";
+import { FilterRow } from "@/components/filter-row";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import DownloadPaymentsReport from "./download-payments-report";
 import { PaymentFilters } from "./use-payment-filters";
-import { formatValuesRemoveUnderscores } from "@/utils/text-utils";
+import { Constants } from "@/types/database.types";
 
 const DAY_ORDER = [
   "Monday",
@@ -50,10 +52,8 @@ const PaymentsFilters = ({
         return Number(aYear) - Number(bYear) || Number(aTerm) - Number(bTerm);
       });
 
-    return labelsFromTerms.length
-      ? labelsFromTerms
-      : [...new Set(payments.map((payment) => payment.term_label))].sort();
-  }, [payments, terms]);
+    return labelsFromTerms;
+  }, [terms]);
 
   const dayOptions = useMemo(
     () =>
@@ -63,9 +63,7 @@ const PaymentsFilters = ({
     [payments],
   );
 
-  const gradeOptions = Array.from({ length: 11 }, (_, index) =>
-    String(index + 2),
-  );
+  const gradeOptions = SCHOOL_GRADE_OPTIONS;
 
   const subjectOptions = useMemo(
     () =>
@@ -82,10 +80,7 @@ const PaymentsFilters = ({
     [payments],
   );
 
-  const paymentStatusOptions = useMemo(
-    () => [...new Set(payments.map((payment) => payment.status))].sort(),
-    [payments],
-  );
+  const paymentStatusOptions = [...Constants.public.Enums.PaymentStatus];
 
   const locationOptions = useMemo(
     () => [...new Set(payments.map((payment) => payment.location))].sort(),
@@ -94,27 +89,10 @@ const PaymentsFilters = ({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="space-y-2">
+        <FilterRow primary>
         <FilterContent
-          filterValue="term_label"
-          filterName="Terms"
-          placeholderName="Term"
-          options={termOptions}
-          columnFilters={columnFilters}
-          setColumnFilters={setColumnFilters}
-        />
-
-        <FilterContent
-          filterValue="location"
-          filterName="Locations"
-          placeholderName="Location"
-          options={locationOptions}
-          formatOption={formatValuesRemoveUnderscores}
-          columnFilters={columnFilters}
-          setColumnFilters={setColumnFilters}
-        />
-
-        <FilterContent
+          searchable
           filterValue="day_of_week"
           filterName="Days"
           placeholderName="Day"
@@ -122,8 +100,8 @@ const PaymentsFilters = ({
           columnFilters={columnFilters}
           setColumnFilters={setColumnFilters}
         />
-
         <FilterContent
+          searchable
           filterValue="grade"
           filterName="Grades"
           placeholderName="Grade"
@@ -131,8 +109,8 @@ const PaymentsFilters = ({
           columnFilters={columnFilters}
           setColumnFilters={setColumnFilters}
         />
-
         <FilterContent
+          searchable
           filterValue="subject_name"
           filterName="Subjects"
           placeholderName="Subject"
@@ -140,8 +118,27 @@ const PaymentsFilters = ({
           columnFilters={columnFilters}
           setColumnFilters={setColumnFilters}
         />
-
+        <FilterContent searchable
+          filterValue="term_label"
+          filterName="Terms"
+          placeholderName="Term"
+          options={termOptions}
+          columnFilters={columnFilters}
+          setColumnFilters={setColumnFilters}
+        />
+        </FilterRow>
+        <FilterRow>
         <FilterContent
+          searchable
+          filterValue="location"
+          filterName="Locations"
+          placeholderName="Location"
+          options={locationOptions}
+          columnFilters={columnFilters}
+          setColumnFilters={setColumnFilters}
+        />
+        <FilterContent
+          searchable
           filterValue="payment_type"
           filterName="Payment Types"
           placeholderName="Payment Type"
@@ -149,8 +146,8 @@ const PaymentsFilters = ({
           columnFilters={columnFilters}
           setColumnFilters={setColumnFilters}
         />
-
         <FilterContent
+          searchable
           filterValue="status"
           filterName="Payment Statuses"
           placeholderName="Payment Status"
@@ -158,8 +155,10 @@ const PaymentsFilters = ({
           columnFilters={columnFilters}
           setColumnFilters={setColumnFilters}
         />
-
-        <DownloadPaymentsReport payments={filteredPayments} />
+        </FilterRow>
+        <div className="flex justify-end">
+          <DownloadPaymentsReport payments={filteredPayments} />
+        </div>
 
         <div className="flex justify-end">
           {hasActiveFilters && (
@@ -170,7 +169,7 @@ const PaymentsFilters = ({
               onClick={clearFilters}
             >
               <X className="size-3.5" />
-              Clear
+              Clear filters
             </Button>
           )}
         </div>
