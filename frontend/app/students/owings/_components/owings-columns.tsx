@@ -160,6 +160,7 @@ export const createOwingColumns = ({
   {
     accessorKey: "term_label",
     header: "Term",
+    size: 100,
     filterFn: (row, _columnId, values: string[]) =>
       row.original.enrolments.some((owing) =>
         values.includes(owing.term_label),
@@ -224,23 +225,22 @@ export const createOwingColumns = ({
         <div className="space-y-1 whitespace-normal text-sm">
           {breakdown.classes.map((item, index) => (
             <div key={`${item.grade}-${item.subject_name}-${index}`}>
-              Y{item.grade} {item.subject_name} = {formatCents(item.fee_cents)}
+              Y{item.grade} {item.subject_name}: {formatCents(item.fee_cents)}
             </div>
           ))}
           {breakdown.discount_cents > 0 && (
             <div>
-              {breakdown.discount_cents === 5000 ? "2 subject discount" : "3 subject discount"}
-              {" − "}{formatCents(breakdown.discount_cents)}
+              Discount: -{formatCents(breakdown.discount_cents)}
             </div>
           )}
           {breakdown.textbook_fee_cents > 0 && (
-            <div>Textbook fee + {formatCents(breakdown.textbook_fee_cents)}</div>
+            <div>Textbook fee: {formatCents(breakdown.textbook_fee_cents)}</div>
           )}
           {breakdown.paid_cents > 0 && (
-            <div>Paid − {formatCents(breakdown.paid_cents)}</div>
+            <div>Paid: -{formatCents(breakdown.paid_cents)}</div>
           )}
-          <div className="border-t pt-1 font-semibold">
-            Total owing = {formatCents(breakdown.balance_cents)}
+          <div className="border-t pt-1 text-base font-semibold">
+            Total: {formatCents(breakdown.balance_cents)}
           </div>
         </div>
       );
