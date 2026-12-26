@@ -79,7 +79,7 @@ function groupOwings(owings: StudentOwing[]): StudentOwingRow[] {
     const firstOwing = enrolments[0]!;
     const classSummaries = enrolments.map(
       (owing) =>
-        `Year ${owing.grade} ${owing.subject_name}\n${owing.day_of_week} ${owing.start_time}\n${formatOwingLocation(owing.location)}`,
+        `Y${owing.grade} ${owing.subject_name}\n${owing.day_of_week} ${owing.start_time}\n${formatOwingLocation(owing.location)}`,
     );
     const subjects = [
       ...new Set(

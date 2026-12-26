@@ -9,7 +9,8 @@ import { formatPhoneNumber } from "@/utils/phone-utils";
 const currency = new Intl.NumberFormat("en-AU", {
   style: "currency",
   currency: "AUD",
-  maximumFractionDigits: 0,
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 2,
 });
 const sentAtDateFormatter = new Intl.DateTimeFormat("en-AU", {
   day: "2-digit",
@@ -206,11 +207,44 @@ export const createOwingColumns = ({
   {
     accessorKey: "amount_outstanding",
     header: "Amount",
-    cell: ({ row }) => (
-      <span className="font-semibold">
-        {currency.format(row.original.amount_outstanding)}
-      </span>
-    ),
+    size: 230,
+    cell: ({ row }) => {
+      const { breakdown } = row.original;
+      const formatCents = (cents: number) => currency.format(cents / 100);
+      const subjects = new Set(
+        breakdown.classes.map(({ subject_name }) => {
+          const name = subject_name.trim().toLowerCase();
+          return name === "mathematics" ? "maths" : name;
+        }),
+      );
+      if (subjects.size <= 1) {
+        return <span className="font-semibold">{formatCents(breakdown.balance_cents)}</span>;
+      }
+      return (
+        <div className="space-y-1 whitespace-normal text-sm">
+          {breakdown.classes.map((item, index) => (
+            <div key={`${item.grade}-${item.subject_name}-${index}`}>
+              Y{item.grade} {item.subject_name} = {formatCents(item.fee_cents)}
+            </div>
+          ))}
+          {breakdown.discount_cents > 0 && (
+            <div>
+              {breakdown.discount_cents === 5000 ? "2 subject discount" : "3 subject discount"}
+              {" − "}{formatCents(breakdown.discount_cents)}
+            </div>
+          )}
+          {breakdown.textbook_fee_cents > 0 && (
+            <div>Textbook fee + {formatCents(breakdown.textbook_fee_cents)}</div>
+          )}
+          {breakdown.paid_cents > 0 && (
+            <div>Paid − {formatCents(breakdown.paid_cents)}</div>
+          )}
+          <div className="border-t pt-1 font-semibold">
+            Total owing = {formatCents(breakdown.balance_cents)}
+          </div>
+        </div>
+      );
+    },
   },
   {
     accessorKey: "grade",

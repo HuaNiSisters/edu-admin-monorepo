@@ -781,7 +781,7 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
     };
 
     const owingGroups = new Map<string, Array<{
-      owing: StudentOwing;
+      owing: Omit<StudentOwing, "breakdown">;
       termPrice: number;
       amountPaid: number;
       textbookEligible: boolean;
@@ -820,7 +820,7 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
           : [];
       });
 
-      const owing: StudentOwing = {
+      const owing: Omit<StudentOwing, "breakdown"> = {
         enrolment_id: enrolment.enrolment_id,
         amount_outstanding: 0,
         student_id: student.student_id,
@@ -870,6 +870,17 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
         ({ textbookEligible }) => textbookEligible,
       );
       const cents = (amount: number) => Math.round(amount * 100);
+      const breakdown = {
+        classes: group.map(({ owing, termPrice }) => ({
+          grade: owing.grade,
+          subject_name: owing.subject_name,
+          fee_cents: cents(termPrice),
+        })),
+        discount_cents: cents(discount),
+        textbook_fee_cents: cents(textbookFee),
+        paid_cents: group.reduce((total, { amountPaid }) => total + cents(amountPaid), 0),
+        balance_cents: 0,
+      };
       const eligibleBalances = group.map(
         ({ termPrice, amountPaid }, index) =>
           Math.max(
@@ -888,6 +899,7 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
             discount,
         ),
       );
+      breakdown.balance_cents = totalBalanceCents;
       const availableBalanceCents = eligibleBalances.reduce(
         (total, balance) => total + balance,
         0,
@@ -915,7 +927,7 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
       return group.flatMap(({ owing }, index) => {
         const allocatedCents = allocatedBalances[index] ?? 0;
         return allocatedCents > 0
-          ? [{ ...owing, amount_outstanding: allocatedCents / 100 }]
+          ? [{ ...owing, breakdown, amount_outstanding: allocatedCents / 100 }]
           : [];
       });
     });
