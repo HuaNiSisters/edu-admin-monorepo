@@ -9,7 +9,8 @@ import { FilterRow } from "@/components/filter-row";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
-import { Loader2, X } from "lucide-react";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Loader2, Printer, X } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -62,6 +63,8 @@ const DAY_ORDER = [
   "Sunday",
 ];
 
+type OwingPaymentFilter = "all" | "unpaid" | "follow-up";
+
 function formatOwingLocation(location: string) {
   return location === "cabramatta_and_canley_vale"
     ? "Cabramatta & Canley Vale"
@@ -79,7 +82,7 @@ function groupOwings(owings: StudentOwing[]): StudentOwingRow[] {
     const firstOwing = enrolments[0]!;
     const classSummaries = enrolments.map(
       (owing) =>
-        `Year ${owing.grade} ${owing.subject_name}\n${owing.day_of_week} ${owing.start_time}\n${formatOwingLocation(owing.location)}`,
+        `Y${owing.grade} ${owing.subject_name} ${owing.day_of_week} ${owing.start_time.slice(0, 5)}${owing.tutor ? ` - ${owing.tutor}` : ""} (${formatOwingLocation(owing.location)})`,
     );
     const subjects = [
       ...new Set(
@@ -205,6 +208,8 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
   const { currentUser } = useAuth();
   const teachingTutors = useTeachingTutors(currentUser?.app_metadata?.role);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
+  const [paymentFilter, setPaymentFilter] = useState<OwingPaymentFilter>("all");
+  const [isExporting, setIsExporting] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [sendDialogOpen, setSendDialogOpen] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState("");
@@ -279,8 +284,16 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
       }),
     [owingRows, templates, owingSmsSends, completedRecipientKeys],
   );
+  const paymentFilteredOwings = useMemo(
+    () => owingsWithStatus.filter(({ breakdown }) =>
+      paymentFilter === "all" ||
+      (paymentFilter === "unpaid" ? breakdown.paid_cents === 0 : breakdown.paid_cents > 0),
+    ),
+    [owingsWithStatus, paymentFilter],
+  );
   const allSelected =
-    owingsWithStatus.length > 0 && selectedIds.size === owingsWithStatus.length;
+    paymentFilteredOwings.length > 0 &&
+    paymentFilteredOwings.every(({ row_key }) => selectedIds.has(row_key));
 
   const columns = useMemo(
     () =>
@@ -298,7 +311,7 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
         onToggleAll: (selected) => {
           setSelectedIds(
             selected
-              ? new Set(owingsWithStatus.map((owing) => owing.row_key))
+              ? new Set(paymentFilteredOwings.map((owing) => owing.row_key))
               : new Set(),
           );
         },
@@ -306,7 +319,7 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
         statusLoading,
         statusError,
       }),
-    [allSelected, owingsWithStatus, selectedIds, templates, statusLoading, statusError],
+    [allSelected, paymentFilteredOwings, selectedIds, templates, statusLoading, statusError],
   );
 
   const termOptions = useMemo(
@@ -546,7 +559,8 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
   }
 
   return (
-    <div className="space-y-3">
+    <div className="relative space-y-3">
+      <h1 className="text-2xl font-semibold">Owings</h1>
       {mockSend && (
         <p
           role="status"
@@ -556,14 +570,6 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
           These checkmarks persist even after mock mode is disabled.
         </p>
       )}
-      <div className="flex justify-end">
-        <Button
-          disabled={statusLoading || Boolean(statusError)}
-          onClick={() => setSendDialogOpen(true)}
-        >
-          Send message
-        </Button>
-      </div>
       {statusError && (
         <div
           role="alert"
@@ -580,6 +586,21 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
         </div>
       )}
       <div className="space-y-2">
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          value={paymentFilter}
+          onValueChange={(value) => {
+            if (!value) return;
+            setPaymentFilter(value as OwingPaymentFilter);
+            setSelectedIds(new Set());
+          }}
+          aria-label="Filter owings by payment status"
+        >
+          <ToggleGroupItem value="all">All</ToggleGroupItem>
+          <ToggleGroupItem value="unpaid">No payment</ToggleGroupItem>
+          <ToggleGroupItem value="follow-up">Partially paid</ToggleGroupItem>
+        </ToggleGroup>
         <FilterRow primary>
         <FilterContent
           searchable
@@ -689,19 +710,52 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
           </div>
         )}
       </div>
-      <div className="text-sm text-muted-foreground" aria-live="polite">
-        {selectedIds.size} selected
-      </div>
       <DataTable
         columns={columns}
-        data={owingsWithStatus}
-        onRowClick={(row) => router.replace(`/student/${row.student_id}`)}
+        data={paymentFilteredOwings}
+        renderToolbar={(rows) => (
+          <div className="mb-3">
+            <Button
+              variant="outline"
+              size="sm"
+              className="absolute right-0 top-0 hover:bg-muted hover:text-foreground dark:hover:bg-muted dark:hover:text-foreground"
+              disabled={!rows.length || isExporting}
+              onClick={async () => {
+                setIsExporting(true);
+                try {
+                  const { downloadOwingReport } = await import("@/lib/utils/owing-report");
+                  await downloadOwingReport(rows, templates);
+                } catch (error) {
+                  toast.error(error instanceof Error ? error.message : "Could not create the PDF.");
+                } finally {
+                  setIsExporting(false);
+                }
+              }}
+            >
+              {isExporting ? <Loader2 className="size-4 animate-spin" /> : <Printer className="size-4" />}
+              Print
+            </Button>
+            <div className="mt-2 flex items-center justify-between gap-3">
+              <div className="text-sm text-muted-foreground" aria-live="polite">
+                {selectedIds.size} selected
+              </div>
+              <Button
+                disabled={statusLoading || Boolean(statusError)}
+                onClick={() => setSendDialogOpen(true)}
+              >
+                Send message
+              </Button>
+            </div>
+          </div>
+        )}
+        onRowClick={(row) => router.push(`/student/${row.student_id}`)}
         columnFilters={columnFilters}
         setColumnFilters={setColumnFilters}
         columnVisibility={{
           grade: false,
           subject_name: false,
           location: false,
+          tutor: false,
           class_day: false,
           start_time: false,
           [OWING_SENT_FILTER_ID]: false,

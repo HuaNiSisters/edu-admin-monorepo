@@ -31,9 +31,6 @@ export default function OwingsPage() {
   return (
     <div className="space-y-4">
       <LoadingBar isLoading={isPending} />
-      <div>
-        <h1 className="text-2xl font-semibold">Owings</h1>
-      </div>
       <OwingsList owings={owings} terms={terms} />
     </div>
   );
