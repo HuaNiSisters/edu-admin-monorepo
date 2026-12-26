@@ -34,6 +34,7 @@ interface DataTableProps<TData, TValue> {
   onRowClick?: (row: TData) => void;
   getRowId?: (row: TData, index: number) => string;
   renderExpandedRow?: (row: TData) => React.ReactNode;
+  renderToolbar?: (rows: TData[]) => React.ReactNode;
 
   columnFilters?: ColumnFiltersState;
   setColumnFilters?: React.Dispatch<React.SetStateAction<ColumnFiltersState>>;
@@ -50,6 +51,7 @@ export function DataTable<TData, TValue>({
   onRowClick,
   getRowId,
   renderExpandedRow,
+  renderToolbar,
   columnFilters: externalColumnFilters,
   setColumnFilters: externalSetColumnFilters,
   columnVisibility: externalColumnVisibility,
@@ -96,6 +98,7 @@ export function DataTable<TData, TValue>({
 
   return (
     <div>
+      {renderToolbar?.(table.getPrePaginationRowModel().rows.map((row) => row.original))}
       <div className="overflow-hidden rounded-md border p-2 bg-primary-foreground">
         <Table>
           <TableHeader>

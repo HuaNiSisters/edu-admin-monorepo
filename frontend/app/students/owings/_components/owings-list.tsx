@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { Loader2, X } from "lucide-react";
+import { Loader2, Printer, X } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -209,6 +209,7 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
   const teachingTutors = useTeachingTutors(currentUser?.app_metadata?.role);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [paymentFilter, setPaymentFilter] = useState<OwingPaymentFilter>("all");
+  const [isExporting, setIsExporting] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [sendDialogOpen, setSendDialogOpen] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState("");
@@ -716,12 +717,36 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
           </div>
         )}
       </div>
-      <div className="text-sm text-muted-foreground" aria-live="polite">
-        {selectedIds.size} selected
-      </div>
       <DataTable
         columns={columns}
         data={paymentFilteredOwings}
+        renderToolbar={(rows) => (
+          <div className="mb-3">
+            <Button
+              variant="outline"
+              size="sm"
+              className="hover:bg-muted hover:text-foreground dark:hover:bg-muted dark:hover:text-foreground"
+              disabled={!rows.length || isExporting}
+              onClick={async () => {
+                setIsExporting(true);
+                try {
+                  const { downloadOwingReport } = await import("@/lib/utils/owing-report");
+                  await downloadOwingReport(rows, templates);
+                } catch (error) {
+                  toast.error(error instanceof Error ? error.message : "Could not create the PDF.");
+                } finally {
+                  setIsExporting(false);
+                }
+              }}
+            >
+              {isExporting ? <Loader2 className="size-4 animate-spin" /> : <Printer className="size-4" />}
+              Print
+            </Button>
+            <div className="mt-2 text-sm text-muted-foreground" aria-live="polite">
+              {selectedIds.size} selected
+            </div>
+          </div>
+        )}
         onRowClick={(row) => router.push(`/student/${row.student_id}`)}
         columnFilters={columnFilters}
         setColumnFilters={setColumnFilters}
