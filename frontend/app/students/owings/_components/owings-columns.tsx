@@ -218,7 +218,7 @@ export const createOwingColumns = ({
           return name === "mathematics" ? "maths" : name;
         }),
       );
-      if (subjects.size <= 1 && !breakdown.credit_cents) {
+      if (subjects.size <= 1 && !breakdown.credit_cents && !breakdown.textbook_fee_cents) {
         return <span className="font-semibold">{formatCents(breakdown.balance_cents)}</span>;
       }
       return (
@@ -226,6 +226,9 @@ export const createOwingColumns = ({
           {breakdown.classes.map((item, index) => (
             <div key={`${item.grade}-${item.subject_name}-${index}`}>
               Y{item.grade} {item.subject_name}: {formatCents(item.fee_cents)}
+              {item.textbook_fee_cents > 0 && (
+                <div className="text-xs text-muted-foreground">Includes {formatCents(item.textbook_fee_cents)} textbook</div>
+              )}
             </div>
           ))}
           {breakdown.discount_cents > 0 && (
@@ -235,9 +238,6 @@ export const createOwingColumns = ({
           )}
           {breakdown.credit_cents > 0 && (
             <div>Lesson credits: -{formatCents(breakdown.credit_cents)}</div>
-          )}
-          {breakdown.textbook_fee_cents > 0 && (
-            <div>Textbook fee: {formatCents(breakdown.textbook_fee_cents)}</div>
           )}
           {breakdown.paid_cents > 0 && (
             <div>Paid: -{formatCents(breakdown.paid_cents)}</div>

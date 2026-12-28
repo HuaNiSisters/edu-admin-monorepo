@@ -22,6 +22,7 @@ export type EnrolmentSubjectRow = {
   location: string | null | undefined;
   tutor?: string | null;
   fees?: number;
+  textbookFee?: number;
 };
 
 interface EnrolmentSubjectsTableProps {
@@ -71,8 +72,14 @@ export function EnrolmentSubjectsTable({
     {
       key: "fees",
       header: "Fees",
-      cell: (enrolment) =>
-        enrolment.fees == null ? "—" : formatCurrency(enrolment.fees),
+      cell: (enrolment) => enrolment.fees == null ? "—" : (
+        <div>
+          {formatCurrency(enrolment.fees)}
+          {Boolean(enrolment.textbookFee) && (
+            <div className="text-xs text-muted-foreground">Includes {formatCurrency(enrolment.textbookFee!)} textbook</div>
+          )}
+        </div>
+      ),
     },
     {
       key: "actions",

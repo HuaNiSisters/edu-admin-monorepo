@@ -1,5 +1,6 @@
 import { createClient } from "../supabase/client";
 import { getCreditValueInCents, getTermFeeInCents } from "@/utils/term-fees";
+import { BIOLOGY_TEXTBOOK_FEE_CENTS, getTextbookFeeEnrolmentId } from "@/utils/textbook-fees";
 import { Constants } from "../../../types/database.types";
 
 import {
@@ -757,6 +758,7 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
       .select(
         `
         enrolment_id,
+        class_id,
         status,
         Payment (amount_paid, cash_discount_cents, credit_count),
         Student (
@@ -792,7 +794,8 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
       amountPaid: number;
       cashDiscountCents: number;
       creditCents: number;
-      textbookEligible: boolean;
+      classId: string;
+      termNumber: number;
     }>>();
 
     for (const enrolment of responseData ?? []) {
@@ -815,14 +818,6 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
         Number(offering.price_per_term ?? 0), term.name,
         (enrolment.Payment ?? []).reduce((total, payment) => total + Number(payment.credit_count ?? 0), 0),
       );
-      const normalizedSubject = normalizeSubject(offering.subject_name);
-      const normalizedLocation = String(offering.location).toLowerCase();
-      const textbookEligible =
-        term.name === 4 &&
-        offering.grade === 12 &&
-        normalizedSubject.includes("biology") &&
-        (normalizedLocation === "cabramatta_and_canley_vale" ||
-          normalizedLocation === "parramatta");
       const parents = (student?.parents ?? []).flatMap((parentLink) => {
         const parent = first(parentLink.Parent);
         return parent
@@ -860,7 +855,7 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
       };
       const key = JSON.stringify([student.student_id, term.term_id]);
       const group = owingGroups.get(key) ?? [];
-      group.push({ owing, termPrice, amountPaid, cashDiscountCents, creditCents, textbookEligible });
+      group.push({ owing, termPrice, amountPaid, cashDiscountCents, creditCents, classId: enrolment.class_id, termNumber: term.name });
       owingGroups.set(key, group);
     }
 
@@ -880,19 +875,17 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
       const cashDiscount = group.reduce((total, item) => total + item.cashDiscountCents, 0) / 100;
       const discount = subjectDiscount + cashDiscount;
       const creditCents = group.reduce((total, item) => total + item.creditCents, 0);
-      // A student with eligible Biology at both campuses still gets one fee.
-      const textbookFee = group.some(({ textbookEligible }) => textbookEligible)
-        ? 55
-        : 0;
-      const textbookIndex = group.findIndex(
-        ({ textbookEligible }) => textbookEligible,
-      );
+      const textbookClassId = getTextbookFeeEnrolmentId(group[0]?.termNumber ?? 0, group.map(({ owing, classId }) => ({
+        id: classId, grade: owing.grade, subjectName: owing.subject_name, location: owing.location,
+      })));
+      const textbookFee = textbookClassId ? BIOLOGY_TEXTBOOK_FEE_CENTS / 100 : 0;
       const cents = (amount: number) => Math.round(amount * 100);
       const breakdown = {
-        classes: group.map(({ owing, termPrice }) => ({
+        classes: group.map(({ owing, termPrice, classId }) => ({
           grade: owing.grade,
           subject_name: owing.subject_name,
-          fee_cents: cents(termPrice),
+          fee_cents: cents(termPrice) + (classId === textbookClassId ? BIOLOGY_TEXTBOOK_FEE_CENTS : 0),
+          textbook_fee_cents: classId === textbookClassId ? BIOLOGY_TEXTBOOK_FEE_CENTS : 0,
         })),
         discount_cents: cents(discount),
         credit_cents: creditCents,
@@ -901,10 +894,10 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
         balance_cents: 0,
       };
       const eligibleBalances = group.map(
-        ({ termPrice, amountPaid, creditCents, cashDiscountCents }, index) =>
+        ({ termPrice, amountPaid, creditCents, cashDiscountCents, classId }) =>
           Math.max(
             0,
-            cents(termPrice + (index === textbookIndex ? textbookFee : 0) - amountPaid) - creditCents - cashDiscountCents,
+            cents(termPrice + (classId === textbookClassId ? textbookFee : 0) - amountPaid) - creditCents - cashDiscountCents,
           ),
       );
       const totalBalanceCents = Math.max(

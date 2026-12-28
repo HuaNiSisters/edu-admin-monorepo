@@ -1,6 +1,7 @@
 import { PDFDocument, rgb } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import { getCreditValueInCents, getTermFeeInCents, getTermWeeks } from "@/utils/term-fees";
+import { BIOLOGY_TEXTBOOK_FEE_CENTS, getTextbookFeeEnrolmentId } from "@/utils/textbook-fees";
 import type { PDFFont, PDFPage } from "pdf-lib";
 import type {
   EnrolmentWithClassAndTerm,
@@ -13,6 +14,7 @@ type StudentInvoiceData = {
   paymentRecords?: PaymentWithDetails[];
   term: Term;
   enrolments: EnrolmentWithClassAndTerm[];
+  termEnrolments?: EnrolmentWithClassAndTerm[];
 };
 
 const invoiceCurrency = new Intl.NumberFormat("en-AU", {
@@ -100,6 +102,7 @@ export const createStudentInvoicePdf = async ({
   paymentRecords = [payment],
   term,
   enrolments,
+  termEnrolments = enrolments,
 }: StudentInvoiceData) => {
   const response = await fetch("/student-invoice-template.pdf");
   if (!response.ok) throw new Error("Could not load the invoice template.");
@@ -126,24 +129,30 @@ export const createStudentInvoicePdf = async ({
   const termDates = `${shortDateFormatter.format(new Date(term.start_date))} - ${shortDateFormatter.format(new Date(term.end_date))}`;
   const invoiceDate = dateFormatter.format(new Date());
   const classes = enrolments;
+  const textbookClassId = getTextbookFeeEnrolmentId(term.name, termEnrolments.filter((item) => item.status === "active").map((item) => ({
+    id: item.class_id, grade: item.ClassTime.SubjectOffering.grade,
+    subjectName: item.ClassTime.SubjectOffering.subject_name, location: item.ClassTime.SubjectOffering.location,
+  })));
   const invoiceLines = classes.length
     ? classes.map((enrolment) => {
         const offering = enrolment.ClassTime.SubjectOffering;
         const records = paymentRecords.filter((record) => record.enrolment_id === enrolment.enrolment_id);
         const discount = records.reduce((total, record) => total + (record.cash_discount_cents ?? 0), 0);
         const credits = records.reduce((total, record) => total + (record.credit_count ?? 0), 0);
-        const gross = getTermFeeInCents(Number(offering.price_per_term), term.name);
+        const textbookFee = enrolment.class_id === textbookClassId ? BIOLOGY_TEXTBOOK_FEE_CENTS : 0;
+        const gross = getTermFeeInCents(Number(offering.price_per_term), term.name) + textbookFee;
         const creditValue = getCreditValueInCents(Number(offering.price_per_term), term.name, credits);
         return {
           title: `Year ${offering.grade} ${offering.subject_name} - ${campusName(offering.location)}`,
           time: `${shortDay(enrolment.ClassTime.day_of_week)} ${formatTime(enrolment.ClassTime.start_time)}-${formatTime(enrolment.ClassTime.end_time)}`,
-          credits, discount, gross, creditValue,
+          credits, discount, gross, creditValue, textbookFee,
         };
       })
     : [{
         title: `Year ${payment.grade} ${payment.subject_name} - ${campusName(payment.location)}`,
         time: "",
         credits: payment.credit_count ?? 0,
+        textbookFee: 0,
         discount: payment.cash_discount_cents ?? 0,
         gross: getTermFeeInCents(Number(payment.subject_price), term.name),
         creditValue: getCreditValueInCents(Number(payment.subject_price), term.name, payment.credit_count ?? 0),
@@ -178,6 +187,7 @@ export const createStudentInvoicePdf = async ({
     drawText(target, line.title, 41.5, top, regularFont, 10.5, 260);
     const details = [
       line.time,
+      line.textbookFee > 0 ? `Textbook: ${money(line.textbookFee)}` : "",
       line.credits > 0 ? `Credits: ${line.credits} (-${money(line.creditValue)})` : "",
       line.discount > 0 ? `Cash discount: -${money(line.discount)}` : "",
     ].filter(Boolean).join(" | ");

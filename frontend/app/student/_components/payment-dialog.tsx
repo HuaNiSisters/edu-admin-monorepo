@@ -26,6 +26,7 @@ import {
 import { enrolmentService, paymentService, termService } from "@/lib/services";
 import { formatValuesRemoveUnderscores } from "@/utils/text-utils";
 import { getCreditValueInCents, getTermFeeInCents } from "@/utils/term-fees";
+import { BIOLOGY_TEXTBOOK_FEE_CENTS, getTextbookFeeEnrolmentId } from "@/utils/textbook-fees";
 import {
   canEnrolForPayment,
   getPaymentEnrolmentOptions,
@@ -136,6 +137,16 @@ const PaymentDialog = ({
     [enrolmentOptions, selectedClassIds],
   );
   const discountEnrolments = getCashDiscountEnrolments(selectedEnrolments);
+  const termClasses = new Map([
+    ...studentEnrolments.filter((item) => item.term_id === selectedTermId && item.status === "active"),
+    ...selectedEnrolments.filter((item) => item.term_id !== selectedTermId),
+  ].map((item) => [item.class_id, item]));
+  const textbookClassId = getTextbookFeeEnrolmentId(selectedTerm?.name ?? term.name,
+    [...termClasses.values()].map((item) => ({
+      id: item.class_id, grade: item.ClassTime.SubjectOffering.grade,
+      subjectName: item.ClassTime.SubjectOffering.subject_name, location: item.ClassTime.SubjectOffering.location,
+    })),
+  );
   const existingCashDiscount = (enrolment: EnrolmentWithClassAndTerm) => studentPayments.some((item) =>
     item.enrolment_id === enrolment.enrolment_id && item.term_id === selectedTermId && item.cash_discount_cents > 0 &&
     !paymentRecords.some((record) => record.payment_id === item.payment_id),
@@ -381,7 +392,8 @@ const PaymentDialog = ({
           const credits = previousPayments.reduce((total, payment) => total + payment.credit_count, 0) +
             (creditCounts[enrolment.class_id] ?? 0);
           const price = Number(enrolment.ClassTime.SubjectOffering.price_per_term);
-          return Math.max(0, getTermFeeInCents(price, termNumber) -
+          return Math.max(0, getTermFeeInCents(price, termNumber) +
+            (enrolment.class_id === textbookClassId ? BIOLOGY_TEXTBOOK_FEE_CENTS : 0) -
             getCreditValueInCents(price, termNumber, credits) - previousDiscount -
             (discountedClassIds.has(enrolment.class_id) ? CASH_DISCOUNT_CENTS : 0));
         });
@@ -482,7 +494,9 @@ const PaymentDialog = ({
           const discounts = otherPayments.reduce((total, item) => total + item.cash_discount_cents, 0) +
             editedRecords.reduce((total, item) => total + discountForRecord(item), 0);
           const price = Number(record.subject_price);
-          return Math.max(0, getTermFeeInCents(price, selectedTerm.name) -
+          const enrolment = enrolments.find((item) => item.enrolment_id === record.enrolment_id);
+          return Math.max(0, getTermFeeInCents(price, selectedTerm.name) +
+            (enrolment?.class_id === textbookClassId ? BIOLOGY_TEXTBOOK_FEE_CENTS : 0) -
             getCreditValueInCents(price, selectedTerm.name, credits) - discounts);
         };
         const totalDueInCents = paymentRecords.reduce(
