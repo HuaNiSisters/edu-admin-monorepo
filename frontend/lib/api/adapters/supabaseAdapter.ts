@@ -132,6 +132,8 @@ class SupabaseApiWrapper
       enrolment_id: string;
       amount_due: number;
       amount_paid: number;
+      credit_count: number;
+      cash_discount_cents: number;
       payment_date: string | null;
       follow_up_date: string | null;
       is_trial_follow_up: boolean;
@@ -185,6 +187,8 @@ class SupabaseApiWrapper
       enrolment_id: payment.enrolment_id,
       amount_due: amountDue,
       amount_paid: amountPaid,
+      credit_count: payment.credit_count ?? 0,
+      cash_discount_cents: payment.cash_discount_cents ?? 0,
       payment_date: payment.payment_date,
       follow_up_date: payment.follow_up_date,
       is_trial_follow_up: payment.is_trial_follow_up,
@@ -699,6 +703,8 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
         enrolment_id,
         amount_due,
         amount_paid,
+        credit_count,
+        cash_discount_cents,
         payment_date,
         follow_up_date,
         is_trial_follow_up,
@@ -752,7 +758,7 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
         `
         enrolment_id,
         status,
-        Payment (amount_paid),
+        Payment (amount_paid, cash_discount_cents),
         Student (
           student_id,
           first_name,
@@ -784,6 +790,7 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
       owing: Omit<StudentOwing, "breakdown">;
       termPrice: number;
       amountPaid: number;
+      cashDiscountCents: number;
       textbookEligible: boolean;
     }>>();
 
@@ -798,6 +805,9 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
       const amountPaid = (enrolment.Payment ?? []).reduce(
         (total, payment) => total + Number(payment.amount_paid ?? 0),
         0,
+      );
+      const cashDiscountCents = (enrolment.Payment ?? []).reduce(
+        (total, payment) => total + Number(payment.cash_discount_cents ?? 0), 0,
       );
       const termPrice = getTermFeeInCents(Number(offering.price_per_term ?? 0), term.name) / 100;
       const normalizedSubject = normalizeSubject(offering.subject_name);
@@ -845,7 +855,7 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
       };
       const key = JSON.stringify([student.student_id, term.term_id]);
       const group = owingGroups.get(key) ?? [];
-      group.push({ owing, termPrice, amountPaid, textbookEligible });
+      group.push({ owing, termPrice, amountPaid, cashDiscountCents, textbookEligible });
       owingGroups.set(key, group);
     }
 
@@ -857,11 +867,13 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
       const hasMathsEnglishScience = ["maths", "english", "science"].every(
         (subject) => subjects.has(subject),
       );
-      const discount = hasMathsEnglishScience
+      const subjectDiscount = hasMathsEnglishScience
         ? 150
         : subjects.size === 2
           ? 50
           : 0;
+      const cashDiscount = group.reduce((total, item) => total + item.cashDiscountCents, 0) / 100;
+      const discount = subjectDiscount + cashDiscount;
       // A student with eligible Biology at both campuses still gets one fee.
       const textbookFee = group.some(({ textbookEligible }) => textbookEligible)
         ? 55
@@ -944,6 +956,8 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
         enrolment_id,
         amount_due,
         amount_paid,
+        credit_count,
+        cash_discount_cents,
         payment_date,
         follow_up_date,
         is_trial_follow_up,
