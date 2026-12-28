@@ -1,6 +1,7 @@
 import { PDFDocument, rgb } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
-import { getTermWeeks } from "@/utils/term-fees";
+import { getCreditValueInCents, getTermFeeInCents, getTermWeeks } from "@/utils/term-fees";
+import { BIOLOGY_TEXTBOOK_FEE_CENTS, getTextbookFeeEnrolmentId } from "@/utils/textbook-fees";
 import type { PDFFont, PDFPage } from "pdf-lib";
 import type {
   EnrolmentWithClassAndTerm,
@@ -10,8 +11,10 @@ import type {
 
 type StudentInvoiceData = {
   payment: PaymentWithDetails;
+  paymentRecords?: PaymentWithDetails[];
   term: Term;
   enrolments: EnrolmentWithClassAndTerm[];
+  termEnrolments?: EnrolmentWithClassAndTerm[];
 };
 
 const invoiceCurrency = new Intl.NumberFormat("en-AU", {
@@ -96,8 +99,10 @@ const drawText = (
 
 export const createStudentInvoicePdf = async ({
   payment,
+  paymentRecords = [payment],
   term,
   enrolments,
+  termEnrolments = enrolments,
 }: StudentInvoiceData) => {
   const response = await fetch("/student-invoice-template.pdf");
   if (!response.ok) throw new Error("Could not load the invoice template.");
@@ -123,19 +128,40 @@ export const createStudentInvoicePdf = async ({
   const studentName = payment.student_name.trim() || payment.student_name;
   const termDates = `${shortDateFormatter.format(new Date(term.start_date))} - ${shortDateFormatter.format(new Date(term.end_date))}`;
   const invoiceDate = dateFormatter.format(new Date());
-  // Each invoice is generated from one payment row, so show that payment's
-  // amount rather than the enrolment's full amount due.
-  const invoiceAmount = Number(payment.amount_paid);
-
   const classes = enrolments;
-  const classLines = classes.length
+  const textbookClassId = getTextbookFeeEnrolmentId(term.name, termEnrolments.filter((item) => item.status === "active").map((item) => ({
+    id: item.class_id, grade: item.ClassTime.SubjectOffering.grade,
+    subjectName: item.ClassTime.SubjectOffering.subject_name, location: item.ClassTime.SubjectOffering.location,
+  })));
+  const invoiceLines = classes.length
     ? classes.map((enrolment) => {
         const offering = enrolment.ClassTime.SubjectOffering;
-        return `Year ${offering.grade} ${offering.subject_name} - ${campusName(offering.location)} - ${shortDay(enrolment.ClassTime.day_of_week)} ${formatTime(enrolment.ClassTime.start_time)}-${formatTime(enrolment.ClassTime.end_time)}`;
+        const records = paymentRecords.filter((record) => record.enrolment_id === enrolment.enrolment_id);
+        const discount = records.reduce((total, record) => total + (record.cash_discount_cents ?? 0), 0);
+        const credits = records.reduce((total, record) => total + (record.credit_count ?? 0), 0);
+        const textbookFee = enrolment.class_id === textbookClassId ? BIOLOGY_TEXTBOOK_FEE_CENTS : 0;
+        const gross = getTermFeeInCents(Number(offering.price_per_term), term.name) + textbookFee;
+        const creditValue = getCreditValueInCents(Number(offering.price_per_term), term.name, credits);
+        return {
+          title: `Year ${offering.grade} ${offering.subject_name} - ${campusName(offering.location)}`,
+          time: `${shortDay(enrolment.ClassTime.day_of_week)} ${formatTime(enrolment.ClassTime.start_time)}-${formatTime(enrolment.ClassTime.end_time)}`,
+          credits, discount, gross, creditValue, textbookFee,
+        };
       })
-    : [
-        `Year ${payment.grade} ${payment.subject_name} - ${campusName(payment.location)}`,
-      ];
+    : [{
+        title: `Year ${payment.grade} ${payment.subject_name} - ${campusName(payment.location)}`,
+        time: "",
+        credits: payment.credit_count ?? 0,
+        textbookFee: 0,
+        discount: payment.cash_discount_cents ?? 0,
+        gross: getTermFeeInCents(Number(payment.subject_price), term.name),
+        creditValue: getCreditValueInCents(Number(payment.subject_price), term.name, payment.credit_count ?? 0),
+      }];
+  const discountCents = invoiceLines.reduce((total, line) => total + line.discount, 0);
+  const creditCents = invoiceLines.reduce((total, line) => total + line.creditValue, 0);
+  const grossCents = invoiceLines.reduce((total, line) => total + line.gross, 0);
+  const paidCents = paymentRecords.reduce((total, record) => total + Math.round(record.amount_paid * 100), 0);
+  const money = (cents: number) => `$ ${invoiceCurrency.format(cents / 100)}`;
   // Replace the template's bracketed fields and optional fee rows while
   // leaving its logo, rules, payment details, and typography in place.
   coverText(page, { x: 40, top: 140, width: 225, height: 24 });
@@ -155,44 +181,36 @@ export const createStudentInvoicePdf = async ({
   coverText(page, { x: 40, top: 184, width: 180, height: 32 });
   drawText(page, invoiceDate, 41.5, 198.4, boldFont, 12, 118);
 
-  coverText(page, { x: 40, top: 256, width: 260, height: 120 });
-  const classLineStep = Math.min(
-    16,
-    classLines.length > 1 ? 80 / (classLines.length - 1) : 16,
-  );
-  const classLineFontSize = Math.max(
-    7,
-    Math.min(10.5, classLineStep * 0.72),
-  );
-  classLines.forEach((line, index) => {
-    drawText(
-      page,
-      line,
-      41.5,
-      271.6 + classLineStep * index,
-      regularFont,
-      classLineFontSize,
-      242,
-    );
-  });
-  coverText(page, { x: 316, top: 258, width: 180, height: 86 });
-  drawText(
-    page,
-    `$ ${invoiceCurrency.format(invoiceAmount)}`,
-    317.6,
-    274.3,
-    regularFont,
-    12,
-    104,
-  );
-  drawText(page, `(${getTermWeeks(term.name)} weeks)`, 317.6, 302, regularFont, 12, 130);
-
-  coverText(page, { x: 316, top: 344, width: 180, height: 38 });
+  coverText(page, { x: 40, top: 256, width: 260, height: 129 });
+  coverText(page, { x: 316, top: 258, width: 180, height: 124 });
+  const drawInvoiceLine = (target: PDFPage, line: typeof invoiceLines[number], top: number) => {
+    drawText(target, line.title, 41.5, top, regularFont, 10.5, 260);
+    const details = [
+      line.time,
+      line.textbookFee > 0 ? `Textbook: ${money(line.textbookFee)}` : "",
+      line.credits > 0 ? `Credits: ${line.credits} (-${money(line.creditValue)})` : "",
+      line.discount > 0 ? `Cash discount: -${money(line.discount)}` : "",
+    ].filter(Boolean).join(" | ");
+    if (details) drawText(target, details, 41.5, top + 12, regularFont, 8.5, 265);
+    drawText(target, money(line.gross), 317.6, top, regularFont, 11, 170);
+  };
+  invoiceLines.slice(0, 4).forEach((line, index) => drawInvoiceLine(page, line, 269 + index * 28));
+  if (invoiceLines.length > 4) {
+    drawText(page, "Additional enrolments on following pages", 41.5, 381, regularFont, 8.5, 260);
+  }
+  for (let offset = 4; offset < invoiceLines.length; offset += 16) {
+    const continuation = pdf.addPage([595.2, 841.92]);
+    drawText(continuation, "Student invoice - enrolment details", 41.5, 55, boldFont, 16, 480);
+    drawText(continuation, `${studentName} | ${term.year} Term ${term.name}`, 41.5, 78, regularFont, 11, 480);
+    drawText(continuation, "Description", 41.5, 112, boldFont, 11, 260);
+    drawText(continuation, "Amount", 317.6, 112, boldFont, 11, 170);
+    invoiceLines.slice(offset, offset + 16).forEach((line, index) => drawInvoiceLine(continuation, line, 140 + index * 38));
+  }
   coverText(page, { x: 40, top: 388, width: 460, height: 34 });
-  drawText(page, "Total Due", 41.5, 405, boldFont, 12, 105);
+  drawText(page, "Total before adjustments", 41.5, 405, boldFont, 12, 220);
   drawText(
     page,
-    `$ ${invoiceCurrency.format(invoiceAmount)}`,
+    money(grossCents),
     317.6,
     405,
     boldFont,
@@ -201,8 +219,18 @@ export const createStudentInvoicePdf = async ({
   );
 
   coverText(page, { x: 40, top: 438, width: 460, height: 40 });
+  if (discountCents > 0) {
+    drawText(page, "Cash discount", 41.5, 453, regularFont, 12, 220);
+    drawText(page, `-${money(discountCents)}`, 317.6, 453, regularFont, 12, 170);
+  }
+  if (creditCents > 0) {
+    drawText(page, "Lesson credits", 41.5, 473, regularFont, 12, 220);
+    drawText(page, `-${money(creditCents)}`, 317.6, 473, regularFont, 12, 170);
+  }
+  drawText(page, "Amount paid", 41.5, 487, regularFont, 12, 220);
+  drawText(page, money(paidCents), 317.6, 487, regularFont, 12, 170);
   coverText(page, { x: 40, top: 515, width: 460, height: 38 });
-  const totalLabel = "Total (incl. discount)";
+  const totalLabel = "Total after adjustments";
   drawText(page, totalLabel, 41.5, 531.4, boldFont, 12, 180);
   drawText(
     page,
@@ -215,7 +243,7 @@ export const createStudentInvoicePdf = async ({
   );
   drawText(
     page,
-    `$ ${invoiceCurrency.format(invoiceAmount)}`,
+    money(Math.max(0, grossCents - discountCents - creditCents)),
     317.6,
     531.4,
     boldFont,

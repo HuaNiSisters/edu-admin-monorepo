@@ -17,12 +17,13 @@ const PaymentsList = ({ payments, paymentFilters }: PaymentsListProps) => {
     columnFilters,
     setColumnFilters,
     searchedPayments,
-    filteredPayments,
   } = paymentFilters;
 
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({
     grade: false,
     day_of_week: false,
+    location: false,
+    status: false,
   });
 
   const columns = useMemo(() => createPaymentColumns(), []);
@@ -89,40 +90,6 @@ const PaymentsList = ({ payments, paymentFilters }: PaymentsListProps) => {
       group.records.some(({ payment_id }) => searchedIds.has(payment_id)),
     );
   }, [paymentGroups, searchedPayments]);
-
-  const paymentTypeOptions = useMemo(
-    () => [...new Set(payments.map((payment) => payment.payment_type))].sort(),
-    [payments],
-  );
-
-  const paymentSummary = useMemo(() => {
-    const rows = paymentTypeOptions.map((paymentType) => {
-      const matchingPayments = filteredPayments.filter(
-        (payment) => payment.payment_type === paymentType,
-      );
-
-      return {
-        paymentType,
-        quantity: matchingPayments.length,
-        amount: matchingPayments.reduce(
-          (total, payment) => total + payment.amount_paid,
-          0,
-        ),
-      };
-    });
-
-    return [
-      ...rows,
-      {
-        paymentType: "Total",
-        quantity: filteredPayments.length,
-        amount: filteredPayments.reduce(
-          (total, payment) => total + payment.amount_paid,
-          0,
-        ),
-      },
-    ];
-  }, [paymentTypeOptions, filteredPayments]);
 
   return (
     <div className="space-y-3">

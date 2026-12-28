@@ -273,6 +273,8 @@ model Payment {
   enrolment_id   String        @db.Uuid
   amount_due     Decimal       @db.Decimal(10, 2)
   amount_paid    Decimal       @db.Decimal(10, 2)
+  credit_count   Int           @default(0)
+  cash_discount_cents Int       @default(0)
   payment_date   DateTime?
   follow_up_date DateTime?     @db.Date
   is_trial_follow_up Boolean   @default(false)

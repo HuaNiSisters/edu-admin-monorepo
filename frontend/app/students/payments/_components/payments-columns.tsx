@@ -123,6 +123,18 @@ export const createPaymentColumns = (): ColumnDef<PaymentListRow>[] => [
     },
   },
   {
+    accessorKey: "location",
+    header: "Location",
+    filterFn: (row, _columnId, filterValue: string[]) =>
+      row.original.records.some((payment) => filterValue.includes(payment.location)),
+  },
+  {
+    accessorKey: "status",
+    header: "Status",
+    filterFn: (row, _columnId, filterValue: string[]) =>
+      row.original.records.some((payment) => filterValue.includes(payment.status)),
+  },
+  {
     accessorKey: "amount_due",
     size: 130,
     header: "Term Fees",

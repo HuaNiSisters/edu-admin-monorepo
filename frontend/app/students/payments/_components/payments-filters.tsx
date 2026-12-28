@@ -93,15 +93,6 @@ const PaymentsFilters = ({
         <FilterRow primary>
         <FilterContent
           searchable
-          filterValue="day_of_week"
-          filterName="Days"
-          placeholderName="Day"
-          options={dayOptions}
-          columnFilters={columnFilters}
-          setColumnFilters={setColumnFilters}
-        />
-        <FilterContent
-          searchable
           filterValue="grade"
           filterName="Grades"
           placeholderName="Grade"
@@ -118,22 +109,31 @@ const PaymentsFilters = ({
           columnFilters={columnFilters}
           setColumnFilters={setColumnFilters}
         />
-        <FilterContent searchable
-          filterValue="term_label"
-          filterName="Terms"
-          placeholderName="Term"
-          options={termOptions}
+        <FilterContent
+          searchable
+          filterValue="day_of_week"
+          filterName="Days"
+          placeholderName="Day"
+          options={dayOptions}
           columnFilters={columnFilters}
           setColumnFilters={setColumnFilters}
         />
-        </FilterRow>
-        <FilterRow>
         <FilterContent
           searchable
           filterValue="location"
           filterName="Locations"
           placeholderName="Location"
           options={locationOptions}
+          columnFilters={columnFilters}
+          setColumnFilters={setColumnFilters}
+        />
+        </FilterRow>
+        <FilterRow>
+        <FilterContent searchable
+          filterValue="term_label"
+          filterName="Terms"
+          placeholderName="Term"
+          options={termOptions}
           columnFilters={columnFilters}
           setColumnFilters={setColumnFilters}
         />
