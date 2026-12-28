@@ -52,9 +52,6 @@ const PaymentsPage = () => {
     <div className="space-y-6">
       <LoadingBar isLoading={isPending} />
 
-      <PaymentsPerLocation payments={payments} />
-      <hr></hr>
-
       <PaymentsFilters
         payments={payments}
         terms={terms}
@@ -66,6 +63,8 @@ const PaymentsPage = () => {
         owingCents={owingSummary?.cents ?? null}
         owingPaymentCount={owingSummary?.paymentCount ?? null}
       />
+
+      <PaymentsPerLocation payments={paymentFilters.filteredPayments} />
 
       <PaymentsList payments={payments} paymentFilters={paymentFilters} />
     </div>
