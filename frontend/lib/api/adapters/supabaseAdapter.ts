@@ -745,7 +745,8 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
         )
       `,
       )
-      .order("payment_date", { ascending: false });
+      .order("payment_date", { ascending: false, nullsFirst: false })
+      .order("payment_id", { ascending: false });
 
     if (error) throw new Error("Failed to fetch payments: " + error.message);
 
@@ -999,7 +1000,8 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
       `,
       )
       .eq("Enrolment.student_id", studentId)
-      .order("payment_date", { ascending: false });
+      .order("payment_date", { ascending: false, nullsFirst: false })
+      .order("payment_id", { ascending: false });
 
     if (error) throw new Error("Failed to fetch payments: " + error.message);
 
