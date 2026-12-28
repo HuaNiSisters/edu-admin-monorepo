@@ -33,8 +33,9 @@ import {
 } from "@/utils/payment-term-options";
 import {
   CASH_DISCOUNT_CENTS,
-  getCashDiscountLabel,
-  isCashDiscountOffering,
+  getCashDiscountEnrolments,
+  getCashDiscountSubject,
+  getCashDiscountSubjectLabel,
   isCreditEligible,
 } from "@/utils/payment-adjustments";
 
@@ -101,7 +102,7 @@ const PaymentDialog = ({
   const [studentEnrolments, setStudentEnrolments] = useState(enrolments);
   const [studentPayments, setStudentPayments] = useState<PaymentWithDetails[]>([]);
   const [creditCounts, setCreditCounts] = useState<Record<string, number>>({});
-  const [cashDiscountChecked, setCashDiscountChecked] = useState(true);
+  const [cashDiscounts, setCashDiscounts] = useState<Record<string, boolean>>({});
   const [availableTerms, setAvailableTerms] = useState<Term[]>([term]);
   const [selectedTermId, setSelectedTermId] = useState(term.term_id);
   const [optionsLoading, setOptionsLoading] = useState(false);
@@ -134,13 +135,9 @@ const PaymentDialog = ({
       ),
     [enrolmentOptions, selectedClassIds],
   );
-  const termOfferings = [
-    ...studentEnrolments.filter((item) => item.term_id === selectedTermId && item.status === "active"),
-    ...(!isEditingPayment ? selectedEnrolments.filter((item) => item.term_id !== selectedTermId) : []),
-  ].map((item) => item.ClassTime.SubjectOffering);
-  const cashDiscountLabel = getCashDiscountLabel(termOfferings);
-  const existingCashDiscount = studentPayments.some((item) =>
-    item.term_id === selectedTermId && item.cash_discount_cents > 0 &&
+  const discountEnrolments = getCashDiscountEnrolments(selectedEnrolments);
+  const existingCashDiscount = (enrolment: EnrolmentWithClassAndTerm) => studentPayments.some((item) =>
+    item.enrolment_id === enrolment.enrolment_id && item.term_id === selectedTermId && item.cash_discount_cents > 0 &&
     !paymentRecords.some((record) => record.payment_id === item.payment_id),
   );
 
@@ -160,8 +157,8 @@ const PaymentDialog = ({
     receipt: "",
     notes: "",
   });
-  const applyCashDiscount = formState.paymentType === "cash" && Boolean(cashDiscountLabel) &&
-    cashDiscountChecked && !existingCashDiscount;
+  const applyCashDiscount = (enrolment: EnrolmentWithClassAndTerm) => formState.paymentType === "cash" &&
+    (cashDiscounts[enrolment.class_id] ?? !isEditingPayment) && !existingCashDiscount(enrolment);
   const followUpDate = formState.useTrialFollowUp
     ? trialFollowUpDate
     : formState.followUpDate;
@@ -187,7 +184,12 @@ const PaymentDialog = ({
       item.class_id,
       paymentRecords.find((record) => record.enrolment_id === item.enrolment_id)?.credit_count ?? 0,
     ])));
-    setCashDiscountChecked(!isEditingPayment || paymentRecords.some((record) => record.cash_discount_cents > 0));
+    const initialDiscounts: Record<string, boolean> = {};
+    for (const record of paymentRecords) {
+      const enrolment = enrolments.find((item) => item.enrolment_id === record.enrolment_id);
+      if (enrolment && record.cash_discount_cents > 0) initialDiscounts[enrolment.class_id] = true;
+    }
+    setCashDiscounts(initialDiscounts);
     setErrors({});
     setOptionsError("");
 
@@ -264,7 +266,7 @@ const PaymentDialog = ({
       : nextTerm && canEnrolForPayment(nextTerm, today) ? enrolments : [];
     setSelectedClassIds(defaults.map((item) => item.class_id));
     setCreditCounts({});
-    setCashDiscountChecked(true);
+    setCashDiscounts({});
     setErrors((current) => ({ ...current, form: undefined }));
   };
 
@@ -370,16 +372,14 @@ const PaymentDialog = ({
         }
 
         const termNumber = selectedTerm?.name ?? term.name;
-        const discountIndex = applyCashDiscount
-          ? Math.max(0, selectedEnrolments.findIndex((item) => isCashDiscountOffering(item.ClassTime.SubjectOffering)))
-          : -1;
+        const discountedClassIds = new Set(discountEnrolments.filter(applyCashDiscount).map((item) => item.class_id));
         const feesInCents = selectedEnrolments.map((enrolment, index) => {
           const previousDiscount = studentPayments
             .filter((payment) => payment.enrolment_id === targetEnrolments[index]?.enrolment_id)
             .reduce((total, payment) => total + payment.cash_discount_cents, 0);
           return Math.max(0, getTermFeeInCents(
             Number(enrolment.ClassTime.SubjectOffering.price_per_term), termNumber,
-          ) - previousDiscount - (index === discountIndex ? CASH_DISCOUNT_CENTS : 0));
+          ) - previousDiscount - (discountedClassIds.has(enrolment.class_id) ? CASH_DISCOUNT_CENTS : 0));
         });
         const totalDueInCents = feesInCents.reduce((total, fee) => total + fee, 0);
         const amountPaidInCents = Math.round(amountPaid * 100);
@@ -404,7 +404,7 @@ const PaymentDialog = ({
             enrolment_id: targetEnrolment.enrolment_id,
             amount_due: amountDueInCents / 100,
             credit_count: creditCounts[selectedEnrolments[index]!.class_id] ?? 0,
-            cash_discount_cents: index === discountIndex ? CASH_DISCOUNT_CENTS : 0,
+            cash_discount_cents: discountedClassIds.has(selectedEnrolments[index]!.class_id) ? CASH_DISCOUNT_CENTS : 0,
             amount_paid: amountPaidForEnrolmentInCents / 100,
             payment_date: formState.paymentDate
               ? toPaymentDateValue(formState.paymentDate)
@@ -450,19 +450,29 @@ const PaymentDialog = ({
       }
 
       try {
-        const discountRecord = applyCashDiscount
-          ? paymentRecords.find((record) => record.cash_discount_cents > 0) ?? paymentRecords[0]
-          : undefined;
+        const discountRecordIds = new Set(discountEnrolments.filter(applyCashDiscount).map((enrolment) => {
+          const records = paymentRecords.filter((record) =>
+            record.enrolment_id === enrolment.enrolment_id,
+          );
+          return (records.find((record) => record.cash_discount_cents > 0) ?? records[0])?.payment_id;
+        }));
+        const discountForRecord = (record: PaymentWithDetails) => {
+          // Preserve older discounts recorded against a different subject.
+          if (!getCashDiscountSubject({ subject_name: record.subject_name, location: record.location })) {
+            return formState.paymentType === "cash" ? record.cash_discount_cents : 0;
+          }
+          return discountRecordIds.has(record.payment_id) ? CASH_DISCOUNT_CENTS : 0;
+        };
         const totalDueInCents = paymentRecords.reduce(
           (total, record) => total + Math.max(0, Math.round(record.amount_due * 100) + record.cash_discount_cents -
-            (record.payment_id === discountRecord?.payment_id ? CASH_DISCOUNT_CENTS : 0)),
+            discountForRecord(record)),
           0,
         );
         const amountPaidInCents = Math.round(amountPaid * 100);
         let allocatedPaidInCents = 0;
         await Promise.all(
           paymentRecords.map((record, index) => {
-            const cashDiscount = record.payment_id === discountRecord?.payment_id ? CASH_DISCOUNT_CENTS : 0;
+            const cashDiscount = discountForRecord(record);
             const amountDueInCents = Math.max(0, Math.round(record.amount_due * 100) + record.cash_discount_cents - cashDiscount);
             const amountPaidForRecordInCents =
               index === paymentRecords.length - 1
@@ -734,20 +744,27 @@ const PaymentDialog = ({
               );
             })}
           </div>
-          {formState.paymentType === "cash" && cashDiscountLabel && (
+          {formState.paymentType === "cash" && discountEnrolments.length > 0 && (
             <div className="grid gap-2 border-t pt-3">
               <Label>Discounts</Label>
-              <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                <label className="flex items-center gap-2">
-                  <Checkbox
-                    checked={existingCashDiscount || cashDiscountChecked}
-                    disabled={existingCashDiscount}
-                    onCheckedChange={(checked) => setCashDiscountChecked(checked === true)}
-                  />
-                  {cashDiscountLabel}
-                </label>
-                <span className="font-medium">{existingCashDiscount ? "Already applied" : "−$20.00"}</span>
-              </div>
+              {discountEnrolments.map((enrolment) => (
+                <div key={enrolment.class_id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                  <label className="flex items-center gap-2">
+                    <Checkbox
+                      checked={existingCashDiscount(enrolment) || (cashDiscounts[enrolment.class_id] ?? !isEditingPayment)}
+                      disabled={existingCashDiscount(enrolment)}
+                      onCheckedChange={(checked) => setCashDiscounts((current) => ({ ...current, [enrolment.class_id]: checked === true }))}
+                    />
+                    <span>
+                      {getCashDiscountSubjectLabel(getCashDiscountSubject(enrolment.ClassTime.SubjectOffering)!)}
+                      <span className="block text-xs text-muted-foreground">
+                        Grade {enrolment.ClassTime.SubjectOffering.grade} · {enrolment.ClassTime.day_of_week} · {enrolment.ClassTime.start_time.slice(0, 5)}
+                      </span>
+                    </span>
+                  </label>
+                  <span className="font-medium">{existingCashDiscount(enrolment) ? "Already applied" : "−$20.00"}</span>
+                </div>
+              ))}
             </div>
           )}
         </section>

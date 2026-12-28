@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   CASH_DISCOUNT_CENTS,
-  getCashDiscountLabel,
+  getCashDiscountEnrolments,
+  getCashDiscountSubject,
+  getCashDiscountSubjectLabel,
   isCreditEligible,
 } from "./payment-adjustments.ts";
 
@@ -18,10 +20,17 @@ test("credits are disabled for Parramatta and Canley Heights Biology", () => {
   assert.equal(isCreditEligible(offering("Biology", "online")), true);
 });
 
-test("cash discount labels reflect the qualifying Parramatta subjects", () => {
+test("cash discounts have separate subject identifiers and labels", () => {
   assert.equal(CASH_DISCOUNT_CENTS, 2000);
-  assert.equal(getCashDiscountLabel([biology, science]), "Cash discount for Parramatta Biology and Parramatta Science");
-  assert.equal(getCashDiscountLabel([biology]), "Cash discount for Parramatta Biology");
-  assert.equal(getCashDiscountLabel([science, science]), "Cash discount for Parramatta Science");
-  assert.equal(getCashDiscountLabel([offering("Biology", "cabramatta_and_canley_vale")]), null);
+  assert.equal(getCashDiscountSubject(biology), "biology");
+  assert.equal(getCashDiscountSubject(science), "science");
+  assert.equal(getCashDiscountSubject(offering("Biology", "cabramatta_and_canley_vale")), null);
+  assert.equal(getCashDiscountSubjectLabel("biology"), "Cash discount for Parramatta Biology");
+  assert.equal(getCashDiscountSubjectLabel("science"), "Cash discount for Parramatta Science");
+});
+
+test("separate enrolments in the same subject each receive a discount option", () => {
+  const enrolments = [biology, biology, science, offering("English", "parramatta")]
+    .map((subject, index) => ({ id: index, ClassTime: { SubjectOffering: subject } }));
+  assert.deepEqual(getCashDiscountEnrolments(enrolments).map((item) => item.id), [0, 1, 2]);
 });
