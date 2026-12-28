@@ -1,5 +1,5 @@
 import { createClient } from "../supabase/client";
-import { getTermFeeInCents } from "@/utils/term-fees";
+import { getCreditValueInCents, getTermFeeInCents } from "@/utils/term-fees";
 import { Constants } from "../../../types/database.types";
 
 import {
@@ -758,7 +758,7 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
         `
         enrolment_id,
         status,
-        Payment (amount_paid, cash_discount_cents),
+        Payment (amount_paid, cash_discount_cents, credit_count),
         Student (
           student_id,
           first_name,
@@ -791,6 +791,7 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
       termPrice: number;
       amountPaid: number;
       cashDiscountCents: number;
+      creditCents: number;
       textbookEligible: boolean;
     }>>();
 
@@ -810,6 +811,10 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
         (total, payment) => total + Number(payment.cash_discount_cents ?? 0), 0,
       );
       const termPrice = getTermFeeInCents(Number(offering.price_per_term ?? 0), term.name) / 100;
+      const creditCents = getCreditValueInCents(
+        Number(offering.price_per_term ?? 0), term.name,
+        (enrolment.Payment ?? []).reduce((total, payment) => total + Number(payment.credit_count ?? 0), 0),
+      );
       const normalizedSubject = normalizeSubject(offering.subject_name);
       const normalizedLocation = String(offering.location).toLowerCase();
       const textbookEligible =
@@ -855,7 +860,7 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
       };
       const key = JSON.stringify([student.student_id, term.term_id]);
       const group = owingGroups.get(key) ?? [];
-      group.push({ owing, termPrice, amountPaid, cashDiscountCents, textbookEligible });
+      group.push({ owing, termPrice, amountPaid, cashDiscountCents, creditCents, textbookEligible });
       owingGroups.set(key, group);
     }
 
@@ -874,6 +879,7 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
           : 0;
       const cashDiscount = group.reduce((total, item) => total + item.cashDiscountCents, 0) / 100;
       const discount = subjectDiscount + cashDiscount;
+      const creditCents = group.reduce((total, item) => total + item.creditCents, 0);
       // A student with eligible Biology at both campuses still gets one fee.
       const textbookFee = group.some(({ textbookEligible }) => textbookEligible)
         ? 55
@@ -889,15 +895,16 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
           fee_cents: cents(termPrice),
         })),
         discount_cents: cents(discount),
+        credit_cents: creditCents,
         textbook_fee_cents: cents(textbookFee),
         paid_cents: group.reduce((total, { amountPaid }) => total + cents(amountPaid), 0),
         balance_cents: 0,
       };
       const eligibleBalances = group.map(
-        ({ termPrice, amountPaid }, index) =>
+        ({ termPrice, amountPaid, creditCents, cashDiscountCents }, index) =>
           Math.max(
             0,
-            cents(termPrice + (index === textbookIndex ? textbookFee : 0) - amountPaid),
+            cents(termPrice + (index === textbookIndex ? textbookFee : 0) - amountPaid) - creditCents - cashDiscountCents,
           ),
       );
       const totalBalanceCents = Math.max(
@@ -908,7 +915,7 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
             0,
           ) +
             textbookFee -
-            discount,
+            discount - creditCents / 100,
         ),
       );
       breakdown.balance_cents = totalBalanceCents;

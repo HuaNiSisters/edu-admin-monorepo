@@ -16,10 +16,11 @@ function amountLines(row: StudentOwingRow): string {
     const name = subject_name.trim().toLowerCase();
     return name === "mathematics" ? "maths" : name;
   }));
-  if (subjects.size <= 1) return money(breakdown.balance_cents);
+  if (subjects.size <= 1 && !breakdown.credit_cents) return money(breakdown.balance_cents);
   return [
     ...breakdown.classes.map((item) => `Y${item.grade} ${item.subject_name}: ${money(item.fee_cents)}`),
     ...(breakdown.discount_cents ? [`Discount: -${money(breakdown.discount_cents)}`] : []),
+    ...(breakdown.credit_cents ? [`Lesson credits: -${money(breakdown.credit_cents)}`] : []),
     ...(breakdown.textbook_fee_cents ? [`Textbook: +${money(breakdown.textbook_fee_cents)}`] : []),
     ...(breakdown.paid_cents ? [`Paid: -${money(breakdown.paid_cents)}`] : []),
     `Total: ${money(breakdown.balance_cents)}`,

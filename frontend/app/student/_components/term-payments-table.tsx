@@ -157,6 +157,7 @@ const TermPaymentsTable = ({
       );
       await downloadStudentInvoice({
         payment: group.payment,
+        paymentRecords: group.records,
         term,
         enrolments: enrolments.filter(({ enrolment_id }) =>
           enrolmentIds.has(enrolment_id),

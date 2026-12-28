@@ -25,7 +25,7 @@ import {
 } from "@/lib/api/types";
 import { enrolmentService, paymentService, termService } from "@/lib/services";
 import { formatValuesRemoveUnderscores } from "@/utils/text-utils";
-import { getTermFeeInCents } from "@/utils/term-fees";
+import { getCreditValueInCents, getTermFeeInCents } from "@/utils/term-fees";
 import {
   canEnrolForPayment,
   getPaymentEnrolmentOptions,
@@ -374,12 +374,16 @@ const PaymentDialog = ({
         const termNumber = selectedTerm?.name ?? term.name;
         const discountedClassIds = new Set(discountEnrolments.filter(applyCashDiscount).map((item) => item.class_id));
         const feesInCents = selectedEnrolments.map((enrolment, index) => {
-          const previousDiscount = studentPayments
-            .filter((payment) => payment.enrolment_id === targetEnrolments[index]?.enrolment_id)
-            .reduce((total, payment) => total + payment.cash_discount_cents, 0);
-          return Math.max(0, getTermFeeInCents(
-            Number(enrolment.ClassTime.SubjectOffering.price_per_term), termNumber,
-          ) - previousDiscount - (discountedClassIds.has(enrolment.class_id) ? CASH_DISCOUNT_CENTS : 0));
+          const previousPayments = studentPayments.filter((payment) =>
+            payment.enrolment_id === targetEnrolments[index]?.enrolment_id,
+          );
+          const previousDiscount = previousPayments.reduce((total, payment) => total + payment.cash_discount_cents, 0);
+          const credits = previousPayments.reduce((total, payment) => total + payment.credit_count, 0) +
+            (creditCounts[enrolment.class_id] ?? 0);
+          const price = Number(enrolment.ClassTime.SubjectOffering.price_per_term);
+          return Math.max(0, getTermFeeInCents(price, termNumber) -
+            getCreditValueInCents(price, termNumber, credits) - previousDiscount -
+            (discountedClassIds.has(enrolment.class_id) ? CASH_DISCOUNT_CENTS : 0));
         });
         const totalDueInCents = feesInCents.reduce((total, fee) => total + fee, 0);
         const amountPaidInCents = Math.round(amountPaid * 100);
@@ -463,9 +467,26 @@ const PaymentDialog = ({
           }
           return discountRecordIds.has(record.payment_id) ? CASH_DISCOUNT_CENTS : 0;
         };
+        const creditForRecord = (record: PaymentWithDetails) => {
+          const enrolment = enrolments.find((item) => item.enrolment_id === record.enrolment_id);
+          const records = paymentRecords.filter((item) => item.enrolment_id === record.enrolment_id);
+          const owner = records.find((item) => item.credit_count > 0) ?? records[0];
+          return owner?.payment_id === record.payment_id ? creditCounts[enrolment?.class_id ?? ""] ?? 0 : 0;
+        };
+        const dueForRecord = (record: PaymentWithDetails) => {
+          const otherPayments = studentPayments.filter((item) => item.enrolment_id === record.enrolment_id &&
+            !paymentRecords.some((edited) => edited.payment_id === item.payment_id));
+          const editedRecords = paymentRecords.filter((item) => item.enrolment_id === record.enrolment_id);
+          const credits = otherPayments.reduce((total, item) => total + item.credit_count, 0) +
+            editedRecords.reduce((total, item) => total + creditForRecord(item), 0);
+          const discounts = otherPayments.reduce((total, item) => total + item.cash_discount_cents, 0) +
+            editedRecords.reduce((total, item) => total + discountForRecord(item), 0);
+          const price = Number(record.subject_price);
+          return Math.max(0, getTermFeeInCents(price, selectedTerm.name) -
+            getCreditValueInCents(price, selectedTerm.name, credits) - discounts);
+        };
         const totalDueInCents = paymentRecords.reduce(
-          (total, record) => total + Math.max(0, Math.round(record.amount_due * 100) + record.cash_discount_cents -
-            discountForRecord(record)),
+          (total, record) => total + dueForRecord(record),
           0,
         );
         const amountPaidInCents = Math.round(amountPaid * 100);
@@ -473,7 +494,7 @@ const PaymentDialog = ({
         await Promise.all(
           paymentRecords.map((record, index) => {
             const cashDiscount = discountForRecord(record);
-            const amountDueInCents = Math.max(0, Math.round(record.amount_due * 100) + record.cash_discount_cents - cashDiscount);
+            const amountDueInCents = dueForRecord(record);
             const amountPaidForRecordInCents =
               index === paymentRecords.length - 1
                 ? amountPaidInCents - allocatedPaidInCents
@@ -487,7 +508,7 @@ const PaymentDialog = ({
             return paymentService.updatePaymentAsync(record.payment_id, {
               enrolment_id: record.enrolment_id,
               amount_due: amountDueInCents / 100,
-              credit_count: creditCounts[enrolments.find((item) => item.enrolment_id === record.enrolment_id)?.class_id ?? ""] ?? 0,
+              credit_count: creditForRecord(record),
               cash_discount_cents: cashDiscount,
               amount_paid: amountPaidForRecordInCents / 100,
               payment_date: formState.paymentDate
@@ -716,6 +737,9 @@ const PaymentDialog = ({
             {selectedEnrolments.map((enrolment) => {
               const offering = enrolment.ClassTime.SubjectOffering;
               const eligible = isCreditEligible(offering);
+              const creditValue = getCreditValueInCents(
+                Number(offering.price_per_term), selectedTerm?.name ?? term.name, creditCounts[enrolment.class_id] ?? 0,
+              );
               const campus = offering.location === "parramatta" ? "Parramatta"
                 : offering.location === "cabramatta_and_canley_vale" ? "Canley Heights" : "Online";
               return (
@@ -724,6 +748,9 @@ const PaymentDialog = ({
                     <span className="text-sm">{offering.subject_name} · {campus}</span>
                     {!eligible && (
                       <p className="text-xs text-muted-foreground">This subject has no credits.</p>
+                    )}
+                    {eligible && creditValue > 0 && (
+                      <p className="text-xs text-muted-foreground">Deduction: ${(creditValue / 100).toFixed(2)}</p>
                     )}
                   </div>
                   <Select

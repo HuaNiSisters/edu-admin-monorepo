@@ -218,7 +218,7 @@ export const createOwingColumns = ({
           return name === "mathematics" ? "maths" : name;
         }),
       );
-      if (subjects.size <= 1) {
+      if (subjects.size <= 1 && !breakdown.credit_cents) {
         return <span className="font-semibold">{formatCents(breakdown.balance_cents)}</span>;
       }
       return (
@@ -232,6 +232,9 @@ export const createOwingColumns = ({
             <div>
               Discount: -{formatCents(breakdown.discount_cents)}
             </div>
+          )}
+          {breakdown.credit_cents > 0 && (
+            <div>Lesson credits: -{formatCents(breakdown.credit_cents)}</div>
           )}
           {breakdown.textbook_fee_cents > 0 && (
             <div>Textbook fee: {formatCents(breakdown.textbook_fee_cents)}</div>
