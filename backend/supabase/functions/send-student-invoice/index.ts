@@ -1,0 +1,221 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Cache-Control": "no-store, private",
+};
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function reply(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status, headers: { ...cors, "Content-Type": "application/json" },
+  });
+}
+
+function base64Utf8(value: string) {
+  const bytes = new TextEncoder().encode(value);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 8192) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  }
+  return btoa(binary);
+}
+
+function invoiceMessage(
+  sender: string, emails: string[], name: string,
+  term: { year: number; name: number }, filename: string, pdf: string,
+) {
+  const boundary = `invoice_${crypto.randomUUID()}`;
+  const subject = `=?UTF-8?B?${base64Utf8(`Student invoice ${term.year} Term ${term.name} - ${name}`)}?=`;
+  const message = `Hello ${name},\n\nPlease find your invoice attached for ${term.year} Term ${term.name}.\n\nThank you,\nPEAK Tuition`;
+  const lines = [
+    `From: ${sender}`, `To: ${emails.join(", ")}`, `Subject: ${subject}`,
+    "MIME-Version: 1.0", `Content-Type: multipart/mixed; boundary="${boundary}"`, "",
+    `--${boundary}`, "Content-Type: text/plain; charset=UTF-8",
+    "Content-Transfer-Encoding: base64", "",
+    ...(base64Utf8(message).match(/.{1,76}/g) ?? []), "",
+    `--${boundary}`, `Content-Type: application/pdf; name="${filename}"`,
+    `Content-Disposition: attachment; filename="${filename}"`,
+    "Content-Transfer-Encoding: base64", "", ...(pdf.match(/.{1,76}/g) ?? []),
+    `--${boundary}--`, "",
+  ];
+  return base64Utf8(lines.join("\r\n")).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+Deno.serve(async (request) => {
+  if (request.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (request.method !== "POST") return reply({ error: "Method not allowed." }, 405);
+
+  const authorization = request.headers.get("Authorization");
+  const url = Deno.env.get("SUPABASE_URL");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!authorization) return reply({ error: "Please sign in." }, 401);
+  if (!url || !anonKey || !serviceKey) return reply({ error: "Email service is not configured." }, 503);
+
+  const auth = createClient(url, anonKey, {
+    global: { headers: { Authorization: authorization } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data: { user }, error: authError } = await auth.auth.getUser();
+  if (authError || !user) return reply({ error: "Please sign in." }, 401);
+  if (!["admin", "reception"].includes(user.app_metadata?.role)) {
+    return reply({ error: "Only admin and reception staff can email invoices." }, 403);
+  }
+
+  const body = await request.json().catch(() => null);
+  if (!body || !["details", "send"].includes(body.action) ||
+      typeof body.studentId !== "string" || !uuid.test(body.studentId) ||
+      !Array.isArray(body.paymentIds) || body.paymentIds.length < 1 ||
+      body.paymentIds.length > 200 ||
+      !body.paymentIds.every((id: unknown) => Number.isSafeInteger(id) && Number(id) > 0) ||
+      new Set(body.paymentIds).size !== body.paymentIds.length) {
+    return reply({ error: "Invalid invoice request." }, 400);
+  }
+  const paymentIds: number[] = [...body.paymentIds].sort((a, b) => a - b);
+  const db = createClient(url, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data: student, error: studentError } = await db.from("Student")
+    .select("first_name,last_name,email").eq("student_id", body.studentId).maybeSingle();
+  if (studentError) return reply({ error: "Could not load student." }, 503);
+  if (!student) return reply({ error: "Student not found." }, 404);
+
+  const { data: payments, error: paymentError } = await db.from("Payment")
+    .select("payment_id,enrolment_id,receipt,payment_date,payment_type,follow_up_date,is_trial_follow_up,notes")
+    .in("payment_id", paymentIds);
+  if (paymentError) return reply({ error: "Could not load payments." }, 503);
+  if (!payments || payments.length !== paymentIds.length) return reply({ error: "Payment not found." }, 404);
+  const { data: enrolments, error: enrolmentError } = await db.from("Enrolment")
+    .select("enrolment_id,student_id,term_id").in("enrolment_id", payments.map(p => p.enrolment_id));
+  if (enrolmentError) return reply({ error: "Could not verify payments." }, 503);
+  if (!enrolments || enrolments.some(e => e.student_id !== body.studentId) ||
+      new Set(enrolments.map(e => e.term_id)).size !== 1 ||
+      new Set(enrolments.map(e => e.enrolment_id)).size !== new Set(payments.map(p => p.enrolment_id)).size) {
+    return reply({ error: "Payments do not belong to this student and term." }, 400);
+  }
+  const groupKeys = payments.map(p => p.receipt?.trim()
+    ? JSON.stringify([p.receipt.trim(), p.payment_date, p.payment_type, p.follow_up_date, p.is_trial_follow_up, p.notes])
+    : `payment:${p.payment_id}`);
+  if (new Set(groupKeys).size !== 1) return reply({ error: "Payments do not form one invoice." }, 400);
+
+  const { data: links, error: linksError } = await db.from("StudentParent")
+    .select("student_parent_id,parent_id").eq("student_id", body.studentId)
+    .order("student_parent_id", { ascending: true });
+  if (linksError) return reply({ error: "Could not load parents." }, 503);
+  const parentIds = (links ?? []).slice(0, 2).map(p => p.parent_id);
+  const { data: parents, error: parentsError } = parentIds.length
+    ? await db.from("Parent").select("parent_id,email").in("parent_id", parentIds)
+    : { data: [], error: null };
+  if (parentsError) return reply({ error: "Could not load parent emails." }, 503);
+
+  const recipients = [
+    { label: "Student", email: student.email?.trim() ?? "" },
+    ...[0, 1].map(index => ({
+      label: `Parent ${index + 1}`,
+      email: parents?.find(p => p.parent_id === parentIds[index])?.email?.trim() ?? "",
+    })),
+  ];
+  const sender = Deno.env.get("INVOICE_EMAIL_FROM")?.trim() ?? "";
+  const clientId = Deno.env.get("GMAIL_CLIENT_ID");
+  const clientSecret = Deno.env.get("GMAIL_CLIENT_SECRET");
+  const refreshToken = Deno.env.get("GMAIL_REFRESH_TOKEN");
+  const configured = Boolean(sender && emailPattern.test(sender) && clientId && clientSecret && refreshToken);
+  if (body.action === "details") {
+    const { data: history, error } = await db.from("InvoiceEmailSend")
+      .select("request_id,recipients,sender,status,sent_at,created_at")
+      .eq("student_id", body.studentId).overlaps("payment_ids", paymentIds)
+      .order("created_at", { ascending: false });
+    if (error) return reply({ error: "Could not load invoice email history. Check the database migration." }, 503);
+    return reply({ recipients, sender, configured, history });
+  }
+
+  if (!configured) return reply({ error: "Gmail invoice delivery is not configured." }, 503);
+  if (typeof body.requestId !== "string" || !uuid.test(body.requestId) ||
+      !Array.isArray(body.emails) || !body.emails.length || body.emails.length > 3 ||
+      !body.emails.every((email: unknown) => typeof email === "string" && emailPattern.test(email)) ||
+      typeof body.pdfBase64 !== "string" || body.pdfBase64.length > 8_000_000 ||
+      !body.pdfBase64.startsWith("JVBERi0") || !/^[A-Za-z0-9+/]+={0,2}$/.test(body.pdfBase64) ||
+      typeof body.filename !== "string" || !/^Invoice-[a-z0-9-]+\.pdf$/i.test(body.filename)) {
+    return reply({ error: "Invalid email or PDF attachment." }, 400);
+  }
+  const keys = [...new Set<string>(body.emails.map((e: string) => e.toLowerCase()))].sort();
+  const allowed = new Map(recipients.filter(r => r.email).map(r => [r.email.toLowerCase(), r.email]));
+  if (keys.some(email => !allowed.has(email))) {
+    return reply({ error: "Recipient details changed. Reopen the invoice dialog." }, 409);
+  }
+  const emails = keys.map(key => allowed.get(key)!);
+
+  const { data: term, error: termError } = await db.from("Term")
+    .select("year,name").eq("term_id", enrolments[0].term_id).single();
+  if (termError || !term) return reply({ error: "Could not load the invoice term." }, 503);
+
+  const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    body: new URLSearchParams({
+      grant_type: "refresh_token", client_id: clientId!, client_secret: clientSecret!,
+      refresh_token: refreshToken!,
+    }),
+  }).catch(() => null);
+  const token = await tokenResponse?.json().catch(() => null);
+  if (!tokenResponse?.ok || !token?.access_token) {
+    return reply({ error: "Gmail authorization has expired or failed. Reconnect the sending account." }, 503);
+  }
+
+  // Gmail has no send idempotency key. Only the request that inserts the row may send.
+  const { error: insertError } = await db.from("InvoiceEmailSend").insert({
+    request_id: body.requestId, student_id: body.studentId, payment_ids: paymentIds,
+    recipients: emails, sender, status: "pending", created_by: user.id,
+  });
+  if (insertError && insertError.code !== "23505") {
+    return reply({ error: "Could not record the email request. No email was sent." }, 503);
+  }
+  const { data: attempt, error: attemptError } = await db.from("InvoiceEmailSend")
+    .select("*").eq("request_id", body.requestId).single();
+  if (attemptError || !attempt || attempt.student_id !== body.studentId ||
+      attempt.created_by !== user.id || JSON.stringify(attempt.payment_ids) !== JSON.stringify(paymentIds) ||
+      JSON.stringify(attempt.recipients) !== JSON.stringify(emails) || attempt.sender !== sender) {
+    return reply({ error: "Email request does not match the original." }, 409);
+  }
+  if (attempt.status === "sent") return reply({ sentAt: attempt.sent_at });
+  if (insertError) {
+    return reply({ error: "This send is unconfirmed. Check Gmail Sent before sending again." }, 409);
+  }
+
+  let delivery: Response;
+  try {
+    delivery = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token.access_token}`, "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        raw: invoiceMessage(
+          sender, emails, `${student.first_name} ${student.last_name}`.trim(),
+          term, body.filename, body.pdfBase64,
+        ),
+      }),
+    });
+  } catch {
+    return reply({ error: "Delivery could not be confirmed. Check Gmail Sent before sending again." }, 502);
+  }
+  const result = await delivery.json().catch(() => null);
+  if (!delivery.ok || !result?.id) {
+    if ([400, 401, 403, 429].includes(delivery.status)) {
+      await db.from("InvoiceEmailSend").delete().eq("request_id", body.requestId);
+      return reply({ error: `Gmail rejected the send (HTTP ${delivery.status}). Check Gmail authorization and sending limits.` }, 502);
+    }
+    return reply({ error: "Gmail did not confirm delivery. Check Gmail Sent before sending again." }, 502);
+  }
+  const sentAt = new Date().toISOString();
+  const { error: updateError } = await db.from("InvoiceEmailSend")
+    .update({ status: "sent", sent_at: sentAt, provider_id: result.id })
+    .eq("request_id", body.requestId);
+  if (updateError) {
+    return reply({ error: "Gmail accepted the email, but history could not be saved. Check Gmail Sent before sending again." }, 503);
+  }
+  return reply({ sentAt });
+});

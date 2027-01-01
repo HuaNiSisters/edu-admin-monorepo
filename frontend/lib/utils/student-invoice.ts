@@ -9,7 +9,7 @@ import type {
   Term,
 } from "@/lib/api/types";
 
-type StudentInvoiceData = {
+export type StudentInvoiceData = {
   payment: PaymentWithDetails;
   paymentRecords?: PaymentWithDetails[];
   term: Term;
@@ -268,7 +268,7 @@ export const createStudentInvoicePdf = async ({
   return pdf.save();
 };
 
-const invoiceFileName = ({ payment, term }: StudentInvoiceData) => {
+export const invoiceFileName = ({ payment, term }: StudentInvoiceData) => {
   const safeName = payment.student_name
     .replace(/[^a-z0-9]+/gi, "-")
     .replace(/^-|-$/g, "");

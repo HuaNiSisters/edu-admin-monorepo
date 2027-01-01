@@ -125,6 +125,23 @@ model Student {
   enrolments  Enrolment[]
   attendances Attendance[]
   smsSends    StudentSmsSend[]
+  invoiceEmailSends InvoiceEmailSend[]
+}
+
+model InvoiceEmailSend {
+  request_id  String    @id @db.Uuid
+  student_id  String    @db.Uuid
+  payment_ids Int[]
+  recipients  String[]
+  sender      String
+  status      String
+  created_by  String    @db.Uuid
+  created_at  DateTime  @default(now()) @db.Timestamptz(3)
+  sent_at     DateTime? @db.Timestamptz(3)
+  provider_id String?
+  student     Student   @relation(fields: [student_id], references: [student_id], onDelete: Cascade)
+
+  @@index([student_id, created_at])
 }
 
 model Parent {

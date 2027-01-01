@@ -582,6 +582,7 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
           `
             *,
             parents:StudentParent (
+              student_parent_id,
               Parent (
                 parent_id,
                 first_name,
@@ -600,7 +601,9 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
     const studentParentDataNormalised = {
       ...getStudentParentData,
       parents:
-        getStudentParentData?.parents?.map(
+        [...(getStudentParentData?.parents ?? [])].sort(
+          (a, b) => a.student_parent_id.localeCompare(b.student_parent_id),
+        ).map(
           (p: { Parent: ParentInfo }) => p.Parent,
         ) ?? [],
     };
