@@ -225,6 +225,8 @@ export type Database = {
       }
       Payment: {
         Row: {
+          credit_count: number
+          cash_discount_cents: number
           is_trial_follow_up: boolean
           amount_due: number
           amount_paid: number
@@ -238,6 +240,8 @@ export type Database = {
           status: Database["public"]["Enums"]["PaymentStatus"]
         }
         Insert: {
+          credit_count?: number
+          cash_discount_cents?: number
           is_trial_follow_up?: boolean
           amount_due: number
           amount_paid: number
@@ -251,6 +255,8 @@ export type Database = {
           status: Database["public"]["Enums"]["PaymentStatus"]
         }
         Update: {
+          credit_count?: number
+          cash_discount_cents?: number
           is_trial_follow_up?: boolean
           amount_due?: number
           amount_paid?: number

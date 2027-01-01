@@ -604,15 +604,6 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
         <FilterRow primary>
         <FilterContent
           searchable
-          filterValue="class_day"
-          filterName="Days"
-          placeholderName="Day"
-          options={classDayOptions}
-          columnFilters={columnFilters}
-          setColumnFilters={setColumnFilters}
-        />
-        <FilterContent
-          searchable
           filterValue="grade"
           filterName="Grades"
           placeholderName="Grade"
@@ -626,6 +617,15 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
           filterName="Subjects"
           placeholderName="Subject"
           options={subjectOptions}
+          columnFilters={columnFilters}
+          setColumnFilters={setColumnFilters}
+        />
+        <FilterContent
+          searchable
+          filterValue="class_day"
+          filterName="Days"
+          placeholderName="Day"
+          options={classDayOptions}
           columnFilters={columnFilters}
           setColumnFilters={setColumnFilters}
         />
@@ -663,20 +663,20 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
           setColumnFilters={setColumnFilters}
         />
         <FilterContent
-          filterValue="tutor"
-          searchable
-          filterName="Tutors"
-          placeholderName="Tutor"
-          options={tutorOptions}
-          columnFilters={columnFilters}
-          setColumnFilters={setColumnFilters}
-        />
-        <FilterContent
           searchable
           filterValue="location"
           filterName="Locations"
           placeholderName="Location"
           options={locationOptions}
+          columnFilters={columnFilters}
+          setColumnFilters={setColumnFilters}
+        />
+        <FilterContent
+          filterValue="tutor"
+          searchable
+          filterName="Tutors"
+          placeholderName="Tutor"
+          options={tutorOptions}
           columnFilters={columnFilters}
           setColumnFilters={setColumnFilters}
         />

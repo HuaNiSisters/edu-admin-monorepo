@@ -96,9 +96,9 @@ const AttendancePage = () => {
         <LoadingBar isLoading={isPending} />
         <h1 className="text-2xl font-bold">Attendance</h1>
         <FilterRow primary>
-          {filterComponent("days", "days", "Days", dayOptions)}
           {filterComponent("grades", "grades", "Grades", gradeOptions, false, true)}
           {filterComponent("subjects", "subjects", "Subjects", subjectOptions, false, true)}
+          {filterComponent("days", "days", "Days", dayOptions)}
           <label className="flex flex-col gap-1"><span className="sr-only">Start Time</span><Input type="time" step="60" className="w-full" value={filters.startTime} onChange={(event) => setFilters((current) => ({ ...current, startTime: event.target.value }))} /></label>
         </FilterRow>
         <FilterRow>

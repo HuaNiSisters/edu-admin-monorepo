@@ -1,5 +1,6 @@
 import { EnrolmentStatus } from "@/lib/api/types";
 import { IEnrolmentRepo } from "../api/adapters/interfaces";
+import { toEnrolmentDateValue } from "@/utils/enrolment-dates";
 
 function EnrolmentService(enrolmentRepo: IEnrolmentRepo) {
   async function enrolAsync(data: {
@@ -9,7 +10,7 @@ function EnrolmentService(enrolmentRepo: IEnrolmentRepo) {
     classStartDate?: string;
   }) {
     const enrolmentDate = data.classStartDate
-      ? new Date(`${data.classStartDate}T12:00:00`).toISOString()
+      ? toEnrolmentDateValue(data.classStartDate)
       : new Date().toISOString();
     const defaultStatus = "active" as EnrolmentStatus;
 
@@ -30,7 +31,7 @@ function EnrolmentService(enrolmentRepo: IEnrolmentRepo) {
     enrolmentId: string,
     classStartDate: string,
   ) {
-    const enrolmentDate = new Date(`${classStartDate}T12:00:00`).toISOString();
+    const enrolmentDate = toEnrolmentDateValue(classStartDate);
     return await enrolmentRepo.updateEnrolmentDateAsync(
       enrolmentId,
       enrolmentDate,

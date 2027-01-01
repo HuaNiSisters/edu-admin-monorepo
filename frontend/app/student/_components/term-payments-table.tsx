@@ -28,6 +28,7 @@ import PaymentDialog from "./payment-dialog";
 import { formatDate } from "@/utils/date-utils";
 import { formatCurrency } from "@/utils/currency-utils";
 import { getTermFeeInCents } from "@/utils/term-fees";
+import { BIOLOGY_TEXTBOOK_FEE_CENTS, getTextbookFeeEnrolmentId } from "@/utils/textbook-fees";
 import { downloadStudentInvoice } from "@/lib/utils/student-invoice";
 import StudentAttendanceGrid from "./student-attendance-grid";
 import AddPaymentButton from "./add-payment-button";
@@ -157,6 +158,8 @@ const TermPaymentsTable = ({
       );
       await downloadStudentInvoice({
         payment: group.payment,
+        paymentRecords: group.records,
+        termEnrolments: enrolments,
         term,
         enrolments: enrolments.filter(({ enrolment_id }) =>
           enrolmentIds.has(enrolment_id),
@@ -236,6 +239,10 @@ const TermPaymentsTable = ({
     .join(", ");
   const paymentGroups = useMemo(() => groupPaymentRecords(payments), [payments]);
 
+  const textbookClassId = getTextbookFeeEnrolmentId(term.name, enrolments.filter((item) => item.status === "active").map((item) => ({
+    id: item.class_id, grade: item.ClassTime.SubjectOffering.grade,
+    subjectName: item.ClassTime.SubjectOffering.subject_name, location: item.ClassTime.SubjectOffering.location,
+  })));
   const subjectRows: EnrolmentSubjectRow[] = enrolments.map((enrolment) => ({
     id: enrolment.enrolment_id,
     classId: enrolment.class_id,
@@ -247,7 +254,9 @@ const TermPaymentsTable = ({
     tutor: enrolment.ClassTime.Tutor
       ? `${enrolment.ClassTime.Tutor.first_name} ${enrolment.ClassTime.Tutor.last_name}`
       : null,
-    fees: getTermFeeInCents(Number(enrolment.ClassTime.SubjectOffering.price_per_term), term.name) / 100,
+    fees: (getTermFeeInCents(Number(enrolment.ClassTime.SubjectOffering.price_per_term), term.name) +
+      (enrolment.class_id === textbookClassId ? BIOLOGY_TEXTBOOK_FEE_CENTS : 0)) / 100,
+    textbookFee: enrolment.class_id === textbookClassId ? BIOLOGY_TEXTBOOK_FEE_CENTS / 100 : 0,
   }));
 
   const paymentColumns: ReusableTableColumn<PaymentDisplayGroup>[] = [

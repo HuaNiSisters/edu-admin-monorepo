@@ -199,7 +199,7 @@ export default function EnrolDataForm({
               control={form.control}
               render={({ field, fieldState }) => (
                 <Field className="flex">
-                  <SelectTerm value={field.value} onChange={onTermChange} />
+                  <SelectTerm value={field.value} onChange={onTermChange} preferCurrentOrNext />
                   {fieldState.invalid && (
                     <FieldError errors={[fieldState.error]} />
                   )}

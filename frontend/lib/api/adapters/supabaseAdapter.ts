@@ -1,5 +1,6 @@
 import { createClient } from "../supabase/client";
-import { getTermFeeInCents } from "@/utils/term-fees";
+import { getCreditValueInCents, getTermFeeInCents } from "@/utils/term-fees";
+import { BIOLOGY_TEXTBOOK_FEE_CENTS, getTextbookFeeEnrolmentId } from "@/utils/textbook-fees";
 import { Constants } from "../../../types/database.types";
 
 import {
@@ -132,6 +133,8 @@ class SupabaseApiWrapper
       enrolment_id: string;
       amount_due: number;
       amount_paid: number;
+      credit_count: number;
+      cash_discount_cents: number;
       payment_date: string | null;
       follow_up_date: string | null;
       is_trial_follow_up: boolean;
@@ -185,6 +188,8 @@ class SupabaseApiWrapper
       enrolment_id: payment.enrolment_id,
       amount_due: amountDue,
       amount_paid: amountPaid,
+      credit_count: payment.credit_count ?? 0,
+      cash_discount_cents: payment.cash_discount_cents ?? 0,
       payment_date: payment.payment_date,
       follow_up_date: payment.follow_up_date,
       is_trial_follow_up: payment.is_trial_follow_up,
@@ -699,6 +704,8 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
         enrolment_id,
         amount_due,
         amount_paid,
+        credit_count,
+        cash_discount_cents,
         payment_date,
         follow_up_date,
         is_trial_follow_up,
@@ -738,7 +745,8 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
         )
       `,
       )
-      .order("payment_date", { ascending: false });
+      .order("payment_date", { ascending: false, nullsFirst: false })
+      .order("payment_id", { ascending: false });
 
     if (error) throw new Error("Failed to fetch payments: " + error.message);
 
@@ -751,8 +759,9 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
       .select(
         `
         enrolment_id,
+        class_id,
         status,
-        Payment (amount_paid),
+        Payment (amount_paid, cash_discount_cents, credit_count),
         Student (
           student_id,
           first_name,
@@ -784,7 +793,10 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
       owing: Omit<StudentOwing, "breakdown">;
       termPrice: number;
       amountPaid: number;
-      textbookEligible: boolean;
+      cashDiscountCents: number;
+      creditCents: number;
+      classId: string;
+      termNumber: number;
     }>>();
 
     for (const enrolment of responseData ?? []) {
@@ -799,15 +811,14 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
         (total, payment) => total + Number(payment.amount_paid ?? 0),
         0,
       );
+      const cashDiscountCents = (enrolment.Payment ?? []).reduce(
+        (total, payment) => total + Number(payment.cash_discount_cents ?? 0), 0,
+      );
       const termPrice = getTermFeeInCents(Number(offering.price_per_term ?? 0), term.name) / 100;
-      const normalizedSubject = normalizeSubject(offering.subject_name);
-      const normalizedLocation = String(offering.location).toLowerCase();
-      const textbookEligible =
-        term.name === 4 &&
-        offering.grade === 12 &&
-        normalizedSubject.includes("biology") &&
-        (normalizedLocation === "cabramatta_and_canley_vale" ||
-          normalizedLocation === "parramatta");
+      const creditCents = getCreditValueInCents(
+        Number(offering.price_per_term ?? 0), term.name,
+        (enrolment.Payment ?? []).reduce((total, payment) => total + Number(payment.credit_count ?? 0), 0),
+      );
       const parents = (student?.parents ?? []).flatMap((parentLink) => {
         const parent = first(parentLink.Parent);
         return parent
@@ -845,7 +856,7 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
       };
       const key = JSON.stringify([student.student_id, term.term_id]);
       const group = owingGroups.get(key) ?? [];
-      group.push({ owing, termPrice, amountPaid, textbookEligible });
+      group.push({ owing, termPrice, amountPaid, cashDiscountCents, creditCents, classId: enrolment.class_id, termNumber: term.name });
       owingGroups.set(key, group);
     }
 
@@ -857,35 +868,37 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
       const hasMathsEnglishScience = ["maths", "english", "science"].every(
         (subject) => subjects.has(subject),
       );
-      const discount = hasMathsEnglishScience
+      const subjectDiscount = hasMathsEnglishScience
         ? 150
         : subjects.size === 2
           ? 50
           : 0;
-      // A student with eligible Biology at both campuses still gets one fee.
-      const textbookFee = group.some(({ textbookEligible }) => textbookEligible)
-        ? 55
-        : 0;
-      const textbookIndex = group.findIndex(
-        ({ textbookEligible }) => textbookEligible,
-      );
+      const cashDiscount = group.reduce((total, item) => total + item.cashDiscountCents, 0) / 100;
+      const discount = subjectDiscount + cashDiscount;
+      const creditCents = group.reduce((total, item) => total + item.creditCents, 0);
+      const textbookClassId = getTextbookFeeEnrolmentId(group[0]?.termNumber ?? 0, group.map(({ owing, classId }) => ({
+        id: classId, grade: owing.grade, subjectName: owing.subject_name, location: owing.location,
+      })));
+      const textbookFee = textbookClassId ? BIOLOGY_TEXTBOOK_FEE_CENTS / 100 : 0;
       const cents = (amount: number) => Math.round(amount * 100);
       const breakdown = {
-        classes: group.map(({ owing, termPrice }) => ({
+        classes: group.map(({ owing, termPrice, classId }) => ({
           grade: owing.grade,
           subject_name: owing.subject_name,
-          fee_cents: cents(termPrice),
+          fee_cents: cents(termPrice) + (classId === textbookClassId ? BIOLOGY_TEXTBOOK_FEE_CENTS : 0),
+          textbook_fee_cents: classId === textbookClassId ? BIOLOGY_TEXTBOOK_FEE_CENTS : 0,
         })),
         discount_cents: cents(discount),
+        credit_cents: creditCents,
         textbook_fee_cents: cents(textbookFee),
         paid_cents: group.reduce((total, { amountPaid }) => total + cents(amountPaid), 0),
         balance_cents: 0,
       };
       const eligibleBalances = group.map(
-        ({ termPrice, amountPaid }, index) =>
+        ({ termPrice, amountPaid, creditCents, cashDiscountCents, classId }) =>
           Math.max(
             0,
-            cents(termPrice + (index === textbookIndex ? textbookFee : 0) - amountPaid),
+            cents(termPrice + (classId === textbookClassId ? textbookFee : 0) - amountPaid) - creditCents - cashDiscountCents,
           ),
       );
       const totalBalanceCents = Math.max(
@@ -896,7 +909,7 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
             0,
           ) +
             textbookFee -
-            discount,
+            discount - creditCents / 100,
         ),
       );
       breakdown.balance_cents = totalBalanceCents;
@@ -944,6 +957,8 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
         enrolment_id,
         amount_due,
         amount_paid,
+        credit_count,
+        cash_discount_cents,
         payment_date,
         follow_up_date,
         is_trial_follow_up,
@@ -985,7 +1000,8 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
       `,
       )
       .eq("Enrolment.student_id", studentId)
-      .order("payment_date", { ascending: false });
+      .order("payment_date", { ascending: false, nullsFirst: false })
+      .order("payment_id", { ascending: false });
 
     if (error) throw new Error("Failed to fetch payments: " + error.message);
 

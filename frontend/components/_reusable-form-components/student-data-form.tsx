@@ -49,6 +49,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { CreateParentDataParams } from "@/lib/api/types/person/parent";
 import { CreateStudentDataParams } from "@/lib/api/types/person/student";
 import { formatPhoneNumber, formatPhoneNumberInput } from "@/utils/phone-utils";
+import { getCurrentOrNextTerm } from "@/utils/term-selection";
 import styles from "./student-data-form.module.css";
 
 const fieldAccessibility = (
@@ -255,16 +256,7 @@ const StudentDataForm = ({
       const availableTerms = await termService.getTermsAsync();
       setTerms(availableTerms);
 
-      const today = new Date();
-      const currentOrNextTerm =
-        availableTerms.find(
-          (availableTerm) =>
-            new Date(availableTerm.start_date) <= today &&
-            new Date(availableTerm.end_date) >= today,
-        ) ??
-        availableTerms.find(
-          (availableTerm) => new Date(availableTerm.start_date) >= today,
-        );
+      const currentOrNextTerm = getCurrentOrNextTerm(availableTerms);
       setDefaultTermId(currentOrNextTerm?.term_id ?? "");
     };
 

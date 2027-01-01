@@ -10,6 +10,7 @@ import { Badge } from "../ui/badge";
 import { dateIsInThePast } from "@/utils/date-utils";
 import { DateRange } from "react-day-picker";
 import { addDays } from "date-fns/addDays";
+import { getCurrentOrNextTerm } from "@/utils/term-selection";
 
 const MIN_YEAR = parseInt(process.env.MIN_YEAR || "2024");
 const MAX_YEAR = parseInt(
@@ -28,10 +29,11 @@ interface SelectTermProps {
   onChange?: (termData: Partial<Term>) => void;
   disabled?: boolean;
   inlineDateRange?: boolean;
+  preferCurrentOrNext?: boolean;
 }
 
 const SelectTerm = (props: SelectTermProps) => {
-  const { value, onChange, disabled, inlineDateRange = false } = props;
+  const { value, onChange, disabled, inlineDateRange = false, preferCurrentOrNext = false } = props;
   const valueRef = useRef(value);
   const onChangeRef = useRef(onChange);
   valueRef.current = value;
@@ -115,7 +117,7 @@ const SelectTerm = (props: SelectTermProps) => {
 
       const selectedTerm = valueRef.current
         ? data.find((term) => term.term_id === valueRef.current)
-        : data.find(termIsCurrent);
+        : preferCurrentOrNext ? getCurrentOrNextTerm(data) : data.find(termIsCurrent);
       setSelectedYear(
         selectedTerm ? selectedTerm.year : new Date().getFullYear(),
       );
@@ -130,7 +132,7 @@ const SelectTerm = (props: SelectTermProps) => {
       );
       if (selectedTerm && !valueRef.current) onChangeRef.current?.(selectedTerm);
     });
-  }, [run]);
+  }, [run, preferCurrentOrNext]);
 
   useEffect(() => {
     const term = allTerms.find((item) => item.term_id === value);
