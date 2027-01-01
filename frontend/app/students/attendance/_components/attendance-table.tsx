@@ -28,6 +28,7 @@ import { toast } from "sonner";
 import { Check, X } from "lucide-react";
 import AttendanceGrid, { type AttendanceGridClass, type AttendanceGridStudent } from "./attendance-grid";
 import AttendanceSmsDialog from "./attendance-sms-dialog";
+import { SelectionSummary } from "@/components/selection-summary";
 
 export type AttendanceStatus = "present" | "absent" | null;
 
@@ -323,8 +324,8 @@ const AttendanceTable = ({ classData, term }: AttendanceTableProps) => {
           </div>
         )}
         toolbar={isAdmin ? (
-          <div className="flex flex-wrap items-center justify-end gap-2">
-          <span className="text-sm text-muted-foreground">{selectedStudentIds.size} selected</span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+          <SelectionSummary count={selectedStudentIds.size} onClear={() => setSelectedStudentIds(new Set())} />
           <AttendanceSmsDialog students={studentAndAttendanceMap} selectedIds={selectedStudentIds} templates={generalTemplates} templatesLoading={templatesLoading} templatesError={templatesError} termId={term?.term_id ?? ""} onSent={(sends) => setStudentSmsSends((previous) => [...previous.filter((item) => !sends.some((send) => send.student_id === item.student_id && send.term_id === item.term_id && send.template_id === item.template_id && send.phone_number === item.phone_number)), ...sends])} />
           {smsStatusError && <span className="text-sm text-destructive" role="alert">{smsStatusError}</span>}
           </div>

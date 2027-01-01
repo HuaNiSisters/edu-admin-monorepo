@@ -40,6 +40,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useTeachingTutors } from "@/hooks/use-teaching-tutors";
 import { getTutorFilterOptions } from "@/utils/tutor-filter-options";
 import type { Term } from "@/lib/api/types";
+import { SelectionSummary } from "@/components/selection-summary";
 import { SmsConfigurationError } from "@/lib/utils/sms-errors";
 
 const currency = new Intl.NumberFormat("en-AU", {
@@ -743,9 +744,7 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
               Print
             </Button>
             <div className="mt-2 flex items-center justify-between gap-3">
-              <div className="text-sm text-muted-foreground" aria-live="polite">
-                {selectedIds.size} selected
-              </div>
+              <SelectionSummary count={selectedIds.size} onClear={() => setSelectedIds(new Set())} />
               <Button
                 disabled={statusLoading || Boolean(statusError)}
                 onClick={() => setSendDialogOpen(true)}

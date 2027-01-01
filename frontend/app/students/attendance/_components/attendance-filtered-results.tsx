@@ -36,6 +36,7 @@ import AttendanceGrid, {
   type AttendanceGridWeek,
 } from "./attendance-grid";
 import AttendanceSmsDialog from "./attendance-sms-dialog";
+import { SelectionSummary } from "@/components/selection-summary";
 
 type AttendanceFilters = {
   days: string[];
@@ -448,10 +449,8 @@ const AttendanceFilteredResults = ({ classes, terms, filters }: Props) => {
           )}
           toolbar={
             isAdmin ? (
-              <div className="flex flex-wrap items-center justify-end gap-2">
-                <span className="text-sm text-muted-foreground">
-                  {selectedCount} selected
-                </span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <SelectionSummary count={selectedCount} onClear={() => setSelectedStudentIds(new Set())} />
                 <AttendanceSmsDialog
                   students={results}
                   selectedIds={selectedStudentIds}
