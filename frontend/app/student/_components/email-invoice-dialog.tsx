@@ -101,7 +101,7 @@ export default function EmailInvoiceDialog({ studentId, invoice, onClose }: Prop
 
   return (
     <Dialog open onOpenChange={open => { if (!open && !sending) onClose(); }}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto">
+      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Email Invoice</DialogTitle>
           <DialogDescription className="sr-only">
@@ -133,6 +133,22 @@ export default function EmailInvoiceDialog({ studentId, invoice, onClose }: Prop
             </fieldset>
             {!details.configured && (
               <p className="text-sm text-destructive">Gmail is not connected. Ask an administrator to complete Gmail invoice setup.</p>
+            )}
+            {details.preview && (
+              <details open className="space-y-2 border-t pt-3">
+                <summary className="cursor-pointer text-sm font-medium">Email preview</summary>
+                <p className="break-words text-sm"><strong>Subject:</strong> {details.preview.subject}</p>
+                <iframe
+                  title="Invoice email preview"
+                  srcDoc={details.preview.html}
+                  sandbox=""
+                  referrerPolicy="no-referrer"
+                  className="h-[420px] w-full rounded-md border bg-white"
+                />
+                <p className="break-all text-xs text-muted-foreground">
+                  PDF attachment: {invoiceFileName(invoice)}
+                </p>
+              </details>
             )}
             <div className="space-y-2 border-t pt-3">
               <h3 className="text-sm font-medium">Previous emails</h3>

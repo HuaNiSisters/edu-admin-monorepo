@@ -14,6 +14,7 @@ export type InvoiceEmailDetails = {
   sender: string;
   configured: boolean;
   history: InvoiceEmailHistory[];
+  preview?: { subject: string; html: string };
 };
 
 type InvoiceRequest = { studentId: string; paymentIds: number[] };

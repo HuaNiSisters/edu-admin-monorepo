@@ -1,4 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { isInvoiceEmailSummary, renderInvoiceEmail, type InvoiceEmailSummary } from "./invoice-email-template.ts";
+import { buildInvoiceEmailSummary, type InvoiceEnrolment } from "./invoice-email-summary.ts";
+import { peakInvoiceLogoBase64 } from "./peak-invoice-logo.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -24,19 +27,40 @@ function base64Utf8(value: string) {
   return btoa(binary);
 }
 
+function invoiceSubject(name: string, term: { year: number; name: number }) {
+  return `Student invoice ${term.year} Term ${term.name} - ${name}`;
+}
+
 function invoiceMessage(
   sender: string, emails: string[], name: string,
-  term: { year: number; name: number }, filename: string, pdf: string,
+  term: { year: number; name: number }, filename: string, pdf: string, summary?: InvoiceEmailSummary,
 ) {
   const boundary = `invoice_${crypto.randomUUID()}`;
-  const subject = `=?UTF-8?B?${base64Utf8(`Student invoice ${term.year} Term ${term.name} - ${name}`)}?=`;
+  const related = `related_${crypto.randomUUID()}`;
+  const alternative = `alternative_${crypto.randomUUID()}`;
+  const subject = `=?UTF-8?B?${base64Utf8(invoiceSubject(name, term))}?=`;
   const message = `Hello ${name},\n\nPlease find your invoice attached for ${term.year} Term ${term.name}.\n\nThank you,\nPEAK Tuition`;
+  const wrap = (value: string) => value.match(/.{1,76}/g) ?? [];
+  const content = summary ? [
+    `--${boundary}`, `Content-Type: multipart/related; boundary="${related}"`, "",
+    `--${related}`, `Content-Type: multipart/alternative; boundary="${alternative}"`, "",
+    `--${alternative}`, "Content-Type: text/plain; charset=UTF-8",
+    "Content-Transfer-Encoding: base64", "", ...wrap(base64Utf8(message)), "",
+    `--${alternative}`, "Content-Type: text/html; charset=UTF-8",
+    "Content-Transfer-Encoding: base64", "", ...wrap(base64Utf8(renderInvoiceEmail(name, term, summary))), "",
+    `--${alternative}--`, `--${related}`,
+    'Content-Type: image/png; name="peak-tuition-logo.png"',
+    'Content-Disposition: inline; filename="peak-tuition-logo.png"',
+    "Content-ID: <peak-invoice-logo>", "Content-Transfer-Encoding: base64", "",
+    ...wrap(peakInvoiceLogoBase64), "", `--${related}--`,
+  ] : [
+    `--${boundary}`, "Content-Type: text/plain; charset=UTF-8",
+    "Content-Transfer-Encoding: base64", "", ...wrap(base64Utf8(message)),
+  ];
   const lines = [
     `From: ${sender}`, `To: ${emails.join(", ")}`, `Subject: ${subject}`,
     "MIME-Version: 1.0", `Content-Type: multipart/mixed; boundary="${boundary}"`, "",
-    `--${boundary}`, "Content-Type: text/plain; charset=UTF-8",
-    "Content-Transfer-Encoding: base64", "",
-    ...(base64Utf8(message).match(/.{1,76}/g) ?? []), "",
+    ...content, "",
     `--${boundary}`, `Content-Type: application/pdf; name="${filename}"`,
     `Content-Disposition: attachment; filename="${filename}"`,
     "Content-Transfer-Encoding: base64", "", ...(pdf.match(/.{1,76}/g) ?? []),
@@ -85,7 +109,7 @@ Deno.serve(async (request) => {
   if (!student) return reply({ error: "Student not found." }, 404);
 
   const { data: payments, error: paymentError } = await db.from("Payment")
-    .select("payment_id,enrolment_id,receipt,payment_date,payment_type,follow_up_date,is_trial_follow_up,notes")
+    .select("payment_id,enrolment_id,receipt,payment_date,payment_type,follow_up_date,is_trial_follow_up,notes,amount_paid,credit_count,cash_discount_cents")
     .in("payment_id", paymentIds);
   if (paymentError) return reply({ error: "Could not load payments." }, 503);
   if (!payments || payments.length !== paymentIds.length) return reply({ error: "Payment not found." }, 404);
@@ -124,13 +148,34 @@ Deno.serve(async (request) => {
   const clientSecret = Deno.env.get("GMAIL_CLIENT_SECRET");
   const refreshToken = Deno.env.get("GMAIL_REFRESH_TOKEN");
   const configured = Boolean(sender && emailPattern.test(sender) && clientId && clientSecret && refreshToken);
+
+  const { data: term, error: termError } = await db.from("Term")
+    .select("year,name,start_date,end_date").eq("term_id", enrolments[0].term_id).single();
+  if (termError || !term) return reply({ error: "Could not load the invoice term." }, 503);
+  const { data: termEnrolments, error: summaryError } = await db.from("Enrolment")
+    .select("enrolment_id,class_id,status,ClassTime(day_of_week,start_time,end_time,SubjectOffering(subject_name,grade,location,price_per_term))")
+    .eq("student_id", body.studentId).eq("term_id", enrolments[0].term_id);
+  if (summaryError || !termEnrolments) return reply({ error: "Could not load invoice details." }, 503);
+  let summary: InvoiceEmailSummary;
+  try {
+    summary = buildInvoiceEmailSummary(term, payments, termEnrolments as unknown as InvoiceEnrolment[]);
+    if (!isInvoiceEmailSummary(summary)) throw new Error("Invalid summary");
+  } catch {
+    return reply({ error: "Could not prepare invoice details." }, 503);
+  }
+  const studentName = `${student.first_name} ${student.last_name}`.trim();
   if (body.action === "details") {
     const { data: history, error } = await db.from("InvoiceEmailSend")
       .select("request_id,recipients,sender,status,sent_at,created_at")
       .eq("student_id", body.studentId).overlaps("payment_ids", paymentIds)
       .order("created_at", { ascending: false });
     if (error) return reply({ error: "Could not load invoice email history. Check the database migration." }, 503);
-    return reply({ recipients, sender, configured, history });
+    const html = renderInvoiceEmail(studentName, term, summary)
+      .replace("cid:peak-invoice-logo", `data:image/png;base64,${peakInvoiceLogoBase64}`);
+    return reply({
+      recipients, sender, configured, history,
+      preview: { subject: invoiceSubject(studentName, term), html },
+    });
   }
 
   if (!configured) return reply({ error: "Gmail invoice delivery is not configured." }, 503);
@@ -148,10 +193,6 @@ Deno.serve(async (request) => {
     return reply({ error: "Recipient details changed. Reopen the invoice dialog." }, 409);
   }
   const emails = keys.map(key => allowed.get(key)!);
-
-  const { data: term, error: termError } = await db.from("Term")
-    .select("year,name").eq("term_id", enrolments[0].term_id).single();
-  if (termError || !term) return reply({ error: "Could not load the invoice term." }, 503);
 
   const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
@@ -194,8 +235,8 @@ Deno.serve(async (request) => {
       },
       body: JSON.stringify({
         raw: invoiceMessage(
-          sender, emails, `${student.first_name} ${student.last_name}`.trim(),
-          term, body.filename, body.pdfBase64,
+          sender, emails, studentName,
+          term, body.filename, body.pdfBase64, summary,
         ),
       }),
     });
