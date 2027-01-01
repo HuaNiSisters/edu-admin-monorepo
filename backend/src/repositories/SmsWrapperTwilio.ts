@@ -1,5 +1,6 @@
 import axios from "axios";
 import Twilio from "twilio";
+import { twilioRequest } from "./twilioRequest.js";
 import type {
   ISmsProvider,
   ProviderSMSTemplate,
@@ -59,10 +60,10 @@ export class SmsWrapperTwilio implements ISmsProvider {
     providerTemplateId: string,
     variableMapping: SmsTemplateVariableMapping,
   ): Promise<ProviderSMSTemplate> {
-    const response = await axios.get(
+    const response = await twilioRequest(() => axios.get(
       `${TWILIO_CONTENT_BASE_URL}/${providerTemplateId}`,
       twilioRequestOptions,
-    );
+    ));
     const numberedContent = response.data.types["twilio/text"].body as string;
     const content = numberedContent.replace(
       numericalVariableRegex,
@@ -92,7 +93,7 @@ export class SmsWrapperTwilio implements ISmsProvider {
       requestParams.content,
       variableMapping,
     );
-    const response = await axios.post(
+    const response = await twilioRequest(() => axios.post(
       TWILIO_CONTENT_BASE_URL,
       {
         friendly_name: requestParams.name,
@@ -101,7 +102,7 @@ export class SmsWrapperTwilio implements ISmsProvider {
         types: { "twilio/text": { body: numberedContent } },
       },
       twilioRequestOptions,
-    );
+    ));
     return {
       providerTemplateId: response.data.sid,
       name: response.data.friendly_name,
@@ -119,7 +120,7 @@ export class SmsWrapperTwilio implements ISmsProvider {
       requestParams.content,
       variableMapping,
     );
-    const response = await axios.put(
+    const response = await twilioRequest(() => axios.put(
       `${TWILIO_CONTENT_BASE_URL}/${providerTemplateId}`,
       {
         friendly_name: requestParams.name,
@@ -127,7 +128,7 @@ export class SmsWrapperTwilio implements ISmsProvider {
         types: { "twilio/text": { body: numberedContent } },
       },
       twilioRequestOptions,
-    );
+    ));
     return {
       providerTemplateId: response.data.sid,
       name: response.data.friendly_name,
@@ -137,10 +138,10 @@ export class SmsWrapperTwilio implements ISmsProvider {
   }
 
   async deleteSMSTemplate(providerTemplateId: string): Promise<void> {
-    await axios.delete(
+    await twilioRequest(() => axios.delete(
       `${TWILIO_CONTENT_BASE_URL}/${providerTemplateId}`,
       twilioRequestOptions,
-    );
+    ));
   }
 
   async sendSMSTemplate(
@@ -158,12 +159,12 @@ export class SmsWrapperTwilio implements ISmsProvider {
         return [number, value];
       }),
     );
-    const message = await client.messages.create({
+    const message = await twilioRequest(() => client.messages.create({
       contentSid: providerTemplateId,
       to: toPhoneNumber,
       from: TWILIO_PHONE_NUMBER,
       contentVariables: JSON.stringify(contentVariables),
-    });
+    }));
     return message.sid;
   }
 }

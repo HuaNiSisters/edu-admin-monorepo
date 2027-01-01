@@ -40,6 +40,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useTeachingTutors } from "@/hooks/use-teaching-tutors";
 import { getTutorFilterOptions } from "@/utils/tutor-filter-options";
 import type { Term } from "@/lib/api/types";
+import { SmsConfigurationError } from "@/lib/utils/sms-errors";
 
 const currency = new Intl.NumberFormat("en-AU", {
   style: "currency",
@@ -379,9 +380,9 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
             : (owingTemplates[0]?.id ?? ""),
         );
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         if (!cancelled)
-          setStatusError("Unable to load SMS templates and sent status.");
+          setStatusError(error instanceof SmsConfigurationError ? error.message : "Unable to load SMS templates and sent status.");
       })
       .finally(() => {
         if (!cancelled) setStatusLoading(false);
@@ -404,8 +405,8 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
       .then((template) => {
         if (!cancelled) setTemplateContent(template.content);
       })
-      .catch(() => {
-        if (!cancelled) setTemplateError("Unable to load this SMS template.");
+      .catch((error: unknown) => {
+        if (!cancelled) setTemplateError(error instanceof SmsConfigurationError ? error.message : "Unable to load this SMS template.");
       })
       .finally(() => {
         if (!cancelled) setTemplateLoading(false);
@@ -491,7 +492,8 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
     setSendError("");
     const failed: typeof pendingTargets = [];
     const newlyCompletedSends: OwingSmsSend[] = [];
-    for (const target of pendingTargets) {
+    let configurationError = "";
+    for (const [index, target] of pendingTargets.entries()) {
       const { owing, recipient } = target;
       const phoneNumber = recipient.phoneNumber;
       if (!phoneNumber) {
@@ -516,7 +518,12 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
           phone_number: phoneNumber,
           sent_at: new Date().toISOString(),
         });
-      } catch {
+      } catch (error: unknown) {
+        if (error instanceof SmsConfigurationError) {
+          configurationError = error.message;
+          failed.push(...pendingTargets.slice(index));
+          break;
+        }
         failed.push(target);
       }
     }
@@ -548,7 +555,7 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
     }
     if (failed.length) {
       setSendError(
-        `${failed.length} ${failed.length === 1 ? "message failed" : "messages failed"} to send. Only those recipients will be retried.`,
+        configurationError || `${failed.length} ${failed.length === 1 ? "message failed" : "messages failed"} to send. Only those recipients will be retried.`,
       );
       setSelectedIds(new Set(failed.map(({ owing }) => owing.row_key)));
     } else {
@@ -784,7 +791,7 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
               </p>
             )}
             <Select
-              disabled={isSending}
+              disabled={isSending || statusLoading || Boolean(statusError) || !templates.length}
               value={selectedTemplate}
               onValueChange={(templateId) => {
                 setTemplateContent("");
@@ -794,7 +801,7 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
               }}
             >
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="Select a template" />
+                <SelectValue placeholder={statusLoading ? "Loading templates…" : !templates.length ? "No SMS templates available" : "Select a template"} />
               </SelectTrigger>
               <SelectContent>
                 {templates.map((template) => (
@@ -807,9 +814,9 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
             {templateError && (
               <p className="text-sm text-destructive">{templateError}</p>
             )}
-            {!templates.length && !templateError && (
+            {!templates.length && !templateError && !statusLoading && !statusError && (
               <p className="text-sm text-muted-foreground">
-                No SMS templates available.
+                No owing SMS templates have been created yet.
               </p>
             )}
             {selectedTemplate && (

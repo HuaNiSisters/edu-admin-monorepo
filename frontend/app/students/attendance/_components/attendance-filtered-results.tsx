@@ -102,6 +102,8 @@ const AttendanceFilteredResults = ({ classes, terms, filters }: Props) => {
   const canEditAttendance = isAdmin || isUserReceptionist();
   const [results, setResults] = useState<Result[]>([]);
   const [templates, setTemplates] = useState<SMSTemplateSummary[]>([]);
+  const [templatesLoading, setTemplatesLoading] = useState(false);
+  const [templatesError, setTemplatesError] = useState("");
   const [studentSmsSends, setStudentSmsSends] = useState<StudentSmsSend[]>([]);
   const [selectedStudentIds, setSelectedStudentIds] = useState<Set<string>>(
     new Set(),
@@ -130,6 +132,8 @@ const AttendanceFilteredResults = ({ classes, terms, filters }: Props) => {
   useEffect(() => {
     if (!isAdmin) return;
     let cancelled = false;
+    setTemplatesLoading(true);
+    setTemplatesError("");
     smsService
       .getSMSTemplatesAsync()
       .then((items) => {
@@ -137,7 +141,10 @@ const AttendanceFilteredResults = ({ classes, terms, filters }: Props) => {
           setTemplates(items.filter((item) => item.category === "general"));
       })
       .catch(() => {
-        if (!cancelled) toast.error("Unable to load general SMS templates.");
+        if (!cancelled) setTemplatesError("Unable to load general SMS templates.");
+      })
+      .finally(() => {
+        if (!cancelled) setTemplatesLoading(false);
       });
     return () => {
       cancelled = true;
@@ -449,6 +456,8 @@ const AttendanceFilteredResults = ({ classes, terms, filters }: Props) => {
                   students={results}
                   selectedIds={selectedStudentIds}
                   templates={templates}
+                  templatesLoading={templatesLoading}
+                  templatesError={templatesError}
                   termId={filters.termId}
                   onSent={(sends) =>
                     setStudentSmsSends((previous) => [

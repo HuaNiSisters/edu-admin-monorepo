@@ -19,6 +19,8 @@ import type { FormEvent } from "react";
 import { useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { SmsConfigurationError } from "@/lib/utils/sms-errors";
+import SmsConfigurationAlert from "../_components/sms-configuration-alert";
 import SmsTemplateVariableSelector, {
   cloneTemplateContext,
   getInvalidTemplateVariables,
@@ -37,7 +39,8 @@ export default function CreateSMSTemplatePage() {
   const { run, isPending } = useAsync();
   const [templateName, setTemplateName] = useState("");
   const [content, setContent] = useState("");
-  const [category, setCategory] = useState<SmsTemplateCategory>("owing");
+  const [category, setCategory] = useState<SmsTemplateCategory>("general");
+  const [configurationError, setConfigurationError] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const sampleContext = useMemo(
     () => cloneTemplateContext(actionToSampleContext[category === "general" ? SMSAction.General : SMSAction.Owings]),
@@ -59,11 +62,21 @@ export default function CreateSMSTemplatePage() {
     if (!canSubmit) return;
 
     run(async () => {
-      const template = await smsService.createSMSTemplateAsync({
-        name: templateName.trim(),
-        content: content.trim(),
-        category,
-      });
+      setConfigurationError("");
+      let template;
+      try {
+        template = await smsService.createSMSTemplateAsync({
+          name: templateName.trim(),
+          content: content.trim(),
+          category,
+        });
+      } catch (error) {
+        if (error instanceof SmsConfigurationError) {
+          setConfigurationError(error.message);
+          return;
+        }
+        throw error;
+      }
       toast.success("SMS template created successfully", {
         position: "top-center",
       });
@@ -88,6 +101,8 @@ export default function CreateSMSTemplatePage() {
           <h1 className="text-2xl font-semibold">Create SMS template</h1>
         </div>
       </div>
+
+      <SmsConfigurationAlert message={configurationError} />
 
       <Card>
         <CardHeader></CardHeader>
@@ -120,6 +135,9 @@ export default function CreateSMSTemplatePage() {
                       <SelectItem value="general">General</SelectItem>
                     </SelectContent>
                   </Select>
+                  <p className="text-sm text-muted-foreground">
+                    General templates are available for class and attendance messages. Owing templates are available for payment reminders.
+                  </p>
                 </div>
 
                 <SmsTemplateVariableSelector
