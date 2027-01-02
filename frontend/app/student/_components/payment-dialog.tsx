@@ -84,6 +84,9 @@ const toPaymentDateValue = (date: string) => `${date}T00:00:00`;
 const isValidDateInputValue = (value: string) =>
   /^\d{4}-\d{2}-\d{2}$/.test(value) && isValid(parseISO(value));
 
+const getDefaultTrialEndDate = (startDate: string) =>
+  isValidDateInputValue(startDate) ? format(addWeeks(parseISO(startDate), 5), "yyyy-MM-dd") : "";
+
 const RequiredMark = () => (
   <span className="text-red-600" aria-hidden="true">
     *
@@ -172,6 +175,8 @@ const PaymentDialog = ({
     receipt: "",
     notes: "",
   });
+  const trialEndUsesDefault = useRef(false);
+  const otherFollowUpDate = useRef("");
   const applyCashDiscount = (enrolment: EnrolmentWithClassAndTerm) => formState.paymentType === "cash" &&
     (cashDiscounts[enrolment.class_id] ?? !isEditingPayment) && !existingCashDiscount(enrolment);
   const followUpDate = formState.followUpDate;
@@ -255,6 +260,8 @@ const PaymentDialog = ({
     if (!isOpen) return;
 
     const firstPayment = paymentRecords[0];
+    trialEndUsesDefault.current = false;
+    otherFollowUpDate.current = firstPayment?.is_trial_follow_up ? "" : firstPayment?.follow_up_date?.slice(0, 10) ?? "";
     const defaultPaymentType = firstPayment?.payment_type ?? paymentTypes[0] ?? "";
     setFormState({
       amountPaid: paymentRecords.length
@@ -728,9 +735,24 @@ const PaymentDialog = ({
               value={formState.paymentDate}
               aria-invalid={Boolean(errors.paymentDate)}
               aria-describedby={errors.paymentDate ? "payment_date_error" : undefined}
-              onChange={(event) =>
-                updateField("paymentDate", event.target.value)
-              }
+              onChange={(event) => {
+                const date = event.target.value;
+                setFormState((current) => {
+                  if (!current.isTrialFollowUp || !trialEndUsesDefault.current) {
+                    return { ...current, paymentDate: date };
+                  }
+                  const startDate = current.trialStartDate === current.paymentDate ? date : current.trialStartDate;
+                  const endDate = getDefaultTrialEndDate(startDate);
+                  return {
+                    ...current,
+                    paymentDate: date,
+                    trialStartDate: startDate,
+                    trialEndDate: endDate,
+                    followUpDate: endDate,
+                  };
+                });
+                setErrors((current) => ({ ...current, paymentDate: undefined, followUpDate: undefined, trialStartDate: undefined, trialEndDate: undefined, form: undefined }));
+              }}
             />
             {errors.paymentDate && (
               <p id="payment_date_error" className="text-sm text-red-600" role="alert">
@@ -866,16 +888,14 @@ const PaymentDialog = ({
                 disabled={readOnly}
                 onCheckedChange={(checked) => {
                   const useTrial = checked === true;
-                  const start = new Date();
-                  const endDate = format(addWeeks(start, 5), "yyyy-MM-dd");
+                  trialEndUsesDefault.current = useTrial;
                   setFormState((current) => ({
                     ...current,
                     followUpNeeded: useTrial,
                     isTrialFollowUp: useTrial,
-                    followUpDate: useTrial ? endDate : "",
-                    trialStartDate: useTrial ? format(start, "yyyy-MM-dd") : "",
-                    trialEndDate: useTrial ? endDate : "",
-                    followUpReason: "",
+                    followUpDate: useTrial ? getDefaultTrialEndDate(current.paymentDate) : "",
+                    trialStartDate: useTrial ? current.paymentDate : "",
+                    trialEndDate: useTrial ? getDefaultTrialEndDate(current.paymentDate) : "",
                   }));
                   setErrors((current) => ({ ...current, followUpDate: undefined, followUpReason: undefined, trialStartDate: undefined, trialEndDate: undefined, form: undefined }));
                 }}
@@ -888,14 +908,14 @@ const PaymentDialog = ({
                 disabled={readOnly}
                 onCheckedChange={(checked) => {
                   const useOther = checked === true;
+                  trialEndUsesDefault.current = false;
                   setFormState((current) => ({
                     ...current,
                     followUpNeeded: useOther,
                     isTrialFollowUp: false,
-                    followUpDate: current.isTrialFollowUp ? "" : current.followUpDate,
+                    followUpDate: useOther ? otherFollowUpDate.current : current.followUpDate,
                     trialStartDate: "",
                     trialEndDate: "",
-                    followUpReason: useOther ? current.followUpReason : "",
                   }));
                   setErrors((current) => ({ ...current, followUpDate: undefined, followUpReason: undefined, trialStartDate: undefined, trialEndDate: undefined, form: undefined }));
                 }}
@@ -922,7 +942,10 @@ const PaymentDialog = ({
                   className="w-auto"
                   aria-invalid={Boolean(errors.followUpDate)}
                   aria-describedby={errors.followUpDate ? "follow_up_date_error" : undefined}
-                  onChange={(event) => updateField("followUpDate", event.target.value)}
+                  onChange={(event) => {
+                    otherFollowUpDate.current = event.target.value;
+                    updateField("followUpDate", event.target.value);
+                  }}
                 />
                 {errors.followUpDate && <p id="follow_up_date_error" role="alert" className="text-sm text-red-600">{errors.followUpDate}</p>}
               </div>
@@ -938,7 +961,18 @@ const PaymentDialog = ({
                 id="trial_start_date" type="date" required value={formState.trialStartDate}
                 aria-invalid={Boolean(errors.trialStartDate)}
                 aria-describedby={errors.trialStartDate ? "trial_start_date_error" : undefined}
-                onChange={(event) => updateField("trialStartDate", event.target.value)}
+                onChange={(event) => {
+                  const startDate = event.target.value;
+                  const endDate = getDefaultTrialEndDate(startDate);
+                  trialEndUsesDefault.current = true;
+                  setFormState((current) => ({
+                    ...current,
+                    trialStartDate: startDate,
+                    trialEndDate: endDate,
+                    followUpDate: endDate,
+                  }));
+                  setErrors((current) => ({ ...current, trialStartDate: undefined, trialEndDate: undefined, followUpDate: undefined, form: undefined }));
+                }}
               />
               {errors.trialStartDate && <p id="trial_start_date_error" role="alert" className="text-sm text-red-600">{errors.trialStartDate}</p>}
             </div>
@@ -951,6 +985,7 @@ const PaymentDialog = ({
                 aria-describedby={errors.trialEndDate ? "trial_end_date_error" : undefined}
                 onChange={(event) => {
                   const date = event.target.value;
+                  trialEndUsesDefault.current = false;
                   setFormState((current) => ({ ...current, trialEndDate: date, followUpDate: date }));
                   setErrors((current) => ({ ...current, trialEndDate: undefined, followUpDate: undefined, form: undefined }));
                 }}
