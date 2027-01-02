@@ -42,6 +42,7 @@ export type PaymentFollowUpMinAggregateOutputType = {
   due_date: Date | null
   is_completed: boolean | null
   is_trial_follow_up: boolean | null
+  follow_up_reason: string | null
 }
 
 export type PaymentFollowUpMaxAggregateOutputType = {
@@ -50,6 +51,7 @@ export type PaymentFollowUpMaxAggregateOutputType = {
   due_date: Date | null
   is_completed: boolean | null
   is_trial_follow_up: boolean | null
+  follow_up_reason: string | null
 }
 
 export type PaymentFollowUpCountAggregateOutputType = {
@@ -58,6 +60,7 @@ export type PaymentFollowUpCountAggregateOutputType = {
   due_date: number
   is_completed: number
   is_trial_follow_up: number
+  follow_up_reason: number
   _all: number
 }
 
@@ -78,6 +81,7 @@ export type PaymentFollowUpMinAggregateInputType = {
   due_date?: true
   is_completed?: true
   is_trial_follow_up?: true
+  follow_up_reason?: true
 }
 
 export type PaymentFollowUpMaxAggregateInputType = {
@@ -86,6 +90,7 @@ export type PaymentFollowUpMaxAggregateInputType = {
   due_date?: true
   is_completed?: true
   is_trial_follow_up?: true
+  follow_up_reason?: true
 }
 
 export type PaymentFollowUpCountAggregateInputType = {
@@ -94,6 +99,7 @@ export type PaymentFollowUpCountAggregateInputType = {
   due_date?: true
   is_completed?: true
   is_trial_follow_up?: true
+  follow_up_reason?: true
   _all?: true
 }
 
@@ -189,6 +195,7 @@ export type PaymentFollowUpGroupByOutputType = {
   due_date: Date
   is_completed: boolean
   is_trial_follow_up: boolean
+  follow_up_reason: string | null
   _count: PaymentFollowUpCountAggregateOutputType | null
   _avg: PaymentFollowUpAvgAggregateOutputType | null
   _sum: PaymentFollowUpSumAggregateOutputType | null
@@ -220,6 +227,7 @@ export type PaymentFollowUpWhereInput = {
   due_date?: Prisma.DateTimeFilter<"PaymentFollowUp"> | Date | string
   is_completed?: Prisma.BoolFilter<"PaymentFollowUp"> | boolean
   is_trial_follow_up?: Prisma.BoolFilter<"PaymentFollowUp"> | boolean
+  follow_up_reason?: Prisma.StringNullableFilter<"PaymentFollowUp"> | string | null
   payment?: Prisma.XOR<Prisma.PaymentScalarRelationFilter, Prisma.PaymentWhereInput>
 }
 
@@ -229,6 +237,7 @@ export type PaymentFollowUpOrderByWithRelationInput = {
   due_date?: Prisma.SortOrder
   is_completed?: Prisma.SortOrder
   is_trial_follow_up?: Prisma.SortOrder
+  follow_up_reason?: Prisma.SortOrderInput | Prisma.SortOrder
   payment?: Prisma.PaymentOrderByWithRelationInput
 }
 
@@ -241,6 +250,7 @@ export type PaymentFollowUpWhereUniqueInput = Prisma.AtLeast<{
   due_date?: Prisma.DateTimeFilter<"PaymentFollowUp"> | Date | string
   is_completed?: Prisma.BoolFilter<"PaymentFollowUp"> | boolean
   is_trial_follow_up?: Prisma.BoolFilter<"PaymentFollowUp"> | boolean
+  follow_up_reason?: Prisma.StringNullableFilter<"PaymentFollowUp"> | string | null
   payment?: Prisma.XOR<Prisma.PaymentScalarRelationFilter, Prisma.PaymentWhereInput>
 }, "follow_up_id">
 
@@ -250,6 +260,7 @@ export type PaymentFollowUpOrderByWithAggregationInput = {
   due_date?: Prisma.SortOrder
   is_completed?: Prisma.SortOrder
   is_trial_follow_up?: Prisma.SortOrder
+  follow_up_reason?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.PaymentFollowUpCountOrderByAggregateInput
   _avg?: Prisma.PaymentFollowUpAvgOrderByAggregateInput
   _max?: Prisma.PaymentFollowUpMaxOrderByAggregateInput
@@ -266,12 +277,14 @@ export type PaymentFollowUpScalarWhereWithAggregatesInput = {
   due_date?: Prisma.DateTimeWithAggregatesFilter<"PaymentFollowUp"> | Date | string
   is_completed?: Prisma.BoolWithAggregatesFilter<"PaymentFollowUp"> | boolean
   is_trial_follow_up?: Prisma.BoolWithAggregatesFilter<"PaymentFollowUp"> | boolean
+  follow_up_reason?: Prisma.StringNullableWithAggregatesFilter<"PaymentFollowUp"> | string | null
 }
 
 export type PaymentFollowUpCreateInput = {
   due_date: Date | string
   is_completed?: boolean
   is_trial_follow_up?: boolean
+  follow_up_reason?: string | null
   payment: Prisma.PaymentCreateNestedOneWithoutFollowUpsInput
 }
 
@@ -281,12 +294,14 @@ export type PaymentFollowUpUncheckedCreateInput = {
   due_date: Date | string
   is_completed?: boolean
   is_trial_follow_up?: boolean
+  follow_up_reason?: string | null
 }
 
 export type PaymentFollowUpUpdateInput = {
   due_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   is_completed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   is_trial_follow_up?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  follow_up_reason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   payment?: Prisma.PaymentUpdateOneRequiredWithoutFollowUpsNestedInput
 }
 
@@ -296,6 +311,7 @@ export type PaymentFollowUpUncheckedUpdateInput = {
   due_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   is_completed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   is_trial_follow_up?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  follow_up_reason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type PaymentFollowUpCreateManyInput = {
@@ -304,12 +320,14 @@ export type PaymentFollowUpCreateManyInput = {
   due_date: Date | string
   is_completed?: boolean
   is_trial_follow_up?: boolean
+  follow_up_reason?: string | null
 }
 
 export type PaymentFollowUpUpdateManyMutationInput = {
   due_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   is_completed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   is_trial_follow_up?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  follow_up_reason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type PaymentFollowUpUncheckedUpdateManyInput = {
@@ -318,6 +336,7 @@ export type PaymentFollowUpUncheckedUpdateManyInput = {
   due_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   is_completed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   is_trial_follow_up?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  follow_up_reason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type PaymentFollowUpListRelationFilter = {
@@ -336,6 +355,7 @@ export type PaymentFollowUpCountOrderByAggregateInput = {
   due_date?: Prisma.SortOrder
   is_completed?: Prisma.SortOrder
   is_trial_follow_up?: Prisma.SortOrder
+  follow_up_reason?: Prisma.SortOrder
 }
 
 export type PaymentFollowUpAvgOrderByAggregateInput = {
@@ -349,6 +369,7 @@ export type PaymentFollowUpMaxOrderByAggregateInput = {
   due_date?: Prisma.SortOrder
   is_completed?: Prisma.SortOrder
   is_trial_follow_up?: Prisma.SortOrder
+  follow_up_reason?: Prisma.SortOrder
 }
 
 export type PaymentFollowUpMinOrderByAggregateInput = {
@@ -357,6 +378,7 @@ export type PaymentFollowUpMinOrderByAggregateInput = {
   due_date?: Prisma.SortOrder
   is_completed?: Prisma.SortOrder
   is_trial_follow_up?: Prisma.SortOrder
+  follow_up_reason?: Prisma.SortOrder
 }
 
 export type PaymentFollowUpSumOrderByAggregateInput = {
@@ -410,6 +432,7 @@ export type PaymentFollowUpCreateWithoutPaymentInput = {
   due_date: Date | string
   is_completed?: boolean
   is_trial_follow_up?: boolean
+  follow_up_reason?: string | null
 }
 
 export type PaymentFollowUpUncheckedCreateWithoutPaymentInput = {
@@ -417,6 +440,7 @@ export type PaymentFollowUpUncheckedCreateWithoutPaymentInput = {
   due_date: Date | string
   is_completed?: boolean
   is_trial_follow_up?: boolean
+  follow_up_reason?: string | null
 }
 
 export type PaymentFollowUpCreateOrConnectWithoutPaymentInput = {
@@ -454,6 +478,7 @@ export type PaymentFollowUpScalarWhereInput = {
   due_date?: Prisma.DateTimeFilter<"PaymentFollowUp"> | Date | string
   is_completed?: Prisma.BoolFilter<"PaymentFollowUp"> | boolean
   is_trial_follow_up?: Prisma.BoolFilter<"PaymentFollowUp"> | boolean
+  follow_up_reason?: Prisma.StringNullableFilter<"PaymentFollowUp"> | string | null
 }
 
 export type PaymentFollowUpCreateManyPaymentInput = {
@@ -461,12 +486,14 @@ export type PaymentFollowUpCreateManyPaymentInput = {
   due_date: Date | string
   is_completed?: boolean
   is_trial_follow_up?: boolean
+  follow_up_reason?: string | null
 }
 
 export type PaymentFollowUpUpdateWithoutPaymentInput = {
   due_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   is_completed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   is_trial_follow_up?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  follow_up_reason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type PaymentFollowUpUncheckedUpdateWithoutPaymentInput = {
@@ -474,6 +501,7 @@ export type PaymentFollowUpUncheckedUpdateWithoutPaymentInput = {
   due_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   is_completed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   is_trial_follow_up?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  follow_up_reason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type PaymentFollowUpUncheckedUpdateManyWithoutPaymentInput = {
@@ -481,6 +509,7 @@ export type PaymentFollowUpUncheckedUpdateManyWithoutPaymentInput = {
   due_date?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   is_completed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   is_trial_follow_up?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  follow_up_reason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 
@@ -491,6 +520,7 @@ export type PaymentFollowUpSelect<ExtArgs extends runtime.Types.Extensions.Inter
   due_date?: boolean
   is_completed?: boolean
   is_trial_follow_up?: boolean
+  follow_up_reason?: boolean
   payment?: boolean | Prisma.PaymentDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["paymentFollowUp"]>
 
@@ -500,6 +530,7 @@ export type PaymentFollowUpSelectCreateManyAndReturn<ExtArgs extends runtime.Typ
   due_date?: boolean
   is_completed?: boolean
   is_trial_follow_up?: boolean
+  follow_up_reason?: boolean
   payment?: boolean | Prisma.PaymentDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["paymentFollowUp"]>
 
@@ -509,6 +540,7 @@ export type PaymentFollowUpSelectUpdateManyAndReturn<ExtArgs extends runtime.Typ
   due_date?: boolean
   is_completed?: boolean
   is_trial_follow_up?: boolean
+  follow_up_reason?: boolean
   payment?: boolean | Prisma.PaymentDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["paymentFollowUp"]>
 
@@ -518,9 +550,10 @@ export type PaymentFollowUpSelectScalar = {
   due_date?: boolean
   is_completed?: boolean
   is_trial_follow_up?: boolean
+  follow_up_reason?: boolean
 }
 
-export type PaymentFollowUpOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"follow_up_id" | "payment_id" | "due_date" | "is_completed" | "is_trial_follow_up", ExtArgs["result"]["paymentFollowUp"]>
+export type PaymentFollowUpOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"follow_up_id" | "payment_id" | "due_date" | "is_completed" | "is_trial_follow_up" | "follow_up_reason", ExtArgs["result"]["paymentFollowUp"]>
 export type PaymentFollowUpInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   payment?: boolean | Prisma.PaymentDefaultArgs<ExtArgs>
 }
@@ -542,6 +575,7 @@ export type $PaymentFollowUpPayload<ExtArgs extends runtime.Types.Extensions.Int
     due_date: Date
     is_completed: boolean
     is_trial_follow_up: boolean
+    follow_up_reason: string | null
   }, ExtArgs["result"]["paymentFollowUp"]>
   composites: {}
 }
@@ -971,6 +1005,7 @@ export interface PaymentFollowUpFieldRefs {
   readonly due_date: Prisma.FieldRef<"PaymentFollowUp", 'DateTime'>
   readonly is_completed: Prisma.FieldRef<"PaymentFollowUp", 'Boolean'>
   readonly is_trial_follow_up: Prisma.FieldRef<"PaymentFollowUp", 'Boolean'>
+  readonly follow_up_reason: Prisma.FieldRef<"PaymentFollowUp", 'String'>
 }
     
 

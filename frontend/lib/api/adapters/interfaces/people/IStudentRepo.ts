@@ -17,6 +17,8 @@ interface IStudentRepo {
   ) => Promise<StudentInfo>;
   getStudentByIdAsync: (id: string) => Promise<StudentWithTrialStatus>;
   searchStudentsAsync: (query: string, statusFilter: StatusFilter | 'all') => Promise<SearchStudentsResponse>;
+  searchSchoolsAsync: (query: string) => Promise<string[]>;
+  searchSuburbsAsync: (query: string) => Promise<string[]>;
   getStatusesAsync: () => Promise<GetStatusesResponse>;
 }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { VisibilityState } from "@tanstack/react-table";
 import { PaymentWithDetails } from "@/lib/api/types";
 import { createPaymentColumns, type PaymentListRow } from "./payments-columns";
@@ -13,6 +14,7 @@ type PaymentsListProps = {
 };
 
 const PaymentsList = ({ payments, paymentFilters }: PaymentsListProps) => {
+  const router = useRouter();
   const {
     columnFilters,
     setColumnFilters,
@@ -96,6 +98,9 @@ const PaymentsList = ({ payments, paymentFilters }: PaymentsListProps) => {
       <DataTable
         columns={columns}
         data={visiblePaymentGroups}
+        onRowClick={(row) => {
+          if (row.student_id) router.push(`/student/${row.student_id}`);
+        }}
         columnFilters={columnFilters}
         setColumnFilters={setColumnFilters}
         columnVisibility={columnVisibility}

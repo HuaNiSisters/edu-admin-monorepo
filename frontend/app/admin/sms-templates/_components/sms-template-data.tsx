@@ -18,7 +18,8 @@ import SmsTemplateVariableSelector, {
   type SmsTemplateContext,
 } from "./sms-template-variable-selector";
 import type { SmsTemplateCategory } from "@/lib/api/types/sms";
-import { formatPhoneNumberInput, toSmsPhoneNumber } from "@/utils/phone-utils";
+import { hasTenPhoneDigits, toSmsPhoneNumber } from "@/utils/phone-utils";
+import { PhoneNumberInput } from "@/components/ui/phone-number-input";
 import {
   Select,
   SelectContent,
@@ -48,6 +49,9 @@ const SMSTemplateData = ({
   const [templateName, setTemplateName] = useState("");
   const [category, setCategory] = useState<SmsTemplateCategory>("owing");
   const [toTestPhoneNumber, setToTestPhoneNumber] = useState("");
+  const [testPhoneTouched, setTestPhoneTouched] = useState(false);
+  const testPhoneError = testPhoneTouched && hasTenPhoneDigits(toTestPhoneNumber) && !toSmsPhoneNumber(toTestPhoneNumber)
+    ? "Enter a valid Australian mobile number." : undefined;
   const [configurationError, setConfigurationError] = useState("");
   const [loaded, setLoaded] = useState(false);
 
@@ -121,8 +125,9 @@ const SMSTemplateData = ({
   }
 
   function sendTestSMS() {
+    setTestPhoneTouched(true);
     const phoneNumber = toSmsPhoneNumber(toTestPhoneNumber);
-    if (!phoneNumber) {
+    if (!hasTenPhoneDigits(toTestPhoneNumber) || !phoneNumber) {
       toast.error("Enter a valid Australian mobile number.");
       return;
     }
@@ -240,16 +245,14 @@ const SMSTemplateData = ({
               >
                 Send test SMS to
               </label>
-              <Input
+              <PhoneNumberInput
                 id="test-phone-number"
-                type="tel"
-                inputMode="numeric"
-                maxLength={12}
+                required
                 placeholder="Enter phone number"
                 value={toTestPhoneNumber}
-                onChange={(event) =>
-                  setToTestPhoneNumber(formatPhoneNumberInput(event.target.value))
-                }
+                onBlur={() => setTestPhoneTouched(true)}
+                onValueChange={setToTestPhoneNumber}
+                error={testPhoneError}
               />
             </div>
             <Button onClick={sendTestSMS} disabled={!loaded || !toTestPhoneNumber.trim()}>

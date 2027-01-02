@@ -127,9 +127,16 @@ export function DataTable<TData, TValue>({
                   <TableRow
                     data-state={row.getIsSelected() && "selected"}
                     onClick={() => onRowClick?.(row.original)}
+                    tabIndex={onRowClick ? 0 : undefined}
+                    onKeyDown={onRowClick ? (event) => {
+                      if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
+                        event.preventDefault();
+                        onRowClick(row.original);
+                      }
+                    } : undefined}
                     className={
                       onRowClick
-                        ? "cursor-pointer [&:has([data-row-hover-ignore]:hover)]:hover:bg-transparent"
+                        ? "cursor-pointer focus-visible:outline-2 focus-visible:outline-ring [&:has([data-row-hover-ignore]:hover)]:hover:bg-transparent"
                         : "cursor-default hover:bg-transparent"
                     }
                   >

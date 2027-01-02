@@ -52,6 +52,7 @@ export const AnyNull = runtime.AnyNull
 
 export const ModelName = {
   Student: 'Student',
+  InvoiceEmailSend: 'InvoiceEmailSend',
   Parent: 'Parent',
   StudentParent: 'StudentParent',
   Tutor: 'Tutor',
@@ -104,6 +105,24 @@ export const StudentScalarFieldEnum = {
 } as const
 
 export type StudentScalarFieldEnum = (typeof StudentScalarFieldEnum)[keyof typeof StudentScalarFieldEnum]
+
+
+export const InvoiceEmailSendScalarFieldEnum = {
+  request_id: 'request_id',
+  student_id: 'student_id',
+  payment_ids: 'payment_ids',
+  term_id: 'term_id',
+  kind: 'kind',
+  recipients: 'recipients',
+  sender: 'sender',
+  status: 'status',
+  created_by: 'created_by',
+  created_at: 'created_at',
+  sent_at: 'sent_at',
+  provider_id: 'provider_id'
+} as const
+
+export type InvoiceEmailSendScalarFieldEnum = (typeof InvoiceEmailSendScalarFieldEnum)[keyof typeof InvoiceEmailSendScalarFieldEnum]
 
 
 export const ParentScalarFieldEnum = {
@@ -225,9 +244,14 @@ export const PaymentScalarFieldEnum = {
   enrolment_id: 'enrolment_id',
   amount_due: 'amount_due',
   amount_paid: 'amount_paid',
+  credit_count: 'credit_count',
+  cash_discount_cents: 'cash_discount_cents',
   payment_date: 'payment_date',
   follow_up_date: 'follow_up_date',
   is_trial_follow_up: 'is_trial_follow_up',
+  trial_start_date: 'trial_start_date',
+  trial_end_date: 'trial_end_date',
+  follow_up_reason: 'follow_up_reason',
   payment_type: 'payment_type',
   status: 'status',
   receipt: 'receipt',
@@ -242,7 +266,8 @@ export const PaymentFollowUpScalarFieldEnum = {
   payment_id: 'payment_id',
   due_date: 'due_date',
   is_completed: 'is_completed',
-  is_trial_follow_up: 'is_trial_follow_up'
+  is_trial_follow_up: 'is_trial_follow_up',
+  follow_up_reason: 'follow_up_reason'
 } as const
 
 export type PaymentFollowUpScalarFieldEnum = (typeof PaymentFollowUpScalarFieldEnum)[keyof typeof PaymentFollowUpScalarFieldEnum]
