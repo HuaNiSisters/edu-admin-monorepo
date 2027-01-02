@@ -4,3 +4,5 @@ dist/
 .temp/
 /generated/prisma
 prisma/typeboxed/
+.vercel
+.env*

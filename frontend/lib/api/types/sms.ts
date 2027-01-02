@@ -2,6 +2,7 @@
 
 // TO BE SHARED
 export type SmsTemplateCategory = "owing" | "general";
+export type SmsSendMode = { mock: boolean; sender: string | null };
 
 export interface GetSMSTemplateResponse {
   id: string;

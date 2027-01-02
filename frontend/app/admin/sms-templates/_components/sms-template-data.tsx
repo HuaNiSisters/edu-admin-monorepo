@@ -8,6 +8,8 @@ import { smsService } from "@/lib/services";
 import { actionToSampleContext, SMSAction } from "@/types/smsActions";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { SmsConfigurationError } from "@/lib/utils/sms-errors";
+import SmsConfigurationAlert from "./sms-configuration-alert";
 import SmsTemplateVariableSelector, {
   cloneTemplateContext,
   getContextValue,
@@ -46,6 +48,8 @@ const SMSTemplateData = ({
   const [templateName, setTemplateName] = useState("");
   const [category, setCategory] = useState<SmsTemplateCategory>("owing");
   const [toTestPhoneNumber, setToTestPhoneNumber] = useState("");
+  const [configurationError, setConfigurationError] = useState("");
+  const [loaded, setLoaded] = useState(false);
 
   const templateVariables = useMemo(
     () => getTemplateVariables(content),
@@ -61,12 +65,34 @@ const SMSTemplateData = ({
       : "";
 
   useEffect(() => {
+    let cancelled = false;
+    setLoaded(false);
+    setConfigurationError("");
     smsService.getSMSTemplateByIdAsync(templateId).then((template) => {
+      if (cancelled) return;
       setTemplateName(template.name);
       setContent(template.content);
       setCategory(template.category);
+      setLoaded(true);
+    }).catch((error: unknown) => {
+      if (cancelled) return;
+      if (error instanceof SmsConfigurationError) setConfigurationError(error.message);
+      else toast.error("Unable to load this SMS template.");
     });
+    return () => { cancelled = true; };
   }, [smsAction, templateId]);
+
+  function runSmsAction(action: () => Promise<void>) {
+    run(async () => {
+      setConfigurationError("");
+      try {
+        await action();
+      } catch (error) {
+        if (error instanceof SmsConfigurationError) setConfigurationError(error.message);
+        else throw error;
+      }
+    });
+  }
 
   useEffect(() => {
     const action = category === "general" ? SMSAction.General : SMSAction.Owings;
@@ -74,7 +100,7 @@ const SMSTemplateData = ({
   }, [category]);
 
   function saveTemplate() {
-    run(async () => {
+    runSmsAction(async () => {
       if (!templateName.trim()) {
         throw new Error("Please provide a template name before saving.");
       }
@@ -108,7 +134,7 @@ const SMSTemplateData = ({
       ]),
     );
 
-    run(async () => {
+    runSmsAction(async () => {
       await smsService.sendSMSTemplateAsync(
         templateId,
         phoneNumber,
@@ -121,6 +147,8 @@ const SMSTemplateData = ({
   }
 
   return (
+    <>
+    <div className="mb-4"><SmsConfigurationAlert message={configurationError} /></div>
     <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <div className="min-w-0 space-y-6">
         <div className="space-y-2">
@@ -152,6 +180,9 @@ const SMSTemplateData = ({
               <SelectItem value="general">General</SelectItem>
             </SelectContent>
           </Select>
+          <p className="text-sm text-muted-foreground">
+            General templates are available for class and attendance messages. Owing templates are available for payment reminders.
+          </p>
         </div>
         <SmsTemplateVariableSelector
           textareaRef={textareaRef}
@@ -195,7 +226,7 @@ const SMSTemplateData = ({
           <div className="flex justify-end">
             <Button
               onClick={saveTemplate}
-              disabled={!templateName.trim() || Boolean(validationError)}
+              disabled={!loaded || !templateName.trim() || Boolean(validationError)}
             >
               Save template
             </Button>
@@ -221,13 +252,14 @@ const SMSTemplateData = ({
                 }
               />
             </div>
-            <Button onClick={sendTestSMS} disabled={!toTestPhoneNumber.trim()}>
+            <Button onClick={sendTestSMS} disabled={!loaded || !toTestPhoneNumber.trim()}>
               Send Test SMS
             </Button>
           </div>
         )}
       </div>
     </div>
+    </>
   );
 };
 

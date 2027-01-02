@@ -7,18 +7,18 @@ import type {
   SmsTemplateCategory,
 } from "../interfaces/ISmsWrapper.js";
 import { SmsTemplateRepositoryPrisma } from "../repositories/SmsTemplateRepositoryPrisma.js";
-import { SmsWrapperTwilio } from "../repositories/SmsWrapperTwilio.js";
+import { SmsWrapperTwilio, TWILIO_PHONE_NUMBER } from "../repositories/SmsWrapperTwilio.js";
 
 const smsTemplateRepository = new SmsTemplateRepositoryPrisma();
 const providers: ISmsProvider[] = [new SmsWrapperTwilio()];
 const defaultProviderName = process.env.SMS_PROVIDER || "twilio";
 
-function getSmsSendMode(): { mock: boolean } {
+function getSmsSendMode(): { mock: boolean; sender: string | null } {
   const mock = process.env.SMS_MOCK_SEND === "true";
   if (mock && process.env.NODE_ENV === "production") {
     throw new Error("SMS_MOCK_SEND must be disabled in production");
   }
-  return { mock };
+  return { mock, sender: mock ? null : TWILIO_PHONE_NUMBER || null };
 }
 
 function getProvider(providerName: string): ISmsProvider {
