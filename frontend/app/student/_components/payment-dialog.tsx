@@ -46,6 +46,9 @@ type PaymentDialogProps = {
   isOpen: boolean;
   payment?: PaymentWithDetails | null;
   paymentGroup?: PaymentWithDetails[];
+  readOnly?: boolean;
+  onEdit?: () => void;
+  onCloseAutoFocus?: (event: Event) => void;
   onClose: () => void;
   onSaved: () => void;
 };
@@ -93,6 +96,9 @@ const PaymentDialog = ({
   isOpen,
   payment,
   paymentGroup,
+  readOnly = false,
+  onEdit,
+  onCloseAutoFocus,
   onClose,
   onSaved,
 }: PaymentDialogProps) => {
@@ -576,6 +582,7 @@ const PaymentDialog = ({
   };
 
   const savePayment = async () => {
+    if (readOnly) return;
     if (saving.current) return;
     saving.current = true;
     setIsSaving(true);
@@ -590,15 +597,17 @@ const PaymentDialog = ({
   return (
     <ReusableDialog
       isOpen={isOpen}
-      title={isEditingPayment ? "Edit payment" : "Add payment"}
+      title={readOnly ? "Payment details" : isEditingPayment ? "Edit payment" : "Add payment"}
       onClose={onClose}
       onCancel={onClose}
-      onConfirm={savePayment}
-      confirmDisabled={isSaving || optionsLoading || Boolean(optionsError)}
+      onConfirm={readOnly ? () => onEdit?.() : savePayment}
+      onCloseAutoFocus={onCloseAutoFocus}
+      confirmDisabled={!readOnly && (isSaving || optionsLoading || Boolean(optionsError))}
       contentClassName="max-h-[90dvh] overflow-y-auto"
-      confirmText={isEditingPayment ? "Save Payment" : "Add Payment"}
+      cancelText={readOnly ? "Close" : "Cancel"}
+      confirmText={readOnly ? "Edit" : isEditingPayment ? "Save Payment" : "Add Payment"}
     >
-      <div className="grid gap-4">
+      <fieldset disabled={readOnly} className="grid min-w-0 gap-4">
         {errors.form && (
           <p className="text-sm text-red-600" role="alert">
             {errors.form}
@@ -611,7 +620,7 @@ const PaymentDialog = ({
           <Select
             value={selectedTermId}
             onValueChange={selectTerm}
-            disabled={isEditingPayment || optionsLoading || Boolean(optionsError)}
+            disabled={readOnly || isEditingPayment || optionsLoading || Boolean(optionsError)}
           >
             <SelectTrigger className="w-full">
               <SelectValue />
@@ -660,7 +669,7 @@ const PaymentDialog = ({
                 >
                   <Checkbox
                     checked={selectedClassIds.includes(classId)}
-                    disabled={isEditingPayment}
+                    disabled={readOnly || isEditingPayment}
                     onCheckedChange={(checked) =>
                       toggleEnrolment(classId, checked === true)
                     }
@@ -735,6 +744,7 @@ const PaymentDialog = ({
             </Label>
             <Select
               value={formState.paymentType}
+              disabled={readOnly}
               onValueChange={(value: PaymentType) =>
                 updateField("paymentType", value)
               }
@@ -788,7 +798,7 @@ const PaymentDialog = ({
                   </div>
                   <Select
                     value={String(eligible ? creditCounts[enrolment.class_id] ?? 0 : 0)}
-                    disabled={!eligible}
+                    disabled={readOnly || !eligible}
                     onValueChange={(value) => setCreditCounts((current) => ({ ...current, [enrolment.class_id]: Number(value) }))}
                   >
                     <SelectTrigger className="w-32" aria-label={`Credits for ${offering.subject_name} at ${campus}`}>
@@ -812,7 +822,7 @@ const PaymentDialog = ({
                   <label className="flex items-center gap-2">
                     <Checkbox
                       checked={existingCashDiscount(enrolment) || (cashDiscounts[enrolment.class_id] ?? !isEditingPayment)}
-                      disabled={existingCashDiscount(enrolment)}
+                      disabled={readOnly || existingCashDiscount(enrolment)}
                       onCheckedChange={(checked) => setCashDiscounts((current) => ({ ...current, [enrolment.class_id]: checked === true }))}
                     />
                     <span>
@@ -853,6 +863,7 @@ const PaymentDialog = ({
             <label className="flex items-center gap-2 text-sm">
               <Checkbox
                 checked={formState.followUpNeeded && formState.isTrialFollowUp}
+                disabled={readOnly}
                 onCheckedChange={(checked) => {
                   const useTrial = checked === true;
                   const start = new Date();
@@ -874,6 +885,7 @@ const PaymentDialog = ({
             <label className="flex items-center gap-2 text-sm">
               <Checkbox
                 checked={formState.followUpNeeded && !formState.isTrialFollowUp}
+                disabled={readOnly}
                 onCheckedChange={(checked) => {
                   const useOther = checked === true;
                   setFormState((current) => ({
@@ -956,7 +968,7 @@ const PaymentDialog = ({
             onChange={(event) => updateField("notes", event.target.value)}
           />
         </div>
-      </div>
+      </fieldset>
     </ReusableDialog>
   );
 };

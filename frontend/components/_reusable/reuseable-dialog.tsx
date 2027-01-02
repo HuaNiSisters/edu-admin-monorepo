@@ -23,6 +23,7 @@ interface ReusableDialogProps extends React.PropsWithChildren {
   confirmDisabled?: boolean;
   contentClassName?: string;
   focusTitleOnOpen?: boolean;
+  onCloseAutoFocus?: (event: Event) => void;
 }
 
 export const ReusableDialog = ({
@@ -38,6 +39,7 @@ export const ReusableDialog = ({
   confirmDisabled = false,
   contentClassName,
   focusTitleOnOpen = false,
+  onCloseAutoFocus,
   children,
 }: ReusableDialogProps) => {
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -47,6 +49,7 @@ export const ReusableDialog = ({
       <DialogContent
         showCloseButton={canClose}
         className={contentClassName}
+        onCloseAutoFocus={onCloseAutoFocus}
         onOpenAutoFocus={focusTitleOnOpen ? (event) => {
           if (titleRef.current) {
             event.preventDefault();
