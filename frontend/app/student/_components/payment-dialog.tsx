@@ -55,7 +55,6 @@ type PaymentFormState = {
   paymentDate: string;
   followUpNeeded: boolean;
   followUpDate: string;
-  useTrialFollowUp: boolean;
   isTrialFollowUp: boolean;
   paymentType: PaymentType | "";
   receipt: string;
@@ -113,12 +112,6 @@ const PaymentDialog = ({
   const selectedTerm = availableTerms.find(
     (availableTerm) => availableTerm.term_id === selectedTermId,
   );
-  const trialFollowUpDate = selectedTerm
-    ? format(
-        addWeeks(parseISO(selectedTerm.start_date.slice(0, 10)), 5),
-        "yyyy-MM-dd",
-      )
-    : "";
   const [selectedClassIds, setSelectedClassIds] = useState<string[]>(() =>
     enrolments.map((enrolment) => enrolment.class_id),
   );
@@ -162,7 +155,6 @@ const PaymentDialog = ({
     paymentDate: toDateInputValue(),
     followUpNeeded: false,
     followUpDate: "",
-    useTrialFollowUp: false,
     isTrialFollowUp: false,
     paymentType: "",
     receipt: "",
@@ -170,9 +162,7 @@ const PaymentDialog = ({
   });
   const applyCashDiscount = (enrolment: EnrolmentWithClassAndTerm) => formState.paymentType === "cash" &&
     (cashDiscounts[enrolment.class_id] ?? !isEditingPayment) && !existingCashDiscount(enrolment);
-  const followUpDate = formState.useTrialFollowUp
-    ? trialFollowUpDate
-    : formState.followUpDate;
+  const followUpDate = formState.followUpDate;
   const saving = useRef(false);
   const [isSaving, setIsSaving] = useState(false);
   const [errors, setErrors] = useState<PaymentDialogErrors>({});
@@ -261,7 +251,6 @@ const PaymentDialog = ({
       paymentDate: toDateInputValue(firstPayment?.payment_date),
       followUpNeeded: Boolean(firstPayment?.follow_up_date),
       followUpDate: firstPayment?.follow_up_date ?? "",
-      useTrialFollowUp: false,
       isTrialFollowUp: Boolean(firstPayment?.is_trial_follow_up),
       paymentType: defaultPaymentType,
       receipt: firstPayment?.receipt ?? "",
@@ -856,28 +845,32 @@ const PaymentDialog = ({
                 aria-invalid={Boolean(errors.followUpDate)}
                 aria-describedby={errors.followUpDate ? "follow_up_date_error" : undefined}
                 onChange={(event) => {
-                  updateField("followUpDate", event.target.value);
-                  updateField("useTrialFollowUp", false);
-                }}
-              />
-              <Button
-                type="button"
-                aria-pressed={formState.isTrialFollowUp}
-                variant={formState.isTrialFollowUp ? "secondary" : "outline"}
-                disabled={!trialFollowUpDate && !formState.isTrialFollowUp}
-                onClick={() => {
-                  const useTrial = !formState.isTrialFollowUp;
+                  const date = event.target.value;
                   setFormState((current) => ({
                     ...current,
-                    isTrialFollowUp: useTrial,
-                    useTrialFollowUp: useTrial,
-                    followUpDate,
+                    followUpDate: date,
+                    isTrialFollowUp: false,
                   }));
                   setErrors((current) => ({ ...current, followUpDate: undefined, form: undefined }));
                 }}
-              >
+              />
+              <label className="flex items-center gap-2 text-sm">
+                <Checkbox
+                  checked={formState.isTrialFollowUp}
+                  onCheckedChange={(checked) => {
+                    const useTrial = checked === true;
+                    setFormState((current) => ({
+                      ...current,
+                      isTrialFollowUp: useTrial,
+                      followUpDate: useTrial
+                        ? format(addWeeks(new Date(), 5), "yyyy-MM-dd")
+                        : current.followUpDate,
+                    }));
+                    setErrors((current) => ({ ...current, followUpDate: undefined, form: undefined }));
+                  }}
+                />
                 5-week trial
-              </Button>
+              </label>
             </div>
             {errors.followUpDate && (
               <p id="follow_up_date_error" className="text-sm text-red-600" role="alert">
