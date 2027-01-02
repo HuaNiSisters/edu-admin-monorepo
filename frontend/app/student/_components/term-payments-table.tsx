@@ -29,7 +29,7 @@ import { formatDate } from "@/utils/date-utils";
 import { formatCurrency } from "@/utils/currency-utils";
 import { getTermFeeInCents } from "@/utils/term-fees";
 import { BIOLOGY_TEXTBOOK_FEE_CENTS, getTextbookFeeEnrolmentId } from "@/utils/textbook-fees";
-import { downloadStudentInvoice } from "@/lib/utils/student-invoice";
+import EmailInvoiceDialog from "./email-invoice-dialog";
 import StudentAttendanceGrid from "./student-attendance-grid";
 import AddPaymentButton from "./add-payment-button";
 import {
@@ -108,6 +108,7 @@ function groupPaymentRecords(
 }
 
 const TermPaymentsTable = ({
+  studentId,
   term,
   enrolments,
   payments,
@@ -120,6 +121,7 @@ const TermPaymentsTable = ({
   const [paymentGroupToDelete, setPaymentGroupToDelete] =
     useState<PaymentDisplayGroup | null>(null);
   const [isDeletingPayment, setIsDeletingPayment] = useState(false);
+  const [invoiceGroup, setInvoiceGroup] = useState<PaymentDisplayGroup | null>(null);
   const deletePaymentTrigger = useRef<HTMLButtonElement>(null);
   const [enrolmentToDelete, setEnrolmentToDelete] =
     useState<EnrolmentWithClassAndTerm | null>(null);
@@ -149,27 +151,6 @@ const TermPaymentsTable = ({
     setPaymentGroupToDelete(null);
     toast.success("Payment deleted.");
     onChange();
-  };
-
-  const downloadInvoice = async (group: PaymentDisplayGroup) => {
-    try {
-      const enrolmentIds = new Set(
-        group.records.map(({ enrolment_id }) => enrolment_id),
-      );
-      await downloadStudentInvoice({
-        payment: group.payment,
-        paymentRecords: group.records,
-        termEnrolments: enrolments,
-        term,
-        enrolments: enrolments.filter(({ enrolment_id }) =>
-          enrolmentIds.has(enrolment_id),
-        ),
-      });
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "Failed to download invoice.",
-      );
-    }
   };
 
   const requestDeleteEnrolment = (enrolment: EnrolmentWithClassAndTerm) => {
@@ -259,7 +240,7 @@ const TermPaymentsTable = ({
     textbookFee: enrolment.class_id === textbookClassId ? BIOLOGY_TEXTBOOK_FEE_CENTS / 100 : 0,
   }));
 
-  const paymentColumns: ReusableTableColumn<PaymentDisplayGroup>[] = [
+  const paymentColumns: ReusableTableColumn<PaymentDisplayGroup>[] = ([
     {
       key: "date_paid",
       header: "Date Paid",
@@ -320,9 +301,10 @@ const TermPaymentsTable = ({
           <Button
             className="bg-lime-600 text-white hover:bg-lime-700"
             size="icon"
-            onClick={() => downloadInvoice(group)}
-            aria-label="Download PDF invoice"
-            title="Download PDF invoice"
+            disabled={group.payment.amount_paid <= 0}
+            onClick={() => setInvoiceGroup(group)}
+            aria-label="Send receipt"
+            title={group.payment.amount_paid > 0 ? "Send receipt" : "A recorded payment is required for a receipt"}
           >
             <FileText className="size-4" />
           </Button>
@@ -340,13 +322,29 @@ const TermPaymentsTable = ({
         </div>
       ),
     },
-  ].map( (column) => ({
+  ] satisfies ReusableTableColumn<PaymentDisplayGroup>[]).map((column) => ({
     ...column,
     headerClassName: "bg-slate-800 border-slate-700 text-white",
   }));
 
   return (
     <div className="space-y-6">
+      {invoiceGroup && (
+        <EmailInvoiceDialog
+          studentId={studentId}
+          termPayments={payments}
+          invoice={{
+            payment: invoiceGroup.payment,
+            paymentRecords: invoiceGroup.records,
+            termEnrolments: enrolments,
+            term,
+            enrolments: enrolments.filter(({ enrolment_id }) =>
+              invoiceGroup.records.some(record => record.enrolment_id === enrolment_id),
+            ),
+          }}
+          onClose={() => setInvoiceGroup(null)}
+        />
+      )}
       <Dialog
         open={paymentGroupToDelete !== null}
         onOpenChange={(open) => {

@@ -26,10 +26,18 @@ const SMSTemplatesPage = () => {
   const [selectedTemplateId, setSelectedTemplateId] = useState("");
   const [isEditing, setIsEditing] = useState(false);
   const [editorVersion, setEditorVersion] = useState(0);
+  const [loadError, setLoadError] = useState(false);
 
   const loadTemplates = useCallback(() => {
     run(async () => {
-      const loadedTemplates = await smsService.getSMSTemplatesAsync();
+      setLoadError(false);
+      let loadedTemplates: SMSTemplateSummary[];
+      try {
+        loadedTemplates = await smsService.getSMSTemplatesAsync();
+      } catch (error) {
+        setLoadError(true);
+        throw error;
+      }
       const newlyCreatedTemplateId = sessionStorage.getItem(
         "selectedSmsTemplateId",
       );
@@ -95,9 +103,9 @@ const SMSTemplatesPage = () => {
         <label htmlFor="sms-template-select" className="text-sm font-medium">
           Template
         </label>
-        <Select value={selectedTemplateId} onValueChange={selectTemplate}>
+        <Select disabled={isPending || !templates.length || loadError} value={selectedTemplateId} onValueChange={selectTemplate}>
           <SelectTrigger id="sms-template-select" className="w-full max-w-xl">
-            <SelectValue placeholder="Select an SMS template" />
+            <SelectValue placeholder={isPending ? "Loading templates…" : !templates.length ? "No SMS templates available" : "Select an SMS template"} />
           </SelectTrigger>
           <SelectContent>
             {templates.map((template) => (
@@ -109,7 +117,8 @@ const SMSTemplatesPage = () => {
         </Select>
       </div>
 
-      {!selectedTemplateId && !isPending && (
+      {loadError && <p role="alert" className="text-sm text-destructive">Unable to load SMS templates.</p>}
+      {!templates.length && !isPending && !loadError && (
         <div className="text-muted-foreground rounded-md border p-8 text-center">
           No SMS templates have been created.
         </div>

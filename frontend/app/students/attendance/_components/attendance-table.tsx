@@ -28,6 +28,7 @@ import { toast } from "sonner";
 import { Check, X } from "lucide-react";
 import AttendanceGrid, { type AttendanceGridClass, type AttendanceGridStudent } from "./attendance-grid";
 import AttendanceSmsDialog from "./attendance-sms-dialog";
+import { SelectionSummary } from "@/components/selection-summary";
 
 export type AttendanceStatus = "present" | "absent" | null;
 
@@ -123,8 +124,11 @@ const AttendanceTable = ({ classData, term }: AttendanceTableProps) => {
   const isAdmin = isUserAdmin();
   const canEditAttendance = isAdmin || isUserReceptionist();
   const [generalTemplates, setGeneralTemplates] = useState<SMSTemplateSummary[]>([]);
+  const [templatesLoading, setTemplatesLoading] = useState(false);
+  const [templatesError, setTemplatesError] = useState("");
   const [studentSmsSends, setStudentSmsSends] = useState<StudentSmsSend[]>([]);
   const [smsStatusError, setSmsStatusError] = useState("");
+  const [smsStatusLoading, setSmsStatusLoading] = useState(false);
   const [selectedStudentIds, setSelectedStudentIds] = useState<Set<string>>(new Set());
   const [selectedTemplateId, setSelectedTemplateId] = useState("");
   const [sending, setSending] = useState(false);
@@ -138,10 +142,14 @@ const AttendanceTable = ({ classData, term }: AttendanceTableProps) => {
       return;
     }
     let cancelled = false;
+    setTemplatesLoading(true);
+    setTemplatesError("");
     smsService.getSMSTemplatesAsync().then((templates) => {
       if (!cancelled) setGeneralTemplates(templates.filter((template) => template.category === "general"));
     }).catch(() => {
-      if (!cancelled) toast.error("Unable to load general SMS templates.");
+      if (!cancelled) setTemplatesError("Unable to load general SMS templates.");
+    }).finally(() => {
+      if (!cancelled) setTemplatesLoading(false);
     });
     return () => { cancelled = true; };
   }, [isAdmin]);
@@ -154,11 +162,12 @@ const AttendanceTable = ({ classData, term }: AttendanceTableProps) => {
     }
     let cancelled = false;
     setSmsStatusError("");
+    setSmsStatusLoading(true);
     smsService.getStudentSmsSendsAsync(term.term_id).then((sends) => {
       if (!cancelled) setStudentSmsSends(sends);
     }).catch(() => {
       if (!cancelled) setSmsStatusError("Sent-message history is unavailable. Check that the backend API is running and connected to the database.");
-    });
+    }).finally(() => { if (!cancelled) setSmsStatusLoading(false); });
     return () => { cancelled = true; };
   }, [isAdmin, term?.term_id]);
 
@@ -317,9 +326,9 @@ const AttendanceTable = ({ classData, term }: AttendanceTableProps) => {
           </div>
         )}
         toolbar={isAdmin ? (
-          <div className="flex flex-wrap items-center justify-end gap-2">
-          <span className="text-sm text-muted-foreground">{selectedStudentIds.size} selected</span>
-          <AttendanceSmsDialog students={studentAndAttendanceMap} selectedIds={selectedStudentIds} templates={generalTemplates} termId={term?.term_id ?? ""} onSent={(sends) => setStudentSmsSends((previous) => [...previous.filter((item) => !sends.some((send) => send.student_id === item.student_id && send.term_id === item.term_id && send.template_id === item.template_id && send.phone_number === item.phone_number)), ...sends])} />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+          <SelectionSummary count={selectedStudentIds.size} onClear={() => setSelectedStudentIds(new Set())} />
+          <AttendanceSmsDialog students={studentAndAttendanceMap} selectedIds={selectedStudentIds} templates={generalTemplates} templatesLoading={templatesLoading} templatesError={templatesError} termId={term?.term_id ?? ""} previousSends={studentSmsSends} historyLoading={smsStatusLoading} historyError={smsStatusError} onSent={(sends) => setStudentSmsSends((previous) => [...previous.filter((item) => !sends.some((send) => send.student_id === item.student_id && send.term_id === item.term_id && send.template_id === item.template_id && send.phone_number === item.phone_number)), ...sends])} />
           {smsStatusError && <span className="text-sm text-destructive" role="alert">{smsStatusError}</span>}
           </div>
         ) : null}

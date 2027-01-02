@@ -1,4 +1,5 @@
 import {
+  SmsSendMode,
   OwingSmsContext,
   OwingSmsSend,
   StudentSmsSend,
@@ -10,7 +11,7 @@ import {
 } from "../../types/sms";
 
 interface ISMSRepo {
-  getSmsSendMode: () => Promise<{ mock: boolean }>;
+  getSmsSendMode: () => Promise<SmsSendMode>;
   getOwingSmsSendsAsync: () => Promise<OwingSmsSend[]>;
   getStudentSmsSendsAsync: (termId: string) => Promise<StudentSmsSend[]>;
   getSMSTemplatesAsync: () => Promise<SMSTemplateSummary[]>;

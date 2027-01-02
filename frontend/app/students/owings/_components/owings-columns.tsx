@@ -37,32 +37,43 @@ export type StudentOwingRow = StudentOwing & {
 type OwingColumnOptions = {
   selectedIds: Set<string>;
   onToggleSelected: (rowKey: string, selected: boolean) => void;
-  allSelected: boolean;
-  onToggleAll: (selected: boolean) => void;
+  onToggleAll: (rowKeys: string[], selected: boolean) => void;
   templates: SMSTemplateSummary[];
   statusLoading: boolean;
   statusError: string;
+  showInvoiceStatus: boolean;
+  invoiceSentAt: Record<string, string>;
+  invoiceHistoryLoading: boolean;
+  invoiceHistoryError: boolean;
 };
 
 export const createOwingColumns = ({
   selectedIds,
   onToggleSelected,
-  allSelected,
   onToggleAll,
   templates,
   statusLoading,
   statusError,
+  showInvoiceStatus,
+  invoiceSentAt,
+  invoiceHistoryLoading,
+  invoiceHistoryError,
 }: OwingColumnOptions): ColumnDef<StudentOwingRow>[] => [
   {
     id: "select",
     size: 40,
-    header: () => (
-      <Checkbox
-        aria-label="Select all students"
-        checked={allSelected}
-        onCheckedChange={(checked) => onToggleAll(checked === true)}
-      />
-    ),
+    header: ({ table }) => {
+      const keys = table.getFilteredRowModel().rows.map((row) => row.original.row_key);
+      const selectedCount = keys.filter((key) => selectedIds.has(key)).length;
+      return (
+        <Checkbox
+          aria-label="Select all filtered students"
+          disabled={!keys.length}
+          checked={selectedCount === 0 ? false : selectedCount === keys.length ? true : "indeterminate"}
+          onCheckedChange={(checked) => onToggleAll(keys, checked === true)}
+        />
+      );
+    },
     cell: ({ row }) => (
       <div onClick={(event) => event.stopPropagation()}>
         <Checkbox
@@ -80,13 +91,27 @@ export const createOwingColumns = ({
     header: "Sent",
     size: 210,
     cell: ({ row }) => {
-      if (statusError) return <span className="text-sm text-destructive">Status unavailable</span>;
-      if (statusLoading) return <span className="text-sm text-muted-foreground">Loading…</span>;
-      if (!templates.length) return <span className="text-sm text-muted-foreground">No SMS templates</span>;
       const sent = new Set(row.original.sent_templates);
+      const invoiceDate = invoiceSentAt[row.original.row_key];
       return (
         <div className="space-y-2 whitespace-normal">
-          {templates.map((template) => (
+          {showInvoiceStatus && <div>
+            <div className="flex items-center gap-2">
+              <span className="text-base font-medium">Invoice</span>
+              {invoiceHistoryLoading ? <span className="text-xs text-muted-foreground">Loading…</span> :
+                invoiceHistoryError ? <span className="text-xs text-destructive">Status unavailable</span> :
+                invoiceDate ? <Check className="size-4 shrink-0 text-green-600" aria-label="Sent" /> :
+                <X className="size-4 shrink-0 text-red-600" aria-label="Not sent" />}
+            </div>
+            {invoiceDate && !invoiceHistoryError && <div className="text-xs text-muted-foreground">
+              Last sent on {sentAtDateFormatter.format(new Date(invoiceDate))}{" "}
+              {sentAtTimeFormatter.format(new Date(invoiceDate))}
+            </div>}
+          </div>}
+          {statusError && <span className="text-sm text-destructive">SMS status unavailable</span>}
+          {statusLoading && <span className="text-sm text-muted-foreground">Loading SMS…</span>}
+          {!statusLoading && !statusError && !templates.length && <span className="text-sm text-muted-foreground">No SMS templates</span>}
+          {!statusLoading && !statusError && templates.map((template) => (
             <div key={template.id}>
               <div className="flex items-center justify-start gap-2">
                 <span className="text-base font-medium">{template.name}</span>

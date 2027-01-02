@@ -1,2 +1,5 @@
 [functions.manage-employee-account]
 verify_jwt = true
+
+[functions.send-student-invoice]
+verify_jwt = true
