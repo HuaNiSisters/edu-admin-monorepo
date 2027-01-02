@@ -31,4 +31,14 @@ test("receipts show payment and balance without payment instructions", () => {
   assert.match(html, /Amount Paid/);
   assert.match(html, /\$ 150\.00/);
   assert.doesNotMatch(html, /BSB:/);
+  assert.doesNotMatch(html, /Save \$20 per Parramatta subject/);
+});
+
+test("cash discount note is limited to invoices containing Parramatta subjects", () => {
+  const parramatta = buildInvoiceEmailSummary(term, [], enrolments, true);
+  assert.match(renderInvoiceEmail("Student", term, parramatta), /Save \$20 per Parramatta subject/);
+  const other = structuredClone(enrolments);
+  other[0]!.ClassTime.SubjectOffering.location = "online";
+  const online = buildInvoiceEmailSummary(term, [], other, true);
+  assert.doesNotMatch(renderInvoiceEmail("Student", term, online), /Save \$20 per Parramatta subject/);
 });

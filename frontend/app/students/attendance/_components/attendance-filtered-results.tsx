@@ -458,6 +458,9 @@ const AttendanceFilteredResults = ({ classes, terms, filters }: Props) => {
                   templatesLoading={templatesLoading}
                   templatesError={templatesError}
                   termId={filters.termId}
+                  previousSends={studentSmsSends}
+                  historyLoading={smsStatusLoading}
+                  historyError={smsStatusError}
                   onSent={(sends) =>
                     setStudentSmsSends((previous) => [
                       ...previous.filter(

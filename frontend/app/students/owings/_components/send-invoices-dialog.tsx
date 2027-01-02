@@ -46,7 +46,9 @@ async function loadInvoice(row: StudentOwingRow): Promise<StudentTermInvoiceData
   };
 }
 
-export default function SendInvoicesDialog({ rows, onClose }: { rows: StudentOwingRow[]; onClose: () => void }) {
+export default function SendInvoicesDialog({ rows, onClose, onSent }: {
+  rows: StudentOwingRow[]; onClose: () => void; onSent: (key: string, sentAt: string) => void;
+}) {
   const [targets] = useState<Target[]>(() => rows.map(row => ({ key: row.row_key, row })));
   const [entries, setEntries] = useState<Record<string, Entry>>(() => Object.fromEntries(
     rows.map(row => [row.row_key, { emails: [] }]),
@@ -105,10 +107,11 @@ export default function SendInvoicesDialog({ rows, onClose }: { rows: StudentOwi
           };
           attempts.current.set(key, attempt);
         }
-        await sendInvoiceEmail({
+        const result = await sendInvoiceEmail({
           studentId: row.student_id, termId: row.term_id, paymentIds: [], kind: "invoice", ...attempt,
         });
         update(key, { sent: true });
+        onSent(key, result.sentAt);
         count++;
       } catch (error) {
         update(key, { error: error instanceof Error ? error.message : "Could not send invoice." });

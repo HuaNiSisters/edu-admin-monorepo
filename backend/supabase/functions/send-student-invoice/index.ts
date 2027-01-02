@@ -94,6 +94,39 @@ Deno.serve(async (request) => {
   }
 
   const body = await request.json().catch(() => null);
+  const db = createClient(url, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  if (body?.action === "owing-history") {
+    if (!Array.isArray(body.owings) || !body.owings.length || body.owings.length > 100 ||
+        !body.owings.every((owing: { studentId?: unknown; termId?: unknown } | null) =>
+          owing && typeof owing.studentId === "string" && uuid.test(owing.studentId) &&
+          typeof owing.termId === "string" && uuid.test(owing.termId))) {
+      return reply({ error: "Invalid owing history request." }, 400);
+    }
+    const keys = new Set<string>(body.owings.map((owing: { studentId: string; termId: string }) =>
+      JSON.stringify([owing.studentId, owing.termId])));
+    const studentIds = [...new Set<string>(body.owings.map((owing: { studentId: string }) => owing.studentId))];
+    const termIds = [...new Set<string>(body.owings.map((owing: { termId: string }) => owing.termId))];
+    const latest = new Map<string, { studentId: string; termId: string; sentAt: string }>();
+    for (let offset = 0; latest.size < keys.size; offset += 1000) {
+      const { data: sends, error } = await db.from("InvoiceEmailSend")
+        .select("student_id,term_id,sent_at")
+        .in("student_id", studentIds).in("term_id", termIds)
+        .eq("kind", "invoice").eq("status", "sent")
+        .order("sent_at", { ascending: false }).order("request_id", { ascending: false })
+        .range(offset, offset + 999);
+      if (error) return reply({ error: "Could not load invoice send history." }, 503);
+      for (const send of sends ?? []) {
+        const key = JSON.stringify([send.student_id, send.term_id]);
+        if (keys.has(key) && !latest.has(key) && send.sent_at) {
+          latest.set(key, { studentId: send.student_id, termId: send.term_id, sentAt: send.sent_at });
+        }
+      }
+      if (!sends || sends.length < 1000) break;
+    }
+    return reply({ sends: [...latest.values()] });
+  }
   const kind = body?.kind ?? "invoice";
   const termScope = typeof body?.termId === "string";
   if (!body || !["details", "send"].includes(body.action) ||
@@ -108,9 +141,6 @@ Deno.serve(async (request) => {
     return reply({ error: "Invalid invoice request." }, 400);
   }
   const paymentIds: number[] = [...body.paymentIds].sort((a, b) => a - b);
-  const db = createClient(url, serviceKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
   const { data: student, error: studentError } = await db.from("Student")
     .select("first_name,last_name,email").eq("student_id", body.studentId).maybeSingle();
   if (studentError) return reply({ error: "Could not load student." }, 503);

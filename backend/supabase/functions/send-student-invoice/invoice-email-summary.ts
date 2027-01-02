@@ -51,9 +51,10 @@ export function buildInvoiceEmailSummary(
       ["cabramatta_and_canley_vale", "parramatta"].includes(o.location.toLowerCase());
   }).map(e => e.class_id).sort()[0] : undefined;
   const paymentEnrolmentIds = new Set(payments.map(p => p.enrolment_id));
-  const invoiceLines = termEnrolments.filter(e => includeAllEnrolments
+  const includedEnrolments = termEnrolments.filter(e => includeAllEnrolments
     ? e.status === "active" || paymentEnrolmentIds.has(e.enrolment_id)
-    : paymentEnrolmentIds.has(e.enrolment_id)).map(e => {
+    : paymentEnrolmentIds.has(e.enrolment_id));
+  const invoiceLines = includedEnrolments.map(e => {
     const c = e.ClassTime;
     const o = c.SubjectOffering;
     const records = payments.filter(p => p.enrolment_id === e.enrolment_id);
@@ -75,6 +76,7 @@ export function buildInvoiceEmailSummary(
     termDates: `${shortDate.format(new Date(term.start_date))} - ${shortDate.format(new Date(term.end_date))}`,
     invoiceDate: longDate.format(new Date()), endDate: longDate.format(new Date(term.end_date)),
     weeks, invoiceLines,
+    hasParramattaSubjects: includedEnrolments.some(e => e.ClassTime.SubjectOffering.location.toLowerCase() === "parramatta"),
     paidCents: payments.reduce((sum, p) => sum + Math.round(Number(p.amount_paid) * 100), 0),
   };
 }

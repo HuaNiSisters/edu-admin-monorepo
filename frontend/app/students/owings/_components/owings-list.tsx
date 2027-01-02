@@ -43,6 +43,8 @@ import type { Term } from "@/lib/api/types";
 import SendInvoicesDialog from "./send-invoices-dialog";
 import { SelectionSummary } from "@/components/selection-summary";
 import { SmsConfigurationError } from "@/lib/utils/sms-errors";
+import { getOwingInvoiceHistory } from "@/lib/services/student-invoice-email";
+import { PreviousSms } from "@/components/previous-sms";
 
 const currency = new Intl.NumberFormat("en-AU", {
   style: "currency",
@@ -209,6 +211,7 @@ function getOwingTemplateValues(
 export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; terms: Term[] }) {
   const router = useRouter();
   const { currentUser } = useAuth();
+  const canViewInvoiceHistory = ["admin", "reception"].includes(currentUser?.app_metadata?.role ?? "");
   const teachingTutors = useTeachingTutors(currentUser?.app_metadata?.role);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [paymentFilter, setPaymentFilter] = useState<OwingPaymentFilter>("all");
@@ -240,7 +243,31 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
   const [statusLoading, setStatusLoading] = useState(true);
   const [statusError, setStatusError] = useState("");
   const [reloadStatus, setReloadStatus] = useState(0);
+  const [invoiceSentAt, setInvoiceSentAt] = useState<Record<string, string>>({});
+  const [invoiceHistoryLoading, setInvoiceHistoryLoading] = useState(false);
+  const [invoiceHistoryError, setInvoiceHistoryError] = useState(false);
   const owingRows = useMemo(() => groupOwings(owings), [owings]);
+  useEffect(() => {
+    if (!canViewInvoiceHistory) return;
+    let active = true;
+    setInvoiceHistoryLoading(true);
+    setInvoiceHistoryError(false);
+    getOwingInvoiceHistory(owingRows.map(row => ({ studentId: row.student_id, termId: row.term_id })))
+      .then(sends => {
+        if (!active) return;
+        setInvoiceSentAt(current => {
+          const next: Record<string, string> = {};
+          for (const send of sends) next[JSON.stringify([send.studentId, send.termId])] = send.sentAt;
+          for (const [key, date] of Object.entries(current)) {
+            if (!next[key] || Date.parse(date) > Date.parse(next[key])) next[key] = date;
+          }
+          return next;
+        });
+      })
+      .catch(() => { if (active) setInvoiceHistoryError(true); })
+      .finally(() => { if (active) setInvoiceHistoryLoading(false); });
+    return () => { active = false; };
+  }, [canViewInvoiceHistory, owingRows]);
   const owingsWithStatus = useMemo(
     () =>
       owingRows.map((owing) => {
@@ -323,8 +350,13 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
         templates,
         statusLoading,
         statusError,
+        showInvoiceStatus: canViewInvoiceHistory,
+        invoiceSentAt,
+        invoiceHistoryLoading,
+        invoiceHistoryError,
       }),
-    [allSelected, paymentFilteredOwings, selectedIds, templates, statusLoading, statusError],
+    [allSelected, paymentFilteredOwings, selectedIds, templates, statusLoading, statusError,
+      canViewInvoiceHistory, invoiceSentAt, invoiceHistoryLoading, invoiceHistoryError],
   );
 
   const termOptions = useMemo(
@@ -424,6 +456,18 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
   const selectedOwings = owingsWithStatus.filter(({ row_key }) =>
     selectedIds.has(row_key),
   );
+  const previousSms = selectedOwings.flatMap((owing) => {
+    const enrolmentIds = new Set(owing.enrolments.map((item) => item.enrolment_id));
+    return owingSmsSends
+      .filter((send) => send.term_id === owing.term_id && enrolmentIds.has(send.enrolment_id))
+      .map((send) => ({
+        key: JSON.stringify([send.enrolment_id, send.term_id, send.template_id, send.phone_number]),
+        studentName: `${owing.student_name} · ${owing.term_label}`,
+        templateName: templates.find((template) => template.id === send.template_id)?.name ?? "SMS template",
+        phone: send.phone_number,
+        sentAt: send.sent_at,
+      }));
+  });
   const previewOwing =
     selectedOwings.find(({ row_key }) => row_key === previewOwingKey) ??
     selectedOwings[0];
@@ -773,7 +817,8 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
         }}
       />
 
-      {invoiceTargets && <SendInvoicesDialog rows={invoiceTargets} onClose={() => setInvoiceTargets(null)} />}
+      {invoiceTargets && <SendInvoicesDialog rows={invoiceTargets} onClose={() => setInvoiceTargets(null)}
+        onSent={(key, sentAt) => setInvoiceSentAt(current => ({ ...current, [key]: sentAt }))} />}
 
       <Dialog
         open={sendDialogOpen}
@@ -877,6 +922,7 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
                 )}
               </div>
             )}
+            {!statusLoading && !statusError && <PreviousSms entries={previousSms} />}
             {sendBlockers.length > 0 && (
               <div className="space-y-1 text-sm text-destructive" role="alert">
                 <p>Resolve these details before sending:</p>

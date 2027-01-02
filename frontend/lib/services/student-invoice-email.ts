@@ -40,6 +40,17 @@ export function getInvoiceEmailDetails(request: InvoiceRequest) {
   return invokeInvoiceEmail<InvoiceEmailDetails>({ ...request, action: "details" });
 }
 
+export async function getOwingInvoiceHistory(owings: { studentId: string; termId: string }[]) {
+  const sends: { studentId: string; termId: string; sentAt: string }[] = [];
+  for (let offset = 0; offset < owings.length; offset += 100) {
+    const result = await invokeInvoiceEmail<{ sends: typeof sends }>({
+      action: "owing-history", owings: owings.slice(offset, offset + 100),
+    });
+    sends.push(...result.sends);
+  }
+  return sends;
+}
+
 export function sendInvoiceEmail(request: InvoiceRequest & {
   requestId: string;
   emails: string[];

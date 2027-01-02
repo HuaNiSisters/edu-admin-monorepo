@@ -128,6 +128,7 @@ const AttendanceTable = ({ classData, term }: AttendanceTableProps) => {
   const [templatesError, setTemplatesError] = useState("");
   const [studentSmsSends, setStudentSmsSends] = useState<StudentSmsSend[]>([]);
   const [smsStatusError, setSmsStatusError] = useState("");
+  const [smsStatusLoading, setSmsStatusLoading] = useState(false);
   const [selectedStudentIds, setSelectedStudentIds] = useState<Set<string>>(new Set());
   const [selectedTemplateId, setSelectedTemplateId] = useState("");
   const [sending, setSending] = useState(false);
@@ -161,11 +162,12 @@ const AttendanceTable = ({ classData, term }: AttendanceTableProps) => {
     }
     let cancelled = false;
     setSmsStatusError("");
+    setSmsStatusLoading(true);
     smsService.getStudentSmsSendsAsync(term.term_id).then((sends) => {
       if (!cancelled) setStudentSmsSends(sends);
     }).catch(() => {
       if (!cancelled) setSmsStatusError("Sent-message history is unavailable. Check that the backend API is running and connected to the database.");
-    });
+    }).finally(() => { if (!cancelled) setSmsStatusLoading(false); });
     return () => { cancelled = true; };
   }, [isAdmin, term?.term_id]);
 
@@ -326,7 +328,7 @@ const AttendanceTable = ({ classData, term }: AttendanceTableProps) => {
         toolbar={isAdmin ? (
           <div className="flex flex-wrap items-center justify-between gap-2">
           <SelectionSummary count={selectedStudentIds.size} onClear={() => setSelectedStudentIds(new Set())} />
-          <AttendanceSmsDialog students={studentAndAttendanceMap} selectedIds={selectedStudentIds} templates={generalTemplates} templatesLoading={templatesLoading} templatesError={templatesError} termId={term?.term_id ?? ""} onSent={(sends) => setStudentSmsSends((previous) => [...previous.filter((item) => !sends.some((send) => send.student_id === item.student_id && send.term_id === item.term_id && send.template_id === item.template_id && send.phone_number === item.phone_number)), ...sends])} />
+          <AttendanceSmsDialog students={studentAndAttendanceMap} selectedIds={selectedStudentIds} templates={generalTemplates} templatesLoading={templatesLoading} templatesError={templatesError} termId={term?.term_id ?? ""} previousSends={studentSmsSends} historyLoading={smsStatusLoading} historyError={smsStatusError} onSent={(sends) => setStudentSmsSends((previous) => [...previous.filter((item) => !sends.some((send) => send.student_id === item.student_id && send.term_id === item.term_id && send.template_id === item.template_id && send.phone_number === item.phone_number)), ...sends])} />
           {smsStatusError && <span className="text-sm text-destructive" role="alert">{smsStatusError}</span>}
           </div>
         ) : null}

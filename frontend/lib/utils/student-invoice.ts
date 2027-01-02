@@ -178,6 +178,9 @@ export const createStudentInvoicePdf = async (
   const discountCents = invoiceLines.reduce((total, line) => total + line.discount, 0);
   const creditCents = invoiceLines.reduce((total, line) => total + line.creditValue, 0);
   const grossCents = invoiceLines.reduce((total, line) => total + line.gross, 0);
+  const hasParramattaSubjects = classes.length
+    ? classes.some(item => item.ClassTime.SubjectOffering.location.toLowerCase() === "parramatta")
+    : payment?.location?.toLowerCase() === "parramatta";
   const paidCents = paymentRecords.reduce((total, record) => total + Math.round(record.amount_paid * 100), 0);
   const money = (cents: number) => `$ ${invoiceCurrency.format(cents / 100)}`;
   // Replace the template's bracketed fields and optional fee rows while
@@ -293,6 +296,18 @@ export const createStudentInvoicePdf = async (
       });
     }
     drawText(page, "Please keep this receipt as proof of payment for the term.", 41.5, 748, boldFont, 11, 500);
+  } else if (hasParramattaSubjects) {
+    coverText(page, { x: 35, top: 565, width: 525, height: 215 });
+    drawText(page, "There are two ways to make a payment:", 41.5, 588, regularFont, 11, 500);
+    drawText(page, "1. By CASH at either our Canley Heights or Parramatta campus.", 41.5, 610, regularFont, 11, 500);
+    drawText(page, "Parramatta cash discount: Save $20 per Parramatta subject when paying in cash.", 41.5, 628, boldFont, 10.5, 510);
+    drawText(page, "2. By BANK transfer to the details below, and send a screenshot of the transfer receipt to", 41.5, 651, regularFont, 11, 510);
+    drawText(page, "confirm payment:", 41.5, 667, regularFont, 11, 500);
+    drawText(page, "PEAK TUITION PTY LTD", 112, 693, boldFont, 11, 400);
+    drawText(page, "BSB: 112 879", 112, 708, regularFont, 11, 400);
+    drawText(page, "Acct no.: 469 488 939", 112, 723, regularFont, 11, 400);
+    drawText(page, `Payment must be received by the END OF TERM ${endDate} to secure a`, 41.5, 748, regularFont, 11, 500);
+    drawText(page, "place for the following term.", 41.5, 765, regularFont, 11, 500);
   } else {
   coverText(page, { x: 40, top: 728, width: 510, height: 52 });
   drawText(

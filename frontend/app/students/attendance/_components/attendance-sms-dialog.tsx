@@ -11,6 +11,7 @@ import { formatPhoneNumber, toSmsPhoneNumber } from "@/utils/phone-utils";
 import { toast } from "sonner";
 import { SmsConfigurationError } from "@/lib/utils/sms-errors";
 import Link from "next/link";
+import { PreviousSms } from "@/components/previous-sms";
 
 export type AttendanceSmsStudent = {
   studentId: string;
@@ -27,10 +28,13 @@ type Props = {
   templatesLoading?: boolean;
   templatesError?: string;
   termId: string;
+  previousSends: StudentSmsSend[];
+  historyLoading?: boolean;
+  historyError?: string;
   onSent: (sends: StudentSmsSend[]) => void;
 };
 
-export default function AttendanceSmsDialog({ students, selectedIds, templates, templatesLoading, templatesError, termId, onSent }: Props) {
+export default function AttendanceSmsDialog({ students, selectedIds, templates, templatesLoading, templatesError, termId, previousSends, historyLoading, historyError, onSent }: Props) {
   const [open, setOpen] = useState(false);
   const [templateId, setTemplateId] = useState("");
   const [templateContent, setTemplateContent] = useState("");
@@ -39,6 +43,18 @@ export default function AttendanceSmsDialog({ students, selectedIds, templates, 
   const [error, setError] = useState("");
   const [recipientIndex, setRecipientIndex] = useState(0);
   const selectedStudents = useMemo(() => students.filter((student) => selectedIds.has(student.studentId)), [students, selectedIds]);
+  const history = previousSends
+    .filter((send) => send.term_id === termId && selectedIds.has(send.student_id))
+    .map((send) => {
+      const student = selectedStudents.find((item) => item.studentId === send.student_id);
+      return {
+        key: JSON.stringify([send.student_id, send.term_id, send.template_id, send.phone_number]),
+        studentName: student ? `${student.firstName} ${student.lastName}` : "Student",
+        templateName: templates.find((template) => template.id === send.template_id)?.name ?? "SMS template",
+        phone: send.phone_number,
+        sentAt: send.sent_at,
+      };
+    });
   const previewStudent = selectedStudents[0];
   const parent = previewStudent?.parents[0];
   const values: Record<string, string> = {
@@ -155,6 +171,9 @@ export default function AttendanceSmsDialog({ students, selectedIds, templates, 
             <p className="text-xs text-muted-foreground">Preview uses {previewStudent ? `${previewStudent.firstName} ${previewStudent.lastName}` : "the selected student"}’s details. Sending goes to each student’s parent when available, otherwise the student.</p>
             {usedVariables.length > 0 && <div className="space-y-1 text-xs"><h4 className="font-medium">Tag values</h4>{usedVariables.map((variable) => <div key={variable} className="flex justify-between gap-3 border-b py-1 last:border-0"><code>{variable}</code><span>{values[variable] || "No value"}</span></div>)}</div>}
           </>}
+          {historyLoading ? <p className="text-xs text-muted-foreground">Loading previous SMS…</p>
+            : historyError ? <p className="text-xs text-destructive">{historyError}</p>
+            : <PreviousSms entries={history} />}
           <p className="text-sm text-muted-foreground">Send to {selectedStudents.length} selected student{selectedStudents.length === 1 ? "" : "s"}.</p>
           {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
         </div>

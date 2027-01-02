@@ -6,6 +6,7 @@ type InvoiceLine = {
 export type InvoiceEmailSummary = {
   termDates: string; invoiceDate: string; endDate: string; weeks: number;
   invoiceLines: InvoiceLine[]; paidCents: number;
+  hasParramattaSubjects?: boolean;
   termSchedule?: { label: string; dates: string; weeks: number }[];
 };
 
@@ -80,6 +81,7 @@ export function renderInvoiceEmail(
           <p style="margin:30px 0 18px"><strong>Please keep this receipt as proof of payment for the term.</strong></p>` : `
         <p style="margin:30px 0 12px">There are two ways to make a payment:</p>
         <p style="margin:0 0 12px">1. By <strong>CASH</strong> at either our Canley Heights or Parramatta campus.</p>
+        ${summary.hasParramattaSubjects ? '<p style="margin:0 0 12px"><strong>Parramatta cash discount:</strong> Save $20 per Parramatta subject when paying in cash.</p>' : ""}
         <p style="margin:0 0 12px">2. By <strong>BANK</strong> transfer to the details below, and send a screenshot of the transfer receipt to confirm payment:</p>
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td style="background:#e9eae9;border-radius:10px;padding:15px 20px">
           <strong>PEAK TUITION PTY LTD</strong><br>BSB: 112 879<br>Acct no.: 469 488 939
