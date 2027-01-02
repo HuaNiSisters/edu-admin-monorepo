@@ -12,6 +12,7 @@ import type {
 export type StudentInvoiceData = {
   payment: PaymentWithDetails;
   paymentRecords?: PaymentWithDetails[];
+  receiptPaymentRecords?: PaymentWithDetails[];
   term: Term;
   enrolments: EnrolmentWithClassAndTerm[];
   termEnrolments?: EnrolmentWithClassAndTerm[];
@@ -182,6 +183,21 @@ export const createStudentInvoicePdf = async (
     ? classes.some(item => item.ClassTime.SubjectOffering.location.toLowerCase() === "parramatta")
     : payment?.location?.toLowerCase() === "parramatta";
   const paidCents = paymentRecords.reduce((total, record) => total + Math.round(record.amount_paid * 100), 0);
+  const receiptPayments = data.receiptPaymentRecords ?? paymentRecords;
+  const receiptPaidCents = receiptPayments
+    .reduce((total, record) => total + Math.round(record.amount_paid * 100), 0);
+  const selectedPaymentIds = new Set(receiptPayments.map(record => record.payment_id));
+  const comparePayments = (a: PaymentWithDetails, b: PaymentWithDetails) =>
+    String(a.payment_date ?? "").localeCompare(String(b.payment_date ?? "")) || a.payment_id - b.payment_id;
+  const latestReceiptPayment = [...receiptPayments].sort(comparePayments).at(-1);
+  let previousPaidCents = 0;
+  let laterPaidCents = 0;
+  for (const record of paymentRecords) {
+    if (!latestReceiptPayment || selectedPaymentIds.has(record.payment_id)) continue;
+    const cents = Math.round(record.amount_paid * 100);
+    if (comparePayments(record, latestReceiptPayment) <= 0) previousPaidCents += cents;
+    else laterPaidCents += cents;
+  }
   const money = (cents: number) => `$ ${invoiceCurrency.format(cents / 100)}`;
   // Replace the template's bracketed fields and optional fee rows while
   // leaving its logo, rules, payment details, and typography in place.
@@ -199,10 +215,14 @@ export const createStudentInvoicePdf = async (
     495,
   );
 
-  coverText(page, { x: 40, top: 184, width: 180, height: 32 });
+  // Reposition the date and column headings together to leave room below
+  // the term introduction while preserving the template's table rule.
+  coverText(page, { x: 40, top: 184, width: 500, height: 59 });
   const documentDate = kind === "receipt" && payment?.payment_date
     ? dateFormatter.format(new Date(payment.payment_date)) : invoiceDate;
-  drawText(page, documentDate, 41.5, 198.4, boldFont, 12, 118);
+  drawText(page, documentDate, 317.6, 215.5, boldFont, 12, 170);
+  drawText(page, "Description", 41.5, 235.5, boldFont, 12, 220);
+  drawText(page, "Amount", 317.6, 235.5, boldFont, 12, 170);
 
   coverText(page, { x: 40, top: 256, width: 260, height: 129 });
   coverText(page, { x: 316, top: 258, width: 180, height: 124 });
@@ -229,7 +249,7 @@ export const createStudentInvoicePdf = async (
     drawText(continuation, "Amount", 317.6, 112, boldFont, 11, 170);
     invoiceLines.slice(offset, offset + 16).forEach((line, index) => drawInvoiceLine(continuation, line, 140 + index * 38));
   }
-  coverText(page, { x: 40, top: 388, width: 460, height: 34 });
+  coverText(page, { x: 30, top: 388, width: 535, height: 34 });
   drawText(page, "Total before adjustments", 41.5, 405, boldFont, 12, 220);
   drawText(
     page,
@@ -241,7 +261,7 @@ export const createStudentInvoicePdf = async (
     115,
   );
 
-  coverText(page, { x: 40, top: 438, width: 460, height: 68 });
+  coverText(page, { x: 30, top: 438, width: 535, height: 68 });
   if (discountCents > 0) {
     drawText(page, "Cash discount", 41.5, 453, regularFont, 12, 220);
     drawText(page, `-${money(discountCents)}`, 317.6, 453, regularFont, 12, 170);
@@ -250,17 +270,22 @@ export const createStudentInvoicePdf = async (
     drawText(page, "Lesson credits", 41.5, 473, regularFont, 12, 220);
     drawText(page, `-${money(creditCents)}`, 317.6, 473, regularFont, 12, 170);
   }
-  coverText(page, { x: 40, top: 515, width: 460, height: 38 });
+  coverText(page, { x: 30, top: 515, width: 535, height: 38 });
   const totalLabel = "Total after adjustments";
   if (kind === "receipt") {
-    coverText(page, { x: 40, top: 388, width: 460, height: 165 });
+    coverText(page, { x: 30, top: 388, width: 535, height: 165 });
     const due = Math.max(0, grossCents - discountCents - creditCents);
-    for (const [index, [label, amount]] of [
-      ["Total Due", due], ["Amount Paid", -paidCents], ["Balance Remaining", Math.max(0, due - paidCents)],
-    ].entries()) {
-      const font = index === 2 ? boldFont : regularFont;
-      drawText(page, String(label), 41.5, 415 + index * 25, font, 12, 220);
-      drawText(page, Number(amount) < 0 ? `-${money(-Number(amount))}` : money(Number(amount)), 317.6, 415 + index * 25, font, 12, 170);
+    const receiptRows: [string, number][] = [
+      ["Total Due", due],
+      ...(previousPaidCents > 0 ? [["Previous Payments", -previousPaidCents] as [string, number]] : []),
+      ["Current Payment", -receiptPaidCents],
+      ...(laterPaidCents ? [["Later Payments", -laterPaidCents] as [string, number]] : []),
+      ["Balance Remaining", Math.max(0, due - paidCents)],
+    ];
+    for (const [index, [label, amount]] of receiptRows.entries()) {
+      const font = index === receiptRows.length - 1 ? boldFont : regularFont;
+      drawText(page, label, 41.5, 405 + index * 22, font, 12, 220);
+      drawText(page, amount < 0 ? `-${money(-amount)}` : money(amount), 317.6, 405 + index * 22, font, 12, 170);
     }
   } else {
   drawText(page, totalLabel, 41.5, 531.4, boldFont, 12, 180);

@@ -323,15 +323,14 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
     ),
     [owingsWithStatus, paymentFilter],
   );
-  const allSelected =
-    paymentFilteredOwings.length > 0 &&
-    paymentFilteredOwings.every(({ row_key }) => selectedIds.has(row_key));
+  useEffect(() => {
+    setSelectedIds(new Set());
+  }, [columnFilters]);
 
   const columns = useMemo(
     () =>
       createOwingColumns({
         selectedIds,
-        allSelected,
         onToggleSelected: (enrolmentId, selected) => {
           setSelectedIds((previous) => {
             const next = new Set(previous);
@@ -340,12 +339,8 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
             return next;
           });
         },
-        onToggleAll: (selected) => {
-          setSelectedIds(
-            selected
-              ? new Set(paymentFilteredOwings.map((owing) => owing.row_key))
-              : new Set(),
-          );
+        onToggleAll: (rowKeys, selected) => {
+          setSelectedIds(selected ? new Set(rowKeys) : new Set());
         },
         templates,
         statusLoading,
@@ -355,7 +350,7 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
         invoiceHistoryLoading,
         invoiceHistoryError,
       }),
-    [allSelected, paymentFilteredOwings, selectedIds, templates, statusLoading, statusError,
+    [selectedIds, templates, statusLoading, statusError,
       canViewInvoiceHistory, invoiceSentAt, invoiceHistoryLoading, invoiceHistoryError],
   );
 

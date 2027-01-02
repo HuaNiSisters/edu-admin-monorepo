@@ -5,7 +5,8 @@ type InvoiceLine = {
 
 export type InvoiceEmailSummary = {
   termDates: string; invoiceDate: string; endDate: string; weeks: number;
-  invoiceLines: InvoiceLine[]; paidCents: number;
+  invoiceLines: InvoiceLine[]; paidCents: number; totalPaidCents: number;
+  previousPaidCents: number; laterPaidCents: number;
   hasParramattaSubjects?: boolean;
   termSchedule?: { label: string; dates: string; weeks: number }[];
 };
@@ -16,7 +17,8 @@ export function isInvoiceEmailSummary(value: unknown): value is InvoiceEmailSumm
   const text = (v: unknown) => typeof v === "string" && v.length > 0 && v.length <= 160;
   const amount = (v: unknown) => Number.isSafeInteger(v) && Number(v) >= 0 && Number(v) <= 1_000_000_000;
   return text(s.termDates) && text(s.invoiceDate) && text(s.endDate) &&
-    amount(s.weeks) && amount(s.paidCents) &&
+    amount(s.weeks) && amount(s.paidCents) && amount(s.totalPaidCents) &&
+    amount(s.previousPaidCents) && amount(s.laterPaidCents) &&
     Array.isArray(s.invoiceLines) && s.invoiceLines.length > 0 && s.invoiceLines.length <= 200 &&
     s.invoiceLines.every((line: Record<string, unknown>) => line && text(line.title) &&
       typeof line.time === "string" && line.time.length <= 160 &&
@@ -68,9 +70,11 @@ export function renderInvoiceEmail(
           ${totalRow(kind === "receipt" ? "Total Due" : "Total before adjustments", money(kind === "receipt" ? Math.max(0, gross - discount - credits) : gross), true)}
           ${kind === "invoice" && discount ? totalRow("Cash discount", "-" + money(discount)) : ""}
           ${kind === "invoice" && credits ? totalRow("Lesson credits", "-" + money(credits)) : ""}
-          ${kind === "receipt" ? totalRow("Amount Paid", "-" + money(summary.paidCents)) : ""}
+          ${kind === "receipt" && summary.previousPaidCents > 0 ? totalRow("Previous Payments", "-" + money(summary.previousPaidCents)) : ""}
+          ${kind === "receipt" ? totalRow("Current Payment", "-" + money(summary.paidCents)) : ""}
+          ${kind === "receipt" && summary.laterPaidCents ? totalRow("Later Payments", "-" + money(summary.laterPaidCents)) : ""}
           ${kind === "receipt"
-            ? totalRow("Balance Remaining", money(Math.max(0, gross - discount - credits - summary.paidCents)), true)
+            ? totalRow("Balance Remaining", money(Math.max(0, gross - discount - credits - summary.totalPaidCents)), true)
             : totalRow("Total after adjustments", money(Math.max(0, gross - discount - credits)), true)}
         </table>
         ${kind === "receipt" ? `

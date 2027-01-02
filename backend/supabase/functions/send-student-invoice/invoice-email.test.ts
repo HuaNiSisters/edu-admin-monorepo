@@ -28,10 +28,28 @@ test("receipts show payment and balance without payment instructions", () => {
   const html = renderInvoiceEmail("Student", term, summary, "receipt");
   assert.match(html, /Thanks for paying/);
   assert.match(html, /Balance Remaining/);
-  assert.match(html, /Amount Paid/);
+  assert.match(html, /Current Payment/);
+  assert.doesNotMatch(html, /Previous Payments/);
   assert.match(html, /\$ 150\.00/);
   assert.doesNotMatch(html, /BSB:/);
   assert.doesNotMatch(html, /Save \$20 per Parramatta subject/);
+});
+
+test("receipt shows the selected payment and the balance after all term payments", () => {
+  const previous = { payment_id: 1, payment_date: "2026-10-20", enrolment_id: "enrolment", amount_paid: 150, credit_count: 0, cash_discount_cents: 0 };
+  const selected = { payment_id: 2, payment_date: "2026-10-21", enrolment_id: "enrolment", amount_paid: 100, credit_count: 0, cash_discount_cents: 0 };
+  const later = { payment_id: 3, payment_date: "2026-10-22", enrolment_id: "enrolment", amount_paid: 50, credit_count: 0, cash_discount_cents: 0 };
+  const summary = buildInvoiceEmailSummary(term, [previous, { ...selected }, later], enrolments, true, [selected]);
+  assert.equal(summary.paidCents, 10000);
+  assert.equal(summary.totalPaidCents, 30000);
+  assert.equal(summary.previousPaidCents, 15000);
+  assert.equal(summary.laterPaidCents, 5000);
+  assert.equal(isInvoiceEmailSummary(summary), true);
+  const html = renderInvoiceEmail("Student", term, summary, "receipt");
+  assert.match(html, /Previous Payments<\/td>\s*<td[^>]*>-\$ 150\.00/);
+  assert.match(html, /Current Payment<\/td>\s*<td[^>]*>-\$ 100\.00/);
+  assert.match(html, /Later Payments<\/td>\s*<td[^>]*>-\$ 50\.00/);
+  assert.match(html, /Balance Remaining<\/td>\s*<td[^>]*>\$ 100\.00/);
 });
 
 test("cash discount note is limited to invoices containing Parramatta subjects", () => {

@@ -216,21 +216,15 @@ Deno.serve(async (request) => {
   )[0] : null;
   let summaryPayments = payments;
   if (receiptCutoff) {
-    const ids = [...new Set([
-      ...termEnrolments.filter(e => e.status === "active").map(e => e.enrolment_id),
-      ...payments.map(p => p.enrolment_id),
-    ])];
+    const ids = termEnrolments.map(e => e.enrolment_id);
     const result = await db.from("Payment").select(paymentFields).in("enrolment_id", ids);
     if (result.error) return reply({ error: "Could not load the receipt balance." }, 503);
-    summaryPayments = (result.data ?? []).filter((p: any) => {
-      const date = String(p.payment_date ?? "");
-      const cutoffDate = String(receiptCutoff.payment_date ?? "");
-      return date < cutoffDate || (date === cutoffDate && p.payment_id <= receiptCutoff.payment_id);
-    });
+    summaryPayments = result.data ?? [];
   }
   let summary: InvoiceEmailSummary;
   try {
-    summary = buildInvoiceEmailSummary(term, summaryPayments, termEnrolments as unknown as InvoiceEnrolment[], termScope || kind === "receipt");
+    summary = buildInvoiceEmailSummary(term, summaryPayments, termEnrolments as unknown as InvoiceEnrolment[],
+      termScope || kind === "receipt", payments);
     if (receiptCutoff?.payment_date) {
       summary.invoiceDate = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "long", year: "numeric", timeZone: "Australia/Sydney" }).format(new Date(receiptCutoff.payment_date));
     }

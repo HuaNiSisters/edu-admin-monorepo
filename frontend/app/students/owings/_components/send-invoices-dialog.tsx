@@ -9,6 +9,7 @@ import { enrolmentService, paymentService } from "@/lib/services";
 import { getInvoiceEmailDetails, sendInvoiceEmail, type InvoiceEmailDetails } from "@/lib/services/student-invoice-email";
 import { createStudentInvoicePdf, invoiceFileName, type StudentTermInvoiceData } from "@/lib/utils/student-invoice";
 import type { StudentOwingRow } from "./owings-columns";
+import { PdfDownloadLink } from "@/components/pdf-download-link";
 
 type Target = { key: string; row: StudentOwingRow };
 type Entry = {
@@ -150,6 +151,10 @@ export default function SendInvoicesDialog({ rows, onClose, onSent }: {
               </SelectItem>)}
             </SelectContent>
           </Select>
+          {sample && <PdfDownloadLink label="Download invoice PDF" disabled={sending} generate={async () => {
+            const invoice = await loadInvoice(sample.row);
+            return { bytes: await createStudentInvoicePdf(invoice), filename: invoiceFileName(invoice) };
+          }} />}
           {preview && <>
           <p className="text-xs text-muted-foreground">From: {sampleDetails?.sender || "Not configured"}</p>
           <p className="break-all text-xs text-muted-foreground">

@@ -15,6 +15,7 @@ import {
 } from "@/lib/utils/student-invoice";
 import type { PaymentWithDetails } from "@/lib/api/types";
 import { termService } from "@/lib/services";
+import { PdfDownloadLink } from "@/components/pdf-download-link";
 
 type Props = {
   studentId: string;
@@ -80,26 +81,27 @@ export default function EmailInvoiceDialog({ studentId, invoice, termPayments, o
     attempt.current = null;
   };
 
+  const generateReceipt = async () => {
+    const receiptPaymentRecords = invoice.paymentRecords ?? [invoice.payment];
+    const paidEnrolments = new Set(termPayments.map(p => p.enrolment_id));
+    const enrolments = (invoice.termEnrolments ?? invoice.enrolments)
+      .filter(e => e.status === "active" || paidEnrolments.has(e.enrolment_id));
+    const ids = new Set(enrolments.map(e => e.enrolment_id));
+    const paymentRecords = termPayments.filter(p => ids.has(p.enrolment_id));
+    const schedule = getReceiptScheduleTerms(await termService.getTermsAsync(), invoice.term);
+    return {
+      bytes: await createStudentInvoicePdf({ ...invoice, enrolments, paymentRecords, receiptPaymentRecords }, "receipt", schedule),
+      filename: invoiceFileName(invoice, "receipt"),
+    };
+  };
+
   const send = async () => {
     if (sending || !selected.length || !details?.configured) return;
     setSending(true);
     setError("");
     try {
       if (!attempt.current) {
-        const cutoff = [...(invoice.paymentRecords ?? [invoice.payment])].sort((a, b) =>
-          String(b.payment_date ?? "").localeCompare(String(a.payment_date ?? "")) || b.payment_id - a.payment_id,
-        )[0]!;
-        const selectedEnrolments = new Set((invoice.paymentRecords ?? [invoice.payment]).map(p => p.enrolment_id));
-        const enrolments = (invoice.termEnrolments ?? invoice.enrolments)
-          .filter(e => e.status === "active" || selectedEnrolments.has(e.enrolment_id));
-        const ids = new Set(enrolments.map(e => e.enrolment_id));
-        const paymentRecords = termPayments.filter(p => {
-          const date = String(p.payment_date ?? "");
-          const cutoffDate = String(cutoff.payment_date ?? "");
-          return ids.has(p.enrolment_id) && (date < cutoffDate || (date === cutoffDate && p.payment_id <= cutoff.payment_id));
-        });
-        const schedule = getReceiptScheduleTerms(await termService.getTermsAsync(), invoice.term);
-        const bytes = await createStudentInvoicePdf({ ...invoice, enrolments, paymentRecords }, "receipt", schedule);
+        const { bytes } = await generateReceipt();
         attempt.current = { requestId: crypto.randomUUID(), pdfBase64: toBase64(bytes) };
       }
       await sendInvoiceEmail({
@@ -124,6 +126,7 @@ export default function EmailInvoiceDialog({ studentId, invoice, termPayments, o
             Select recipients for this receipt.
           </DialogDescription>
         </DialogHeader>
+        <PdfDownloadLink label="Download receipt PDF" generate={generateReceipt} disabled={sending} />
         {loading && <p role="status" className="text-sm">Loading receipt email details…</p>}
         {!loading && details && (
           <div className="space-y-4">

@@ -3,8 +3,25 @@ import type { InvoiceEmailSummary } from "./invoice-email-template.ts";
 type Term = { name: number; year: number; start_date: string; end_date: string };
 type Payment = {
   enrolment_id: string; amount_paid: number | string;
+  payment_id?: number; payment_date?: string | null;
   credit_count: number | null; cash_discount_cents: number | null;
 };
+
+function receiptPaymentBreakdown(payments: Payment[], selected: Payment[]) {
+  const selectedIds = new Set(selected.map(p => p.payment_id).filter(id => id !== undefined));
+  const compare = (a: Payment, b: Payment) =>
+    String(a.payment_date ?? "").localeCompare(String(b.payment_date ?? "")) || (a.payment_id ?? 0) - (b.payment_id ?? 0);
+  const latest = [...selected].sort(compare).at(-1);
+  let previousPaidCents = 0;
+  let laterPaidCents = 0;
+  for (const payment of payments) {
+    if (!latest || selected.includes(payment) || (payment.payment_id !== undefined && selectedIds.has(payment.payment_id))) continue;
+    const cents = Math.round(Number(payment.amount_paid) * 100);
+    if (compare(payment, latest) <= 0) previousPaidCents += cents;
+    else laterPaidCents += cents;
+  }
+  return { previousPaidCents, laterPaidCents };
+}
 type Enrolment = {
   enrolment_id: string; class_id: string; status: string;
   ClassTime: {
@@ -42,6 +59,7 @@ function campus(location: string) {
 // frontend/utils/term-fees.ts and frontend/utils/textbook-fees.ts.
 export function buildInvoiceEmailSummary(
   term: Term, payments: Payment[], termEnrolments: Enrolment[], includeAllEnrolments = false,
+  receiptPayments: Payment[] = payments,
 ): InvoiceEmailSummary {
   const weeks = term.name === 5 ? 8 : 10;
   const textbookClassId = term.name === 4 ? termEnrolments.filter(e => {
@@ -77,7 +95,9 @@ export function buildInvoiceEmailSummary(
     invoiceDate: longDate.format(new Date()), endDate: longDate.format(new Date(term.end_date)),
     weeks, invoiceLines,
     hasParramattaSubjects: includedEnrolments.some(e => e.ClassTime.SubjectOffering.location.toLowerCase() === "parramatta"),
-    paidCents: payments.reduce((sum, p) => sum + Math.round(Number(p.amount_paid) * 100), 0),
+    paidCents: receiptPayments.reduce((sum, p) => sum + Math.round(Number(p.amount_paid) * 100), 0),
+    totalPaidCents: payments.reduce((sum, p) => sum + Math.round(Number(p.amount_paid) * 100), 0),
+    ...receiptPaymentBreakdown(payments, receiptPayments),
   };
 }
 

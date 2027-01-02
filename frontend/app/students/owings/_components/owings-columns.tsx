@@ -37,8 +37,7 @@ export type StudentOwingRow = StudentOwing & {
 type OwingColumnOptions = {
   selectedIds: Set<string>;
   onToggleSelected: (rowKey: string, selected: boolean) => void;
-  allSelected: boolean;
-  onToggleAll: (selected: boolean) => void;
+  onToggleAll: (rowKeys: string[], selected: boolean) => void;
   templates: SMSTemplateSummary[];
   statusLoading: boolean;
   statusError: string;
@@ -51,7 +50,6 @@ type OwingColumnOptions = {
 export const createOwingColumns = ({
   selectedIds,
   onToggleSelected,
-  allSelected,
   onToggleAll,
   templates,
   statusLoading,
@@ -64,13 +62,18 @@ export const createOwingColumns = ({
   {
     id: "select",
     size: 40,
-    header: () => (
-      <Checkbox
-        aria-label="Select all students"
-        checked={allSelected}
-        onCheckedChange={(checked) => onToggleAll(checked === true)}
-      />
-    ),
+    header: ({ table }) => {
+      const keys = table.getFilteredRowModel().rows.map((row) => row.original.row_key);
+      const selectedCount = keys.filter((key) => selectedIds.has(key)).length;
+      return (
+        <Checkbox
+          aria-label="Select all filtered students"
+          disabled={!keys.length}
+          checked={selectedCount === 0 ? false : selectedCount === keys.length ? true : "indeterminate"}
+          onCheckedChange={(checked) => onToggleAll(keys, checked === true)}
+        />
+      );
+    },
     cell: ({ row }) => (
       <div onClick={(event) => event.stopPropagation()}>
         <Checkbox
