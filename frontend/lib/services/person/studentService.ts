@@ -104,6 +104,10 @@ function StudentService(studentRepo: IStudentRepo, parentRepo: IParentRepo) {
     return await studentRepo.searchSchoolsAsync(query);
   }
 
+  async function searchSuburbsAsync(query: string) {
+    return await studentRepo.searchSuburbsAsync(query);
+  }
+
   return {
     getStatusesAsync,
     createStudentAsync,
@@ -111,6 +115,7 @@ function StudentService(studentRepo: IStudentRepo, parentRepo: IParentRepo) {
     getStudentByIdAsync,
     searchStudentsAsync,
     searchSchoolsAsync,
+    searchSuburbsAsync,
   };
 }
 

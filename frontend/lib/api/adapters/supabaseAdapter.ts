@@ -637,30 +637,38 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
   }
 
   async searchSchoolsAsync(query: string): Promise<string[]> {
+    return this.searchStudentFieldValuesAsync(query, "school");
+  }
+
+  async searchSuburbsAsync(query: string): Promise<string[]> {
+    return this.searchStudentFieldValuesAsync(query, "suburb_of_home");
+  }
+
+  private async searchStudentFieldValuesAsync(query: string, field: "school" | "suburb_of_home"): Promise<string[]> {
     const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     if (query.trim().length < 3 || !tokens.length) return [];
 
-    const schools = new Map<string, string>();
+    const matches = new Map<string, string>();
     const pageSize = 500;
-    for (let offset = 0; schools.size < 10; offset += pageSize) {
-      let request = this.supabase.from("Student").select("school, student_id")
-        .order("school").order("student_id");
-      // Match each search word anywhere in the school name, as in student search.
+    for (let offset = 0; matches.size < 10; offset += pageSize) {
+      let request = this.supabase.from("Student").select("school, suburb_of_home, student_id")
+        .order(field).order("student_id");
+      // Match each search word anywhere in the value, as in student search.
       for (const token of tokens) {
         const escaped = token.replace(/[\\%_]/g, "\\$&");
-        request = request.ilike("school", `%${escaped}%`);
+        request = request.ilike(field, `%${escaped}%`);
       }
       const { data, error } = await request.range(offset, offset + pageSize - 1);
       if (error) throw new Error(error.message);
       const rows = data ?? [];
       for (const row of rows) {
-        const school = row.school?.trim();
-        if (school && !schools.has(school.toLowerCase())) schools.set(school.toLowerCase(), school);
-        if (schools.size === 10) break;
+        const value = row[field]?.trim();
+        if (value && !matches.has(value.toLowerCase())) matches.set(value.toLowerCase(), value);
+        if (matches.size === 10) break;
       }
       if (rows.length < pageSize) break;
     }
-    return [...schools.values()];
+    return [...matches.values()];
   }
 
   async searchStudentsAsync(query: string, statusFilter: StatusFilter | 'all'): Promise<SearchStudentsResponse> {
