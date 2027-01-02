@@ -636,6 +636,33 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
     return updateStudentResponse;
   }
 
+  async searchSchoolsAsync(query: string): Promise<string[]> {
+    const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (query.trim().length < 3 || !tokens.length) return [];
+
+    const schools = new Map<string, string>();
+    const pageSize = 500;
+    for (let offset = 0; schools.size < 10; offset += pageSize) {
+      let request = this.supabase.from("Student").select("school, student_id")
+        .order("school").order("student_id");
+      // Match each search word anywhere in the school name, as in student search.
+      for (const token of tokens) {
+        const escaped = token.replace(/[\\%_]/g, "\\$&");
+        request = request.ilike("school", `%${escaped}%`);
+      }
+      const { data, error } = await request.range(offset, offset + pageSize - 1);
+      if (error) throw new Error(error.message);
+      const rows = data ?? [];
+      for (const row of rows) {
+        const school = row.school?.trim();
+        if (school && !schools.has(school.toLowerCase())) schools.set(school.toLowerCase(), school);
+        if (schools.size === 10) break;
+      }
+      if (rows.length < pageSize) break;
+    }
+    return [...schools.values()];
+  }
+
   async searchStudentsAsync(query: string, statusFilter: StatusFilter | 'all'): Promise<SearchStudentsResponse> {
     const { data: searchStudentsResult, error: searchStudentsError } =
       await this.supabase.rpc("search_students", { search_query: query, status_filter: statusFilter === "all" ? null : statusFilter});

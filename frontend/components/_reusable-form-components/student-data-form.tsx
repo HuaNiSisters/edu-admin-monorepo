@@ -26,6 +26,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { SchoolInput } from "./school-input";
 import { Textarea } from "@/components/ui/textarea";
 import { SelectLocation } from "@/components/_reusable-form-components/select-location";
 import { SelectStatus } from "@/components/_reusable-form-components/select-status";
@@ -704,9 +705,12 @@ const StudentDataForm = ({
                     *
                   </span>
                 </FieldLabel>
-                <Input
-                  type="text"
-                  {...field}
+                <SchoolInput
+                  name={field.name}
+                  ref={field.ref}
+                  value={field.value}
+                  onBlur={field.onBlur}
+                  onValueChange={field.onChange}
                   {...fieldAccessibility(
                     "student-school",
                     fieldState.invalid,
