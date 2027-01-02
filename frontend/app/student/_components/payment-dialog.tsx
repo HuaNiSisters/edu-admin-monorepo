@@ -46,6 +46,9 @@ type PaymentDialogProps = {
   isOpen: boolean;
   payment?: PaymentWithDetails | null;
   paymentGroup?: PaymentWithDetails[];
+  readOnly?: boolean;
+  onEdit?: () => void;
+  onCloseAutoFocus?: (event: Event) => void;
   onClose: () => void;
   onSaved: () => void;
 };
@@ -55,8 +58,10 @@ type PaymentFormState = {
   paymentDate: string;
   followUpNeeded: boolean;
   followUpDate: string;
-  useTrialFollowUp: boolean;
   isTrialFollowUp: boolean;
+  followUpReason: string;
+  trialStartDate: string;
+  trialEndDate: string;
   paymentType: PaymentType | "";
   receipt: string;
   notes: string;
@@ -64,7 +69,7 @@ type PaymentFormState = {
 
 type PaymentDialogErrors = Partial<
   Record<
-    "amountPaid" | "paymentDate" | "receipt" | "enrolments" | "paymentType" | "followUpDate" | "form",
+    "amountPaid" | "paymentDate" | "receipt" | "enrolments" | "paymentType" | "followUpDate" | "followUpReason" | "trialStartDate" | "trialEndDate" | "form",
     string
   >
 >;
@@ -79,6 +84,9 @@ const toPaymentDateValue = (date: string) => `${date}T00:00:00`;
 const isValidDateInputValue = (value: string) =>
   /^\d{4}-\d{2}-\d{2}$/.test(value) && isValid(parseISO(value));
 
+const getDefaultTrialEndDate = (startDate: string) =>
+  isValidDateInputValue(startDate) ? format(addWeeks(parseISO(startDate), 5), "yyyy-MM-dd") : "";
+
 const RequiredMark = () => (
   <span className="text-red-600" aria-hidden="true">
     *
@@ -91,6 +99,9 @@ const PaymentDialog = ({
   isOpen,
   payment,
   paymentGroup,
+  readOnly = false,
+  onEdit,
+  onCloseAutoFocus,
   onClose,
   onSaved,
 }: PaymentDialogProps) => {
@@ -113,12 +124,6 @@ const PaymentDialog = ({
   const selectedTerm = availableTerms.find(
     (availableTerm) => availableTerm.term_id === selectedTermId,
   );
-  const trialFollowUpDate = selectedTerm
-    ? format(
-        addWeeks(parseISO(selectedTerm.start_date.slice(0, 10)), 5),
-        "yyyy-MM-dd",
-      )
-    : "";
   const [selectedClassIds, setSelectedClassIds] = useState<string[]>(() =>
     enrolments.map((enrolment) => enrolment.class_id),
   );
@@ -162,17 +167,19 @@ const PaymentDialog = ({
     paymentDate: toDateInputValue(),
     followUpNeeded: false,
     followUpDate: "",
-    useTrialFollowUp: false,
     isTrialFollowUp: false,
+    followUpReason: "",
+    trialStartDate: "",
+    trialEndDate: "",
     paymentType: "",
     receipt: "",
     notes: "",
   });
+  const trialEndUsesDefault = useRef(false);
+  const otherFollowUpDate = useRef("");
   const applyCashDiscount = (enrolment: EnrolmentWithClassAndTerm) => formState.paymentType === "cash" &&
     (cashDiscounts[enrolment.class_id] ?? !isEditingPayment) && !existingCashDiscount(enrolment);
-  const followUpDate = formState.useTrialFollowUp
-    ? trialFollowUpDate
-    : formState.followUpDate;
+  const followUpDate = formState.followUpDate;
   const saving = useRef(false);
   const [isSaving, setIsSaving] = useState(false);
   const [errors, setErrors] = useState<PaymentDialogErrors>({});
@@ -253,6 +260,8 @@ const PaymentDialog = ({
     if (!isOpen) return;
 
     const firstPayment = paymentRecords[0];
+    trialEndUsesDefault.current = false;
+    otherFollowUpDate.current = firstPayment?.is_trial_follow_up ? "" : firstPayment?.follow_up_date?.slice(0, 10) ?? "";
     const defaultPaymentType = firstPayment?.payment_type ?? paymentTypes[0] ?? "";
     setFormState({
       amountPaid: paymentRecords.length
@@ -260,9 +269,12 @@ const PaymentDialog = ({
         : "",
       paymentDate: toDateInputValue(firstPayment?.payment_date),
       followUpNeeded: Boolean(firstPayment?.follow_up_date),
-      followUpDate: firstPayment?.follow_up_date ?? "",
-      useTrialFollowUp: false,
+      followUpDate: (firstPayment?.is_trial_follow_up ? firstPayment.trial_end_date?.slice(0, 10) : undefined)
+        ?? firstPayment?.follow_up_date ?? "",
       isTrialFollowUp: Boolean(firstPayment?.is_trial_follow_up),
+      followUpReason: firstPayment?.follow_up_reason ?? "",
+      trialStartDate: firstPayment?.trial_start_date?.slice(0, 10) ?? "",
+      trialEndDate: firstPayment?.trial_end_date?.slice(0, 10) ?? "",
       paymentType: defaultPaymentType,
       receipt: firstPayment?.receipt ?? "",
       notes: firstPayment?.notes ?? "",
@@ -349,6 +361,20 @@ const PaymentDialog = ({
       }
     }
 
+    if (formState.followUpNeeded && formState.isTrialFollowUp) {
+      if (!isValidDateInputValue(formState.trialStartDate)) {
+        nextErrors.trialStartDate = "Trial start date is required.";
+      }
+      if (!isValidDateInputValue(formState.trialEndDate)) {
+        nextErrors.trialEndDate = "Trial end date is required.";
+      } else if (isValidDateInputValue(formState.trialStartDate) && formState.trialEndDate < formState.trialStartDate) {
+        nextErrors.trialEndDate = "Trial end date cannot be before the start date.";
+      }
+    }
+    if (formState.followUpNeeded && !formState.isTrialFollowUp && !formState.followUpReason.trim()) {
+      nextErrors.followUpReason = "Enter what the follow-up is for.";
+    }
+
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
       return;
@@ -428,6 +454,9 @@ const PaymentDialog = ({
             follow_up_date: formState.followUpNeeded ? followUpDate : null,
             is_trial_follow_up:
               formState.followUpNeeded && formState.isTrialFollowUp,
+            follow_up_reason: formState.followUpNeeded && !formState.isTrialFollowUp ? formState.followUpReason.trim() : null,
+            trial_start_date: formState.followUpNeeded && formState.isTrialFollowUp ? formState.trialStartDate : null,
+            trial_end_date: formState.followUpNeeded && formState.isTrialFollowUp ? formState.trialEndDate : null,
             payment_type: formState.paymentType as PaymentType,
             status: (amountPaidForEnrolmentInCents <= 0
               ? "unpaid"
@@ -531,6 +560,9 @@ const PaymentDialog = ({
               follow_up_date: formState.followUpNeeded ? followUpDate : null,
               is_trial_follow_up:
                 formState.followUpNeeded && formState.isTrialFollowUp,
+              follow_up_reason: formState.followUpNeeded && !formState.isTrialFollowUp ? formState.followUpReason.trim() : null,
+              trial_start_date: formState.followUpNeeded && formState.isTrialFollowUp ? formState.trialStartDate : null,
+              trial_end_date: formState.followUpNeeded && formState.isTrialFollowUp ? formState.trialEndDate : null,
               payment_type: formState.paymentType as PaymentType,
               status: (amountPaidForRecordInCents <= 0
                 ? "unpaid"
@@ -557,6 +589,7 @@ const PaymentDialog = ({
   };
 
   const savePayment = async () => {
+    if (readOnly) return;
     if (saving.current) return;
     saving.current = true;
     setIsSaving(true);
@@ -571,15 +604,17 @@ const PaymentDialog = ({
   return (
     <ReusableDialog
       isOpen={isOpen}
-      title={isEditingPayment ? "Edit payment" : "Add payment"}
+      title={readOnly ? "Payment details" : isEditingPayment ? "Edit payment" : "Add payment"}
       onClose={onClose}
       onCancel={onClose}
-      onConfirm={savePayment}
-      confirmDisabled={isSaving || optionsLoading || Boolean(optionsError)}
+      onConfirm={readOnly ? () => onEdit?.() : savePayment}
+      onCloseAutoFocus={onCloseAutoFocus}
+      confirmDisabled={!readOnly && (isSaving || optionsLoading || Boolean(optionsError))}
       contentClassName="max-h-[90dvh] overflow-y-auto"
-      confirmText={isEditingPayment ? "Save Payment" : "Add Payment"}
+      cancelText={readOnly ? "Close" : "Cancel"}
+      confirmText={readOnly ? "Edit" : isEditingPayment ? "Save Payment" : "Add Payment"}
     >
-      <div className="grid gap-4">
+      <fieldset disabled={readOnly} className="grid min-w-0 gap-4">
         {errors.form && (
           <p className="text-sm text-red-600" role="alert">
             {errors.form}
@@ -592,7 +627,7 @@ const PaymentDialog = ({
           <Select
             value={selectedTermId}
             onValueChange={selectTerm}
-            disabled={isEditingPayment || optionsLoading || Boolean(optionsError)}
+            disabled={readOnly || isEditingPayment || optionsLoading || Boolean(optionsError)}
           >
             <SelectTrigger className="w-full">
               <SelectValue />
@@ -641,7 +676,7 @@ const PaymentDialog = ({
                 >
                   <Checkbox
                     checked={selectedClassIds.includes(classId)}
-                    disabled={isEditingPayment}
+                    disabled={readOnly || isEditingPayment}
                     onCheckedChange={(checked) =>
                       toggleEnrolment(classId, checked === true)
                     }
@@ -700,9 +735,24 @@ const PaymentDialog = ({
               value={formState.paymentDate}
               aria-invalid={Boolean(errors.paymentDate)}
               aria-describedby={errors.paymentDate ? "payment_date_error" : undefined}
-              onChange={(event) =>
-                updateField("paymentDate", event.target.value)
-              }
+              onChange={(event) => {
+                const date = event.target.value;
+                setFormState((current) => {
+                  if (!current.isTrialFollowUp || !trialEndUsesDefault.current) {
+                    return { ...current, paymentDate: date };
+                  }
+                  const startDate = current.trialStartDate === current.paymentDate ? date : current.trialStartDate;
+                  const endDate = getDefaultTrialEndDate(startDate);
+                  return {
+                    ...current,
+                    paymentDate: date,
+                    trialStartDate: startDate,
+                    trialEndDate: endDate,
+                    followUpDate: endDate,
+                  };
+                });
+                setErrors((current) => ({ ...current, paymentDate: undefined, followUpDate: undefined, trialStartDate: undefined, trialEndDate: undefined, form: undefined }));
+              }}
             />
             {errors.paymentDate && (
               <p id="payment_date_error" className="text-sm text-red-600" role="alert">
@@ -716,6 +766,7 @@ const PaymentDialog = ({
             </Label>
             <Select
               value={formState.paymentType}
+              disabled={readOnly}
               onValueChange={(value: PaymentType) =>
                 updateField("paymentType", value)
               }
@@ -769,7 +820,7 @@ const PaymentDialog = ({
                   </div>
                   <Select
                     value={String(eligible ? creditCounts[enrolment.class_id] ?? 0 : 0)}
-                    disabled={!eligible}
+                    disabled={readOnly || !eligible}
                     onValueChange={(value) => setCreditCounts((current) => ({ ...current, [enrolment.class_id]: Number(value) }))}
                   >
                     <SelectTrigger className="w-32" aria-label={`Credits for ${offering.subject_name} at ${campus}`}>
@@ -793,7 +844,7 @@ const PaymentDialog = ({
                   <label className="flex items-center gap-2">
                     <Checkbox
                       checked={existingCashDiscount(enrolment) || (cashDiscounts[enrolment.class_id] ?? !isEditingPayment)}
-                      disabled={existingCashDiscount(enrolment)}
+                      disabled={readOnly || existingCashDiscount(enrolment)}
                       onCheckedChange={(checked) => setCashDiscounts((current) => ({ ...current, [enrolment.class_id]: checked === true }))}
                     />
                     <span>
@@ -829,61 +880,118 @@ const PaymentDialog = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Checkbox
-            id="follow_up_needed"
-            checked={formState.followUpNeeded}
-            onCheckedChange={(checked) => {
-              updateField("followUpNeeded", checked === true);
-              setErrors((current) => ({ ...current, followUpDate: undefined }));
-            }}
-          />
-          <Label htmlFor="follow_up_needed">Follow-up needed</Label>
-        </div>
-
-        {formState.followUpNeeded && (
-          <div className="grid gap-2">
-            <Label htmlFor="follow_up_date">
-              Follow-up Date <RequiredMark />
-            </Label>
-            <div className="flex flex-wrap items-center gap-2">
-              <Input
-                id="follow_up_date"
-                type="date"
-                className="w-auto"
-                required
-                value={followUpDate}
-                aria-invalid={Boolean(errors.followUpDate)}
-                aria-describedby={errors.followUpDate ? "follow_up_date_error" : undefined}
-                onChange={(event) => {
-                  updateField("followUpDate", event.target.value);
-                  updateField("useTrialFollowUp", false);
-                }}
-              />
-              <Button
-                type="button"
-                aria-pressed={formState.isTrialFollowUp}
-                variant={formState.isTrialFollowUp ? "secondary" : "outline"}
-                disabled={!trialFollowUpDate && !formState.isTrialFollowUp}
-                onClick={() => {
-                  const useTrial = !formState.isTrialFollowUp;
+        <div className="grid gap-3">
+          <div className="flex flex-wrap gap-4">
+            <label className="flex items-center gap-2 text-sm">
+              <Checkbox
+                checked={formState.followUpNeeded && formState.isTrialFollowUp}
+                disabled={readOnly}
+                onCheckedChange={(checked) => {
+                  const useTrial = checked === true;
+                  trialEndUsesDefault.current = useTrial;
                   setFormState((current) => ({
                     ...current,
+                    followUpNeeded: useTrial,
                     isTrialFollowUp: useTrial,
-                    useTrialFollowUp: useTrial,
-                    followUpDate,
+                    followUpDate: useTrial ? getDefaultTrialEndDate(current.paymentDate) : "",
+                    trialStartDate: useTrial ? current.paymentDate : "",
+                    trialEndDate: useTrial ? getDefaultTrialEndDate(current.paymentDate) : "",
                   }));
-                  setErrors((current) => ({ ...current, followUpDate: undefined, form: undefined }));
+                  setErrors((current) => ({ ...current, followUpDate: undefined, followUpReason: undefined, trialStartDate: undefined, trialEndDate: undefined, form: undefined }));
                 }}
-              >
-                5-week trial
-              </Button>
+              />
+              5-week trial
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <Checkbox
+                checked={formState.followUpNeeded && !formState.isTrialFollowUp}
+                disabled={readOnly}
+                onCheckedChange={(checked) => {
+                  const useOther = checked === true;
+                  trialEndUsesDefault.current = false;
+                  setFormState((current) => ({
+                    ...current,
+                    followUpNeeded: useOther,
+                    isTrialFollowUp: false,
+                    followUpDate: useOther ? otherFollowUpDate.current : current.followUpDate,
+                    trialStartDate: "",
+                    trialEndDate: "",
+                  }));
+                  setErrors((current) => ({ ...current, followUpDate: undefined, followUpReason: undefined, trialStartDate: undefined, trialEndDate: undefined, form: undefined }));
+                }}
+              />
+              Other Follow Up
+            </label>
+          </div>
+          {formState.followUpNeeded && !formState.isTrialFollowUp && (
+            <>
+              <div className="grid gap-2">
+                <Label htmlFor="follow_up_reason">What is the follow-up for? <RequiredMark /></Label>
+                <Input
+                  id="follow_up_reason" required value={formState.followUpReason}
+                  aria-invalid={Boolean(errors.followUpReason)}
+                  aria-describedby={errors.followUpReason ? "follow_up_reason_error" : undefined}
+                  onChange={(event) => updateField("followUpReason", event.target.value)}
+                />
+                {errors.followUpReason && <p id="follow_up_reason_error" role="alert" className="text-sm text-red-600">{errors.followUpReason}</p>}
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="follow_up_date">Follow-up Date <RequiredMark /></Label>
+                <Input
+                  id="follow_up_date" type="date" required value={followUpDate}
+                  className="w-auto"
+                  aria-invalid={Boolean(errors.followUpDate)}
+                  aria-describedby={errors.followUpDate ? "follow_up_date_error" : undefined}
+                  onChange={(event) => {
+                    otherFollowUpDate.current = event.target.value;
+                    updateField("followUpDate", event.target.value);
+                  }}
+                />
+                {errors.followUpDate && <p id="follow_up_date_error" role="alert" className="text-sm text-red-600">{errors.followUpDate}</p>}
+              </div>
+            </>
+          )}
+        </div>
+
+        {formState.followUpNeeded && formState.isTrialFollowUp && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-2">
+              <Label htmlFor="trial_start_date">Trial start date <RequiredMark /></Label>
+              <Input
+                id="trial_start_date" type="date" required value={formState.trialStartDate}
+                aria-invalid={Boolean(errors.trialStartDate)}
+                aria-describedby={errors.trialStartDate ? "trial_start_date_error" : undefined}
+                onChange={(event) => {
+                  const startDate = event.target.value;
+                  const endDate = getDefaultTrialEndDate(startDate);
+                  trialEndUsesDefault.current = true;
+                  setFormState((current) => ({
+                    ...current,
+                    trialStartDate: startDate,
+                    trialEndDate: endDate,
+                    followUpDate: endDate,
+                  }));
+                  setErrors((current) => ({ ...current, trialStartDate: undefined, trialEndDate: undefined, followUpDate: undefined, form: undefined }));
+                }}
+              />
+              {errors.trialStartDate && <p id="trial_start_date_error" role="alert" className="text-sm text-red-600">{errors.trialStartDate}</p>}
             </div>
-            {errors.followUpDate && (
-              <p id="follow_up_date_error" className="text-sm text-red-600" role="alert">
-                {errors.followUpDate}
-              </p>
-            )}
+            <div className="grid gap-2">
+              <Label htmlFor="trial_end_date">Trial end date <RequiredMark /></Label>
+              <Input
+                id="trial_end_date" type="date" required value={formState.trialEndDate}
+                min={formState.trialStartDate || undefined}
+                aria-invalid={Boolean(errors.trialEndDate)}
+                aria-describedby={errors.trialEndDate ? "trial_end_date_error" : undefined}
+                onChange={(event) => {
+                  const date = event.target.value;
+                  trialEndUsesDefault.current = false;
+                  setFormState((current) => ({ ...current, trialEndDate: date, followUpDate: date }));
+                  setErrors((current) => ({ ...current, trialEndDate: undefined, followUpDate: undefined, form: undefined }));
+                }}
+              />
+              {errors.trialEndDate && <p id="trial_end_date_error" role="alert" className="text-sm text-red-600">{errors.trialEndDate}</p>}
+            </div>
           </div>
         )}
 
@@ -895,7 +1003,7 @@ const PaymentDialog = ({
             onChange={(event) => updateField("notes", event.target.value)}
           />
         </div>
-      </div>
+      </fieldset>
     </ReusableDialog>
   );
 };

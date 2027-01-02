@@ -16,7 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { formatPhoneNumber, formatPhoneNumberInput } from "@/utils/phone-utils";
+import { PhoneNumberInput } from "@/components/ui/phone-number-input";
 import { createClient } from "@/lib/api/supabase/client";
 import {
   createEmployeeSchema,
@@ -77,6 +77,7 @@ export function EmployeeDialog({
   const form = useForm<Values>({
     resolver: zodResolver(createEmployeeRequiredSchema),
     defaultValues: defaults,
+    mode: "onTouched",
   });
   const [error, setError] = useState<string | null>(null);
   const saving = form.formState.isSubmitting;
@@ -156,7 +157,11 @@ export function EmployeeDialog({
                         *
                       </span>
                     </FieldLabel>
-                    <Input
+                    {config.name === "phone" ? (
+                      <PhoneNumberInput id="employee-phone" name={field.name} ref={field.ref}
+                        value={field.value} onValueChange={field.onChange} onBlur={field.onBlur}
+                        required autoComplete={config.autoComplete} error={fieldState.error?.message} />
+                    ) : <Input
                       id={`employee-${config.name}`}
                       type={config.type}
                       maxLength={config.max}
@@ -169,20 +174,8 @@ export function EmployeeDialog({
                           : undefined
                       }
                       {...field}
-                      value={
-                        config.name === "phone"
-                          ? formatPhoneNumber(field.value)
-                          : field.value
-                      }
-                      onChange={(event) =>
-                        field.onChange(
-                          config.name === "phone"
-                            ? formatPhoneNumberInput(event.target.value)
-                            : event.target.value,
-                        )
-                      }
-                    />
-                    {fieldState.invalid && (
+                    />}
+                    {fieldState.invalid && config.name !== "phone" && (
                       <FieldError
                         id={`employee-${config.name}-error`}
                         errors={[fieldState.error]}

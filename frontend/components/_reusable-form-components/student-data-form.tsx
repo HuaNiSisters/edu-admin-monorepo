@@ -26,6 +26,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { StudentLocationInput } from "./student-location-input";
 import { Textarea } from "@/components/ui/textarea";
 import { SelectLocation } from "@/components/_reusable-form-components/select-location";
 import { SelectStatus } from "@/components/_reusable-form-components/select-status";
@@ -48,7 +49,8 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { CreateParentDataParams } from "@/lib/api/types/person/parent";
 import { CreateStudentDataParams } from "@/lib/api/types/person/student";
-import { formatPhoneNumber, formatPhoneNumberInput } from "@/utils/phone-utils";
+import { requiredPhoneSchema, optionalPhoneSchema } from "@/lib/validation/phone";
+import { PhoneNumberInput } from "@/components/ui/phone-number-input";
 import { getCurrentOrNextTerm } from "@/utils/term-selection";
 import styles from "./student-data-form.module.css";
 
@@ -86,32 +88,14 @@ const formSchema = zod.object({
   location: zod.string().nonempty("Location is required"),
   status: zod.string().nonempty("Status is required"),
   notes: zod.string().optional(),
-  mobile: zod
-    .string()
-    .min(1, "Mobile number is required")
-    .refine(
-      (value) => value.replace(/\D/g, "").length <= 10,
-      "Mobile number cannot exceed 10 digits",
-    ),
+  mobile: requiredPhoneSchema("Mobile number is required"),
   parent1FullName: zod
     .string()
     .trim()
     .min(1, "Full name of one parent is required"),
-  parent1Mobile: zod
-    .string()
-    .nonempty("Mobile number of one parent is required")
-    .refine(
-      (value) => value.replace(/\D/g, "").length <= 10,
-      "Mobile number cannot exceed 10 digits",
-    ),
+  parent1Mobile: requiredPhoneSchema("Mobile number of one parent is required"),
   parent2FullName: zod.string().optional(),
-  parent2Mobile: zod
-    .string()
-    .optional()
-    .refine(
-      (value) => !value || value.replace(/\D/g, "").length <= 10,
-      "Mobile number cannot exceed 10 digits",
-    ),
+  parent2Mobile: optionalPhoneSchema.optional(),
   ...parentEmailSchema.shape,
 });
 
@@ -135,14 +119,6 @@ const studentFormDefaults: zod.infer<typeof formSchema> = {
   parent2Mobile: "",
   parent1Email: "",
   parent2Email: "",
-};
-
-const formatMobileNumber = (value: string | undefined) => {
-  return formatPhoneNumber(value);
-};
-
-const formatMobileNumberInput = (value: string | undefined) => {
-  return formatPhoneNumberInput(value);
 };
 
 const normaliseMobileNumber = (value: string) => value.replace(/\D/g, "");
@@ -478,13 +454,9 @@ const StudentDataForm = ({
             </div>
             {isViewingMode && (
               <div className="flex items-center gap-2">
-                <Badge
-                  variant={studentData?.is_on_trial ? "default" : "secondary"}
-                >
-                  {studentData?.is_on_trial
-                    ? "On 5-week trial"
-                    : "Not on 5-week trial"}
-                </Badge>
+                {studentData?.follow_up_badges?.map((label) => (
+                  <Badge key={label} variant="secondary">{label}</Badge>
+                ))}
                 {!isUserTutor() && (
                   <Button
                     type="button"
@@ -599,29 +571,18 @@ const StudentDataForm = ({
                     *
                   </span>
                 </FieldLabel>
-                <Input
-                  {...field}
-                  {...fieldAccessibility(
-                    "student-mobile",
-                    fieldState.invalid,
-                    true,
-                  )}
-                  type="tel"
+                <PhoneNumberInput
+                  id="student-mobile"
+                  name={field.name}
+                  ref={field.ref}
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  onBlur={field.onBlur}
+                  error={fieldState.error?.message}
+                  required
                   autoComplete="section-student tel"
-                  inputMode="numeric"
-                  maxLength={12}
-                  value={formatMobileNumber(field.value)}
-                  onChange={(event) =>
-                    field.onChange(formatMobileNumberInput(event.target.value))
-                  }
                   disabled={isViewingMode}
                 />
-                {fieldState.invalid && (
-                  <FieldError
-                    id="student-mobile-error"
-                    errors={[fieldState.error]}
-                  />
-                )}
               </Field>
             )}
           />
@@ -704,9 +665,13 @@ const StudentDataForm = ({
                     *
                   </span>
                 </FieldLabel>
-                <Input
-                  type="text"
-                  {...field}
+                <StudentLocationInput
+                  locationType="school"
+                  name={field.name}
+                  ref={field.ref}
+                  value={field.value}
+                  onBlur={field.onBlur}
+                  onValueChange={field.onChange}
                   {...fieldAccessibility(
                     "student-school",
                     fieldState.invalid,
@@ -735,14 +700,18 @@ const StudentDataForm = ({
                     *
                   </span>
                 </FieldLabel>
-                <Input
-                  {...field}
+                <StudentLocationInput
+                  locationType="suburb"
+                  name={field.name}
+                  ref={field.ref}
+                  value={field.value}
+                  onBlur={field.onBlur}
+                  onValueChange={field.onChange}
                   {...fieldAccessibility(
                     "student-suburb",
                     fieldState.invalid,
                     true,
                   )}
-                  autoComplete="section-student address-level2"
                   disabled={isViewingMode}
                 />
                 {fieldState.invalid && (
@@ -899,31 +868,18 @@ const StudentDataForm = ({
                       *
                     </span>
                   </FieldLabel>
-                  <Input
-                    {...field}
-                    {...fieldAccessibility(
-                      "parent1-mobile",
-                      fieldState.invalid,
-                      true,
-                    )}
-                    type="tel"
+                  <PhoneNumberInput
+                    id="parent1-mobile"
+                    name={field.name}
+                    ref={field.ref}
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    onBlur={field.onBlur}
+                    error={fieldState.error?.message}
+                    required
                     autoComplete="section-parent1 tel"
-                    inputMode="numeric"
-                    maxLength={12}
-                    value={formatMobileNumber(field.value)}
-                    onChange={(event) =>
-                      field.onChange(
-                        formatMobileNumberInput(event.target.value),
-                      )
-                    }
                     disabled={isViewingMode}
                   />
-                  {fieldState.invalid && (
-                    <FieldError
-                      id="parent1-mobile-error"
-                      errors={[fieldState.error]}
-                    />
-                  )}
                 </Field>
               )}
             />
@@ -972,30 +928,17 @@ const StudentDataForm = ({
                   <FieldLabel htmlFor="parent2-mobile">
                     Parent 2 Mobile
                   </FieldLabel>
-                  <Input
-                    {...field}
-                    {...fieldAccessibility(
-                      "parent2-mobile",
-                      fieldState.invalid,
-                    )}
-                    type="tel"
+                  <PhoneNumberInput
+                    id="parent2-mobile"
+                    name={field.name}
+                    ref={field.ref}
+                    value={field.value ?? ""}
+                    onValueChange={field.onChange}
+                    onBlur={field.onBlur}
+                    error={fieldState.error?.message}
                     autoComplete="section-parent2 tel"
-                    inputMode="numeric"
-                    maxLength={12}
-                    value={formatMobileNumber(field.value)}
-                    onChange={(event) =>
-                      field.onChange(
-                        formatMobileNumberInput(event.target.value),
-                      )
-                    }
                     disabled={isViewingMode}
                   />
-                  {fieldState.invalid && (
-                    <FieldError
-                      id="parent2-mobile-error"
-                      errors={[fieldState.error]}
-                    />
-                  )}
                 </Field>
               )}
             />

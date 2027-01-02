@@ -52,11 +52,9 @@ export const getColumns = (
           >
             {row.original.status === "active" ? "Active" : "Inactive"}
           </Badge>
-          {row.original.is_on_trial && (
-            <Badge variant="secondary" className="ml-1">
-              5-week trial
-            </Badge>
-          )}
+          {row.original.follow_up_badges?.map((label) => (
+            <Badge key={label} variant="secondary" className="ml-1">{label}</Badge>
+          ))}
         </div>
       </div>
     ),
