@@ -643,6 +643,14 @@ export type TutorDetailsNullableScalarRelationFilter = {
   isNot?: Prisma.TutorDetailsWhereInput | null
 }
 
+export type StringNullableListFilter<$PrismaModel = never> = {
+  equals?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel> | null
+  has?: string | Prisma.StringFieldRefInput<$PrismaModel> | null
+  hasEvery?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
+  hasSome?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
+  isEmpty?: boolean
+}
+
 export type TutorDetailsCountOrderByAggregateInput = {
   tutor_id?: Prisma.SortOrder
   date_of_birth?: Prisma.SortOrder

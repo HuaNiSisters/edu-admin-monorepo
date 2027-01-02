@@ -20,7 +20,6 @@ type PaymentType = Database["public"]["Enums"]["PaymentType"];
 
 type StudentWithParents = StudentInfo & {
   is_on_trial?: boolean;
-  follow_up_badges?: string[];
   parent1Id: string;
   parent1FullName: string;
   parent1Mobile: string;

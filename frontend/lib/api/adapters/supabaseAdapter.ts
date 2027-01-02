@@ -85,51 +85,46 @@ class SupabaseApiWrapper
     this.supabase = createClient();
   }
 
-  private async getStudentFollowUpBadgesAsync(
+  private async getStudentTrialStatusesAsync(
     studentIds: string[],
-  ): Promise<Map<string, { isOnTrial: boolean; labels: string[] }>> {
+  ): Promise<Map<string, boolean>> {
     if (studentIds.length === 0) return new Map();
 
     const requestedIds = [...new Set(studentIds)];
-    const badges = new Map<string, { isOnTrial: boolean; labels: string[] }>();
+    const trialStatuses = new Map<string, boolean>();
     const pageSize = 1000;
     let offset = 0;
 
-    while (true) {
+    while (trialStatuses.size < requestedIds.length) {
       const { data, error } = await this.supabase
-        .from("PaymentFollowUp")
+        .from("Payment")
         .select(
-          "follow_up_id, is_trial_follow_up, follow_up_reason, Payment!inner(Enrolment!inner(student_id))",
+          "payment_id, payment_date, is_trial_follow_up, Enrolment!inner(student_id)",
         )
-        .eq("is_completed", false)
-        .filter("Payment.Enrolment.student_id", "in", `(${requestedIds.join(",")})`)
-        .order("follow_up_id", { ascending: false })
-        .range(offset, offset + pageSize - 1)
-        .overrideTypes<{ follow_up_id: number; is_trial_follow_up: boolean; follow_up_reason: string | null;
-          Payment: { Enrolment: { student_id: string } | null } | null }[], { merge: false }>();
+        .filter("Enrolment.student_id", "in", `(${requestedIds.join(",")})`)
+        .order("payment_date", { ascending: false, nullsFirst: false })
+        .order("payment_id", { ascending: false })
+        .range(offset, offset + pageSize - 1);
 
       if (error) {
-        throw new Error("Failed to fetch student follow-ups: " + error.message);
+        throw new Error("Failed to fetch student trial status: " + error.message);
       }
 
       const payments = data ?? [];
-      for (const followUp of payments) {
-        const studentId = followUp.Payment?.Enrolment?.student_id;
-        if (!studentId) continue;
-        const badge = badges.get(studentId) ?? { isOnTrial: false, labels: [] };
-        const label = followUp.is_trial_follow_up ? "5-week trial" : followUp.follow_up_reason?.trim();
-        if (followUp.is_trial_follow_up) badge.isOnTrial = true;
-        if (label && !badge.labels.includes(label)) badge.labels.push(label);
-        badges.set(studentId, badge);
+      for (const payment of payments) {
+        const studentId = payment.Enrolment?.student_id;
+        if (studentId && !trialStatuses.has(studentId)) {
+          trialStatuses.set(studentId, payment.is_trial_follow_up);
+        }
       }
 
-      if (payments.length < pageSize) {
+      if (payments.length < pageSize || trialStatuses.size === requestedIds.length) {
         break;
       }
       offset += pageSize;
     }
 
-    return badges;
+    return trialStatuses;
   }
 
   private mapPaymentWithDetails(row: unknown): PaymentWithDetails {
@@ -143,9 +138,6 @@ class SupabaseApiWrapper
       payment_date: string | null;
       follow_up_date: string | null;
       is_trial_follow_up: boolean;
-      trial_start_date: string | null;
-      trial_end_date: string | null;
-      follow_up_reason: string | null;
       payment_type: PaymentWithDetails["payment_type"];
       status: PaymentWithDetails["status"];
       receipt: string;
@@ -201,9 +193,6 @@ class SupabaseApiWrapper
       payment_date: payment.payment_date,
       follow_up_date: payment.follow_up_date,
       is_trial_follow_up: payment.is_trial_follow_up,
-      trial_start_date: payment.trial_start_date,
-      trial_end_date: payment.trial_end_date,
-      follow_up_reason: payment.follow_up_reason,
       payment_type: payment.payment_type,
       status: payment.status,
       receipt: payment.receipt,
@@ -618,11 +607,10 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
           (p: { Parent: ParentInfo }) => p.Parent,
         ) ?? [],
     };
-    const badges = await this.getStudentFollowUpBadgesAsync([id]);
+    const trialStatuses = await this.getStudentTrialStatusesAsync([id]);
     return {
       ...studentParentDataNormalised,
-      is_on_trial: badges.get(id)?.isOnTrial ?? false,
-      follow_up_badges: badges.get(id)?.labels ?? [],
+      is_on_trial: trialStatuses.get(id) ?? false,
     };
   }
 
@@ -648,41 +636,6 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
     return updateStudentResponse;
   }
 
-  async searchSchoolsAsync(query: string): Promise<string[]> {
-    return this.searchStudentFieldValuesAsync(query, "school");
-  }
-
-  async searchSuburbsAsync(query: string): Promise<string[]> {
-    return this.searchStudentFieldValuesAsync(query, "suburb_of_home");
-  }
-
-  private async searchStudentFieldValuesAsync(query: string, field: "school" | "suburb_of_home"): Promise<string[]> {
-    const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    if (query.trim().length < 3 || !tokens.length) return [];
-
-    const matches = new Map<string, string>();
-    const pageSize = 500;
-    for (let offset = 0; matches.size < 10; offset += pageSize) {
-      let request = this.supabase.from("Student").select("school, suburb_of_home, student_id")
-        .order(field).order("student_id");
-      // Match each search word anywhere in the value, as in student search.
-      for (const token of tokens) {
-        const escaped = token.replace(/[\\%_]/g, "\\$&");
-        request = request.ilike(field, `%${escaped}%`);
-      }
-      const { data, error } = await request.range(offset, offset + pageSize - 1);
-      if (error) throw new Error(error.message);
-      const rows = data ?? [];
-      for (const row of rows) {
-        const value = row[field]?.trim();
-        if (value && !matches.has(value.toLowerCase())) matches.set(value.toLowerCase(), value);
-        if (matches.size === 10) break;
-      }
-      if (rows.length < pageSize) break;
-    }
-    return [...matches.values()];
-  }
-
   async searchStudentsAsync(query: string, statusFilter: StatusFilter | 'all'): Promise<SearchStudentsResponse> {
     const { data: searchStudentsResult, error: searchStudentsError } =
       await this.supabase.rpc("search_students", { search_query: query, status_filter: statusFilter === "all" ? null : statusFilter});
@@ -693,16 +646,15 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
 
     const students = (searchStudentsResult ?? []) as Omit<
       SearchStudentsResponse[number],
-      "is_on_trial" | "follow_up_badges"
+      "is_on_trial"
     >[];
-    const badges = await this.getStudentFollowUpBadgesAsync(
+    const trialStatuses = await this.getStudentTrialStatusesAsync(
       students.map((student) => student.student_id),
     );
 
     return students.map((student) => ({
       ...student,
-      is_on_trial: badges.get(student.student_id)?.isOnTrial ?? false,
-      follow_up_badges: badges.get(student.student_id)?.labels ?? [],
+      is_on_trial: trialStatuses.get(student.student_id) ?? false,
     }));
   }
 
@@ -760,9 +712,6 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
         payment_date,
         follow_up_date,
         is_trial_follow_up,
-        trial_start_date,
-        trial_end_date,
-        follow_up_reason,
         payment_type,
         status,
         receipt,
@@ -1016,9 +965,6 @@ async getEnrolmentsWithAttendanceByClassAndTermAsync(classId: string, termId: st
         payment_date,
         follow_up_date,
         is_trial_follow_up,
-        trial_start_date,
-        trial_end_date,
-        follow_up_reason,
         payment_type,
         status,
         receipt,

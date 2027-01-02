@@ -45,11 +45,6 @@ export { Prisma }
  */
 export type Student = Prisma.StudentModel
 /**
- * Model InvoiceEmailSend
- * 
- */
-export type InvoiceEmailSend = Prisma.InvoiceEmailSendModel
-/**
  * Model Parent
  * 
  */

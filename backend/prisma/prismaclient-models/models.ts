@@ -9,7 +9,6 @@
  * 🟢 You can import this file directly.
  */
 export type * from './models/Student.ts'
-export type * from './models/InvoiceEmailSend.ts'
 export type * from './models/Parent.ts'
 export type * from './models/StudentParent.ts'
 export type * from './models/Tutor.ts'

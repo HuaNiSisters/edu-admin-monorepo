@@ -18,8 +18,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { formatPhoneNumber } from "@/utils/phone-utils";
-import { PhoneNumberInput } from "@/components/ui/phone-number-input";
+import {
+  formatPhoneNumber,
+  formatPhoneNumberInput,
+} from "@/utils/phone-utils";
 import { createClient } from "@/lib/api/supabase/client";
 
 type EmployeeField = {
@@ -129,7 +131,11 @@ function valuesFrom(initial: EmployeeRecord): Record<string, string> {
           ? "tutor"
           : ""
         : String(value);
-    if (field.type === "tel") values[field.key] = formatPhoneNumber(values[field.key]);
+    if (field.type === "tel")
+      values[field.key] =
+        field.key === "phone" || field.key === "emergency_contact_mobile"
+          ? formatPhoneNumberInput(values[field.key])
+          : formatPhoneNumber(values[field.key]);
   }
   return values;
 }
@@ -148,11 +154,13 @@ export function EmployeeForm({
   const [editing, setEditing] = useState(mode === "create");
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [phoneErrors, setPhoneErrors] = useState<Record<string, string>>({});
   const creation = mode === "create";
   const setValue = (key: string, value: string) => {
-    setValues((current) => ({ ...current, [key]: value }));
-    setPhoneErrors((current) => ({ ...current, [key]: "" }));
+    const formatted =
+      key === "phone" || key === "emergency_contact_mobile"
+        ? formatPhoneNumberInput(value)
+        : value;
+    setValues((current) => ({ ...current, [key]: formatted }));
     setMessage(null);
   };
 
@@ -181,9 +189,6 @@ export function EmployeeForm({
     const schema = employeeFormSchemas[mode];
     const validated = schema.safeParse(body);
     if (!validated.success) {
-      setPhoneErrors(Object.fromEntries(validated.error.issues
-        .filter(issue => issue.path[0] === "phone" || issue.path[0] === "emergency_contact_mobile")
-        .map(issue => [String(issue.path[0]), issue.message])));
       setError(
         validated.error.issues[0]?.message ?? "Check the employee details.",
       );
@@ -351,10 +356,6 @@ export function EmployeeForm({
                         }
                         className="w-full rounded-md border border-input bg-primary-foreground px-3 py-2 text-base disabled:cursor-not-allowed disabled:opacity-50"
                       />
-                    ) : field.type === "tel" ? (
-                      <PhoneNumberInput id={field.key} value={values[field.key] ?? ""}
-                        disabled={!editing || readOnly || saving} required={field.key === "phone"}
-                        onValueChange={(value) => setValue(field.key, value)} error={phoneErrors[field.key]} />
                     ) : (
                       <Input
                         id={field.key}
@@ -414,7 +415,6 @@ export function EmployeeForm({
               variant="outline"
               onClick={() => {
                 setValues({ ...saved });
-                setPhoneErrors({});
                 setError(null);
                 setMessage(null);
                 if (!creation) setEditing(false);

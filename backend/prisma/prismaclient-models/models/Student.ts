@@ -276,7 +276,6 @@ export type StudentWhereInput = {
   enrolments?: Prisma.EnrolmentListRelationFilter
   attendances?: Prisma.AttendanceListRelationFilter
   smsSends?: Prisma.StudentSmsSendListRelationFilter
-  invoiceEmailSends?: Prisma.InvoiceEmailSendListRelationFilter
 }
 
 export type StudentOrderByWithRelationInput = {
@@ -296,7 +295,6 @@ export type StudentOrderByWithRelationInput = {
   enrolments?: Prisma.EnrolmentOrderByRelationAggregateInput
   attendances?: Prisma.AttendanceOrderByRelationAggregateInput
   smsSends?: Prisma.StudentSmsSendOrderByRelationAggregateInput
-  invoiceEmailSends?: Prisma.InvoiceEmailSendOrderByRelationAggregateInput
 }
 
 export type StudentWhereUniqueInput = Prisma.AtLeast<{
@@ -319,7 +317,6 @@ export type StudentWhereUniqueInput = Prisma.AtLeast<{
   enrolments?: Prisma.EnrolmentListRelationFilter
   attendances?: Prisma.AttendanceListRelationFilter
   smsSends?: Prisma.StudentSmsSendListRelationFilter
-  invoiceEmailSends?: Prisma.InvoiceEmailSendListRelationFilter
 }, "student_id">
 
 export type StudentOrderByWithAggregationInput = {
@@ -377,7 +374,6 @@ export type StudentCreateInput = {
   enrolments?: Prisma.EnrolmentCreateNestedManyWithoutStudentInput
   attendances?: Prisma.AttendanceCreateNestedManyWithoutStudentInput
   smsSends?: Prisma.StudentSmsSendCreateNestedManyWithoutStudentInput
-  invoiceEmailSends?: Prisma.InvoiceEmailSendCreateNestedManyWithoutStudentInput
 }
 
 export type StudentUncheckedCreateInput = {
@@ -397,7 +393,6 @@ export type StudentUncheckedCreateInput = {
   enrolments?: Prisma.EnrolmentUncheckedCreateNestedManyWithoutStudentInput
   attendances?: Prisma.AttendanceUncheckedCreateNestedManyWithoutStudentInput
   smsSends?: Prisma.StudentSmsSendUncheckedCreateNestedManyWithoutStudentInput
-  invoiceEmailSends?: Prisma.InvoiceEmailSendUncheckedCreateNestedManyWithoutStudentInput
 }
 
 export type StudentUpdateInput = {
@@ -417,7 +412,6 @@ export type StudentUpdateInput = {
   enrolments?: Prisma.EnrolmentUpdateManyWithoutStudentNestedInput
   attendances?: Prisma.AttendanceUpdateManyWithoutStudentNestedInput
   smsSends?: Prisma.StudentSmsSendUpdateManyWithoutStudentNestedInput
-  invoiceEmailSends?: Prisma.InvoiceEmailSendUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentUncheckedUpdateInput = {
@@ -437,7 +431,6 @@ export type StudentUncheckedUpdateInput = {
   enrolments?: Prisma.EnrolmentUncheckedUpdateManyWithoutStudentNestedInput
   attendances?: Prisma.AttendanceUncheckedUpdateManyWithoutStudentNestedInput
   smsSends?: Prisma.StudentSmsSendUncheckedUpdateManyWithoutStudentNestedInput
-  invoiceEmailSends?: Prisma.InvoiceEmailSendUncheckedUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentCreateManyInput = {
@@ -571,20 +564,6 @@ export type NullableEnumStudentStatusFieldUpdateOperationsInput = {
   set?: $Enums.StudentStatus | null
 }
 
-export type StudentCreateNestedOneWithoutInvoiceEmailSendsInput = {
-  create?: Prisma.XOR<Prisma.StudentCreateWithoutInvoiceEmailSendsInput, Prisma.StudentUncheckedCreateWithoutInvoiceEmailSendsInput>
-  connectOrCreate?: Prisma.StudentCreateOrConnectWithoutInvoiceEmailSendsInput
-  connect?: Prisma.StudentWhereUniqueInput
-}
-
-export type StudentUpdateOneRequiredWithoutInvoiceEmailSendsNestedInput = {
-  create?: Prisma.XOR<Prisma.StudentCreateWithoutInvoiceEmailSendsInput, Prisma.StudentUncheckedCreateWithoutInvoiceEmailSendsInput>
-  connectOrCreate?: Prisma.StudentCreateOrConnectWithoutInvoiceEmailSendsInput
-  upsert?: Prisma.StudentUpsertWithoutInvoiceEmailSendsInput
-  connect?: Prisma.StudentWhereUniqueInput
-  update?: Prisma.XOR<Prisma.XOR<Prisma.StudentUpdateToOneWithWhereWithoutInvoiceEmailSendsInput, Prisma.StudentUpdateWithoutInvoiceEmailSendsInput>, Prisma.StudentUncheckedUpdateWithoutInvoiceEmailSendsInput>
-}
-
 export type StudentCreateNestedOneWithoutParentsInput = {
   create?: Prisma.XOR<Prisma.StudentCreateWithoutParentsInput, Prisma.StudentUncheckedCreateWithoutParentsInput>
   connectOrCreate?: Prisma.StudentCreateOrConnectWithoutParentsInput
@@ -641,98 +620,6 @@ export type StudentUpdateOneRequiredWithoutSmsSendsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.StudentUpdateToOneWithWhereWithoutSmsSendsInput, Prisma.StudentUpdateWithoutSmsSendsInput>, Prisma.StudentUncheckedUpdateWithoutSmsSendsInput>
 }
 
-export type StudentCreateWithoutInvoiceEmailSendsInput = {
-  student_id?: string
-  student_mobile: string
-  first_name: string
-  last_name: string
-  grade_at_school: number
-  school: string
-  suburb_of_home: string
-  email?: string | null
-  location: $Enums.Location
-  gender?: $Enums.Gender | null
-  status?: $Enums.StudentStatus | null
-  notes?: string | null
-  parents?: Prisma.StudentParentCreateNestedManyWithoutStudentInput
-  enrolments?: Prisma.EnrolmentCreateNestedManyWithoutStudentInput
-  attendances?: Prisma.AttendanceCreateNestedManyWithoutStudentInput
-  smsSends?: Prisma.StudentSmsSendCreateNestedManyWithoutStudentInput
-}
-
-export type StudentUncheckedCreateWithoutInvoiceEmailSendsInput = {
-  student_id?: string
-  student_mobile: string
-  first_name: string
-  last_name: string
-  grade_at_school: number
-  school: string
-  suburb_of_home: string
-  email?: string | null
-  location: $Enums.Location
-  gender?: $Enums.Gender | null
-  status?: $Enums.StudentStatus | null
-  notes?: string | null
-  parents?: Prisma.StudentParentUncheckedCreateNestedManyWithoutStudentInput
-  enrolments?: Prisma.EnrolmentUncheckedCreateNestedManyWithoutStudentInput
-  attendances?: Prisma.AttendanceUncheckedCreateNestedManyWithoutStudentInput
-  smsSends?: Prisma.StudentSmsSendUncheckedCreateNestedManyWithoutStudentInput
-}
-
-export type StudentCreateOrConnectWithoutInvoiceEmailSendsInput = {
-  where: Prisma.StudentWhereUniqueInput
-  create: Prisma.XOR<Prisma.StudentCreateWithoutInvoiceEmailSendsInput, Prisma.StudentUncheckedCreateWithoutInvoiceEmailSendsInput>
-}
-
-export type StudentUpsertWithoutInvoiceEmailSendsInput = {
-  update: Prisma.XOR<Prisma.StudentUpdateWithoutInvoiceEmailSendsInput, Prisma.StudentUncheckedUpdateWithoutInvoiceEmailSendsInput>
-  create: Prisma.XOR<Prisma.StudentCreateWithoutInvoiceEmailSendsInput, Prisma.StudentUncheckedCreateWithoutInvoiceEmailSendsInput>
-  where?: Prisma.StudentWhereInput
-}
-
-export type StudentUpdateToOneWithWhereWithoutInvoiceEmailSendsInput = {
-  where?: Prisma.StudentWhereInput
-  data: Prisma.XOR<Prisma.StudentUpdateWithoutInvoiceEmailSendsInput, Prisma.StudentUncheckedUpdateWithoutInvoiceEmailSendsInput>
-}
-
-export type StudentUpdateWithoutInvoiceEmailSendsInput = {
-  student_id?: Prisma.StringFieldUpdateOperationsInput | string
-  student_mobile?: Prisma.StringFieldUpdateOperationsInput | string
-  first_name?: Prisma.StringFieldUpdateOperationsInput | string
-  last_name?: Prisma.StringFieldUpdateOperationsInput | string
-  grade_at_school?: Prisma.IntFieldUpdateOperationsInput | number
-  school?: Prisma.StringFieldUpdateOperationsInput | string
-  suburb_of_home?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  location?: Prisma.EnumLocationFieldUpdateOperationsInput | $Enums.Location
-  gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
-  status?: Prisma.NullableEnumStudentStatusFieldUpdateOperationsInput | $Enums.StudentStatus | null
-  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  parents?: Prisma.StudentParentUpdateManyWithoutStudentNestedInput
-  enrolments?: Prisma.EnrolmentUpdateManyWithoutStudentNestedInput
-  attendances?: Prisma.AttendanceUpdateManyWithoutStudentNestedInput
-  smsSends?: Prisma.StudentSmsSendUpdateManyWithoutStudentNestedInput
-}
-
-export type StudentUncheckedUpdateWithoutInvoiceEmailSendsInput = {
-  student_id?: Prisma.StringFieldUpdateOperationsInput | string
-  student_mobile?: Prisma.StringFieldUpdateOperationsInput | string
-  first_name?: Prisma.StringFieldUpdateOperationsInput | string
-  last_name?: Prisma.StringFieldUpdateOperationsInput | string
-  grade_at_school?: Prisma.IntFieldUpdateOperationsInput | number
-  school?: Prisma.StringFieldUpdateOperationsInput | string
-  suburb_of_home?: Prisma.StringFieldUpdateOperationsInput | string
-  email?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  location?: Prisma.EnumLocationFieldUpdateOperationsInput | $Enums.Location
-  gender?: Prisma.NullableEnumGenderFieldUpdateOperationsInput | $Enums.Gender | null
-  status?: Prisma.NullableEnumStudentStatusFieldUpdateOperationsInput | $Enums.StudentStatus | null
-  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  parents?: Prisma.StudentParentUncheckedUpdateManyWithoutStudentNestedInput
-  enrolments?: Prisma.EnrolmentUncheckedUpdateManyWithoutStudentNestedInput
-  attendances?: Prisma.AttendanceUncheckedUpdateManyWithoutStudentNestedInput
-  smsSends?: Prisma.StudentSmsSendUncheckedUpdateManyWithoutStudentNestedInput
-}
-
 export type StudentCreateWithoutParentsInput = {
   student_id?: string
   student_mobile: string
@@ -749,7 +636,6 @@ export type StudentCreateWithoutParentsInput = {
   enrolments?: Prisma.EnrolmentCreateNestedManyWithoutStudentInput
   attendances?: Prisma.AttendanceCreateNestedManyWithoutStudentInput
   smsSends?: Prisma.StudentSmsSendCreateNestedManyWithoutStudentInput
-  invoiceEmailSends?: Prisma.InvoiceEmailSendCreateNestedManyWithoutStudentInput
 }
 
 export type StudentUncheckedCreateWithoutParentsInput = {
@@ -768,7 +654,6 @@ export type StudentUncheckedCreateWithoutParentsInput = {
   enrolments?: Prisma.EnrolmentUncheckedCreateNestedManyWithoutStudentInput
   attendances?: Prisma.AttendanceUncheckedCreateNestedManyWithoutStudentInput
   smsSends?: Prisma.StudentSmsSendUncheckedCreateNestedManyWithoutStudentInput
-  invoiceEmailSends?: Prisma.InvoiceEmailSendUncheckedCreateNestedManyWithoutStudentInput
 }
 
 export type StudentCreateOrConnectWithoutParentsInput = {
@@ -803,7 +688,6 @@ export type StudentUpdateWithoutParentsInput = {
   enrolments?: Prisma.EnrolmentUpdateManyWithoutStudentNestedInput
   attendances?: Prisma.AttendanceUpdateManyWithoutStudentNestedInput
   smsSends?: Prisma.StudentSmsSendUpdateManyWithoutStudentNestedInput
-  invoiceEmailSends?: Prisma.InvoiceEmailSendUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentUncheckedUpdateWithoutParentsInput = {
@@ -822,7 +706,6 @@ export type StudentUncheckedUpdateWithoutParentsInput = {
   enrolments?: Prisma.EnrolmentUncheckedUpdateManyWithoutStudentNestedInput
   attendances?: Prisma.AttendanceUncheckedUpdateManyWithoutStudentNestedInput
   smsSends?: Prisma.StudentSmsSendUncheckedUpdateManyWithoutStudentNestedInput
-  invoiceEmailSends?: Prisma.InvoiceEmailSendUncheckedUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentCreateWithoutEnrolmentsInput = {
@@ -841,7 +724,6 @@ export type StudentCreateWithoutEnrolmentsInput = {
   parents?: Prisma.StudentParentCreateNestedManyWithoutStudentInput
   attendances?: Prisma.AttendanceCreateNestedManyWithoutStudentInput
   smsSends?: Prisma.StudentSmsSendCreateNestedManyWithoutStudentInput
-  invoiceEmailSends?: Prisma.InvoiceEmailSendCreateNestedManyWithoutStudentInput
 }
 
 export type StudentUncheckedCreateWithoutEnrolmentsInput = {
@@ -860,7 +742,6 @@ export type StudentUncheckedCreateWithoutEnrolmentsInput = {
   parents?: Prisma.StudentParentUncheckedCreateNestedManyWithoutStudentInput
   attendances?: Prisma.AttendanceUncheckedCreateNestedManyWithoutStudentInput
   smsSends?: Prisma.StudentSmsSendUncheckedCreateNestedManyWithoutStudentInput
-  invoiceEmailSends?: Prisma.InvoiceEmailSendUncheckedCreateNestedManyWithoutStudentInput
 }
 
 export type StudentCreateOrConnectWithoutEnrolmentsInput = {
@@ -895,7 +776,6 @@ export type StudentUpdateWithoutEnrolmentsInput = {
   parents?: Prisma.StudentParentUpdateManyWithoutStudentNestedInput
   attendances?: Prisma.AttendanceUpdateManyWithoutStudentNestedInput
   smsSends?: Prisma.StudentSmsSendUpdateManyWithoutStudentNestedInput
-  invoiceEmailSends?: Prisma.InvoiceEmailSendUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentUncheckedUpdateWithoutEnrolmentsInput = {
@@ -914,7 +794,6 @@ export type StudentUncheckedUpdateWithoutEnrolmentsInput = {
   parents?: Prisma.StudentParentUncheckedUpdateManyWithoutStudentNestedInput
   attendances?: Prisma.AttendanceUncheckedUpdateManyWithoutStudentNestedInput
   smsSends?: Prisma.StudentSmsSendUncheckedUpdateManyWithoutStudentNestedInput
-  invoiceEmailSends?: Prisma.InvoiceEmailSendUncheckedUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentCreateWithoutAttendancesInput = {
@@ -933,7 +812,6 @@ export type StudentCreateWithoutAttendancesInput = {
   parents?: Prisma.StudentParentCreateNestedManyWithoutStudentInput
   enrolments?: Prisma.EnrolmentCreateNestedManyWithoutStudentInput
   smsSends?: Prisma.StudentSmsSendCreateNestedManyWithoutStudentInput
-  invoiceEmailSends?: Prisma.InvoiceEmailSendCreateNestedManyWithoutStudentInput
 }
 
 export type StudentUncheckedCreateWithoutAttendancesInput = {
@@ -952,7 +830,6 @@ export type StudentUncheckedCreateWithoutAttendancesInput = {
   parents?: Prisma.StudentParentUncheckedCreateNestedManyWithoutStudentInput
   enrolments?: Prisma.EnrolmentUncheckedCreateNestedManyWithoutStudentInput
   smsSends?: Prisma.StudentSmsSendUncheckedCreateNestedManyWithoutStudentInput
-  invoiceEmailSends?: Prisma.InvoiceEmailSendUncheckedCreateNestedManyWithoutStudentInput
 }
 
 export type StudentCreateOrConnectWithoutAttendancesInput = {
@@ -987,7 +864,6 @@ export type StudentUpdateWithoutAttendancesInput = {
   parents?: Prisma.StudentParentUpdateManyWithoutStudentNestedInput
   enrolments?: Prisma.EnrolmentUpdateManyWithoutStudentNestedInput
   smsSends?: Prisma.StudentSmsSendUpdateManyWithoutStudentNestedInput
-  invoiceEmailSends?: Prisma.InvoiceEmailSendUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentUncheckedUpdateWithoutAttendancesInput = {
@@ -1006,7 +882,6 @@ export type StudentUncheckedUpdateWithoutAttendancesInput = {
   parents?: Prisma.StudentParentUncheckedUpdateManyWithoutStudentNestedInput
   enrolments?: Prisma.EnrolmentUncheckedUpdateManyWithoutStudentNestedInput
   smsSends?: Prisma.StudentSmsSendUncheckedUpdateManyWithoutStudentNestedInput
-  invoiceEmailSends?: Prisma.InvoiceEmailSendUncheckedUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentCreateWithoutSmsSendsInput = {
@@ -1025,7 +900,6 @@ export type StudentCreateWithoutSmsSendsInput = {
   parents?: Prisma.StudentParentCreateNestedManyWithoutStudentInput
   enrolments?: Prisma.EnrolmentCreateNestedManyWithoutStudentInput
   attendances?: Prisma.AttendanceCreateNestedManyWithoutStudentInput
-  invoiceEmailSends?: Prisma.InvoiceEmailSendCreateNestedManyWithoutStudentInput
 }
 
 export type StudentUncheckedCreateWithoutSmsSendsInput = {
@@ -1044,7 +918,6 @@ export type StudentUncheckedCreateWithoutSmsSendsInput = {
   parents?: Prisma.StudentParentUncheckedCreateNestedManyWithoutStudentInput
   enrolments?: Prisma.EnrolmentUncheckedCreateNestedManyWithoutStudentInput
   attendances?: Prisma.AttendanceUncheckedCreateNestedManyWithoutStudentInput
-  invoiceEmailSends?: Prisma.InvoiceEmailSendUncheckedCreateNestedManyWithoutStudentInput
 }
 
 export type StudentCreateOrConnectWithoutSmsSendsInput = {
@@ -1079,7 +952,6 @@ export type StudentUpdateWithoutSmsSendsInput = {
   parents?: Prisma.StudentParentUpdateManyWithoutStudentNestedInput
   enrolments?: Prisma.EnrolmentUpdateManyWithoutStudentNestedInput
   attendances?: Prisma.AttendanceUpdateManyWithoutStudentNestedInput
-  invoiceEmailSends?: Prisma.InvoiceEmailSendUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentUncheckedUpdateWithoutSmsSendsInput = {
@@ -1098,7 +970,6 @@ export type StudentUncheckedUpdateWithoutSmsSendsInput = {
   parents?: Prisma.StudentParentUncheckedUpdateManyWithoutStudentNestedInput
   enrolments?: Prisma.EnrolmentUncheckedUpdateManyWithoutStudentNestedInput
   attendances?: Prisma.AttendanceUncheckedUpdateManyWithoutStudentNestedInput
-  invoiceEmailSends?: Prisma.InvoiceEmailSendUncheckedUpdateManyWithoutStudentNestedInput
 }
 
 
@@ -1111,7 +982,6 @@ export type StudentCountOutputType = {
   enrolments: number
   attendances: number
   smsSends: number
-  invoiceEmailSends: number
 }
 
 export type StudentCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1119,7 +989,6 @@ export type StudentCountOutputTypeSelect<ExtArgs extends runtime.Types.Extension
   enrolments?: boolean | StudentCountOutputTypeCountEnrolmentsArgs
   attendances?: boolean | StudentCountOutputTypeCountAttendancesArgs
   smsSends?: boolean | StudentCountOutputTypeCountSmsSendsArgs
-  invoiceEmailSends?: boolean | StudentCountOutputTypeCountInvoiceEmailSendsArgs
 }
 
 /**
@@ -1160,13 +1029,6 @@ export type StudentCountOutputTypeCountSmsSendsArgs<ExtArgs extends runtime.Type
   where?: Prisma.StudentSmsSendWhereInput
 }
 
-/**
- * StudentCountOutputType without action
- */
-export type StudentCountOutputTypeCountInvoiceEmailSendsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  where?: Prisma.InvoiceEmailSendWhereInput
-}
-
 
 export type StudentSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   student_id?: boolean
@@ -1185,7 +1047,6 @@ export type StudentSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   enrolments?: boolean | Prisma.Student$enrolmentsArgs<ExtArgs>
   attendances?: boolean | Prisma.Student$attendancesArgs<ExtArgs>
   smsSends?: boolean | Prisma.Student$smsSendsArgs<ExtArgs>
-  invoiceEmailSends?: boolean | Prisma.Student$invoiceEmailSendsArgs<ExtArgs>
   _count?: boolean | Prisma.StudentCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["student"]>
 
@@ -1240,7 +1101,6 @@ export type StudentInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs
   enrolments?: boolean | Prisma.Student$enrolmentsArgs<ExtArgs>
   attendances?: boolean | Prisma.Student$attendancesArgs<ExtArgs>
   smsSends?: boolean | Prisma.Student$smsSendsArgs<ExtArgs>
-  invoiceEmailSends?: boolean | Prisma.Student$invoiceEmailSendsArgs<ExtArgs>
   _count?: boolean | Prisma.StudentCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type StudentIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -1253,7 +1113,6 @@ export type $StudentPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     enrolments: Prisma.$EnrolmentPayload<ExtArgs>[]
     attendances: Prisma.$AttendancePayload<ExtArgs>[]
     smsSends: Prisma.$StudentSmsSendPayload<ExtArgs>[]
-    invoiceEmailSends: Prisma.$InvoiceEmailSendPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     student_id: string
@@ -1666,7 +1525,6 @@ export interface Prisma__StudentClient<T, Null = never, ExtArgs extends runtime.
   enrolments<T extends Prisma.Student$enrolmentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Student$enrolmentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$EnrolmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   attendances<T extends Prisma.Student$attendancesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Student$attendancesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AttendancePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   smsSends<T extends Prisma.Student$smsSendsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Student$smsSendsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StudentSmsSendPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
-  invoiceEmailSends<T extends Prisma.Student$invoiceEmailSendsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Student$invoiceEmailSendsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$InvoiceEmailSendPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2189,30 +2047,6 @@ export type Student$smsSendsArgs<ExtArgs extends runtime.Types.Extensions.Intern
   take?: number
   skip?: number
   distinct?: Prisma.StudentSmsSendScalarFieldEnum | Prisma.StudentSmsSendScalarFieldEnum[]
-}
-
-/**
- * Student.invoiceEmailSends
- */
-export type Student$invoiceEmailSendsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  /**
-   * Select specific fields to fetch from the InvoiceEmailSend
-   */
-  select?: Prisma.InvoiceEmailSendSelect<ExtArgs> | null
-  /**
-   * Omit specific fields from the InvoiceEmailSend
-   */
-  omit?: Prisma.InvoiceEmailSendOmit<ExtArgs> | null
-  /**
-   * Choose, which related nodes to fetch as well
-   */
-  include?: Prisma.InvoiceEmailSendInclude<ExtArgs> | null
-  where?: Prisma.InvoiceEmailSendWhereInput
-  orderBy?: Prisma.InvoiceEmailSendOrderByWithRelationInput | Prisma.InvoiceEmailSendOrderByWithRelationInput[]
-  cursor?: Prisma.InvoiceEmailSendWhereUniqueInput
-  take?: number
-  skip?: number
-  distinct?: Prisma.InvoiceEmailSendScalarFieldEnum | Prisma.InvoiceEmailSendScalarFieldEnum[]
 }
 
 /**

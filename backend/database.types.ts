@@ -231,15 +231,12 @@ export type Database = {
           credit_count: number
           cash_discount_cents: number
           is_trial_follow_up: boolean
-          follow_up_reason: string | null
           amount_due: number
           amount_paid: number
           enrolment_id: string
           follow_up_date: string | null
           notes: string | null
           payment_date: string | null
-          trial_start_date: string | null
-          trial_end_date: string | null
           payment_id: number
           payment_type: Database["public"]["Enums"]["PaymentType"]
           receipt: string
@@ -249,15 +246,12 @@ export type Database = {
           credit_count?: number
           cash_discount_cents?: number
           is_trial_follow_up?: boolean
-          follow_up_reason?: string | null
           amount_due: number
           amount_paid: number
           enrolment_id: string
           follow_up_date?: string | null
           notes?: string | null
           payment_date?: string | null
-          trial_start_date?: string | null
-          trial_end_date?: string | null
           payment_id?: number
           payment_type: Database["public"]["Enums"]["PaymentType"]
           receipt: string
@@ -267,15 +261,12 @@ export type Database = {
           credit_count?: number
           cash_discount_cents?: number
           is_trial_follow_up?: boolean
-          follow_up_reason?: string | null
           amount_due?: number
           amount_paid?: number
           enrolment_id?: string
           follow_up_date?: string | null
           notes?: string | null
           payment_date?: string | null
-          trial_start_date?: string | null
-          trial_end_date?: string | null
           payment_id?: number
           payment_type?: Database["public"]["Enums"]["PaymentType"]
           receipt?: string
@@ -294,7 +285,6 @@ export type Database = {
       PaymentFollowUp: {
         Row: {
           is_trial_follow_up: boolean
-          follow_up_reason: string | null
           due_date: string
           follow_up_id: number
           is_completed: boolean
@@ -302,7 +292,6 @@ export type Database = {
         }
         Insert: {
           is_trial_follow_up?: boolean
-          follow_up_reason?: string | null
           due_date: string
           follow_up_id?: number
           is_completed?: boolean
@@ -310,7 +299,6 @@ export type Database = {
         }
         Update: {
           is_trial_follow_up?: boolean
-          follow_up_reason?: string | null
           due_date?: string
           follow_up_id?: number
           is_completed?: boolean
