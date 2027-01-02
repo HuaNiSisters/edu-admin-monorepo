@@ -34,12 +34,13 @@ import {
 import { useRouter } from "next/navigation";
 import { smsService } from "@/lib/services";
 import type { OwingSmsSend, SMSTemplateSummary } from "@/lib/api/types/sms";
-import { formatPhoneNumber, toSmsPhoneNumber } from "@/utils/phone-utils";
+import { toSmsPhoneNumber } from "@/utils/phone-utils";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/use-auth";
 import { useTeachingTutors } from "@/hooks/use-teaching-tutors";
 import { getTutorFilterOptions } from "@/utils/tutor-filter-options";
 import type { Term } from "@/lib/api/types";
+import SendInvoicesDialog from "./send-invoices-dialog";
 import { SelectionSummary } from "@/components/selection-summary";
 import { SmsConfigurationError } from "@/lib/utils/sms-errors";
 
@@ -213,6 +214,7 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
   const [paymentFilter, setPaymentFilter] = useState<OwingPaymentFilter>("all");
   const [isExporting, setIsExporting] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [invoiceTargets, setInvoiceTargets] = useState<StudentOwingRow[] | null>(null);
   const [sendDialogOpen, setSendDialogOpen] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState("");
   const [templates, setTemplates] = useState<SMSTemplateSummary[]>([]);
@@ -221,7 +223,7 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
   const [templateError, setTemplateError] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [sendError, setSendError] = useState("");
-  const [previewRecipientIndex, setPreviewRecipientIndex] = useState(0);
+  const [previewOwingKey, setPreviewOwingKey] = useState("");
   const [owingSmsSends, setOwingSmsSends] = useState<OwingSmsSend[]>([]);
   const completedRecipientKeys = useMemo(
     () =>
@@ -234,6 +236,7 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
     [owingSmsSends],
   );
   const [mockSend, setMockSend] = useState(false);
+  const [smsSender, setSmsSender] = useState<string | null>(null);
   const [statusLoading, setStatusLoading] = useState(true);
   const [statusError, setStatusError] = useState("");
   const [reloadStatus, setReloadStatus] = useState(0);
@@ -374,6 +377,7 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
         );
         setTemplates(owingTemplates);
         setMockSend(mode.mock);
+        setSmsSender(mode.sender ?? null);
         setOwingSmsSends(sends);
         setSelectedTemplate((current) =>
           owingTemplates.some(({ id }) => id === current)
@@ -417,14 +421,12 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
     };
   }, [selectedTemplate, sendDialogOpen]);
 
+  const selectedOwings = owingsWithStatus.filter(({ row_key }) =>
+    selectedIds.has(row_key),
+  );
   const previewOwing =
-    owingsWithStatus.find(({ row_key }) => selectedIds.has(row_key)) ??
-    owingsWithStatus[0];
-  const previewRecipients = previewOwing
-    ? getOwingRecipients(previewOwing)
-    : [];
-  const previewRecipient =
-    previewRecipients[previewRecipientIndex] ?? previewRecipients[0];
+    selectedOwings.find(({ row_key }) => row_key === previewOwingKey) ??
+    selectedOwings[0];
   const previewValues = getOwingTemplateValues(previewOwing);
   const usedVariables = [
     ...new Set(
@@ -436,9 +438,6 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
   const preview = templateContent.replace(
     /{{(.*?)}}/g,
     (match, variable: string) => previewValues[variable.trim()] ?? match,
-  );
-  const selectedOwings = owingsWithStatus.filter(({ row_key }) =>
-    selectedIds.has(row_key),
   );
   const sendTargets = selectedOwings.flatMap((owing) =>
     getOwingRecipients(owing).map((recipient) => ({
@@ -745,12 +744,18 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
             </Button>
             <div className="mt-2 flex items-center justify-between gap-3">
               <SelectionSummary count={selectedIds.size} onClear={() => setSelectedIds(new Set())} />
-              <Button
-                disabled={statusLoading || Boolean(statusError)}
-                onClick={() => setSendDialogOpen(true)}
-              >
-                Send message
-              </Button>
+              <div className="flex gap-2">
+                <Button
+                  disabled={!selectedOwings.length || statusLoading || Boolean(statusError)}
+                  onClick={() => setSendDialogOpen(true)}
+                >
+                  Send SMS
+                </Button>
+                <Button disabled={!selectedOwings.length}
+                  onClick={() => setInvoiceTargets(selectedOwings)}>
+                  Send email
+                </Button>
+              </div>
             </div>
           </div>
         )}
@@ -768,6 +773,8 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
         }}
       />
 
+      {invoiceTargets && <SendInvoicesDialog rows={invoiceTargets} onClose={() => setInvoiceTargets(null)} />}
+
       <Dialog
         open={sendDialogOpen}
         onOpenChange={(open) => {
@@ -780,6 +787,9 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
           </DialogHeader>
 
           <div className="space-y-4">
+            {!mockSend && (
+              <p className="text-sm text-muted-foreground">From: {smsSender || "Not configured"}</p>
+            )}
             {mockSend && (
               <p
                 role="status"
@@ -795,7 +805,7 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
               onValueChange={(templateId) => {
                 setTemplateContent("");
                 setSendError("");
-                setPreviewRecipientIndex(0);
+                setPreviewOwingKey("");
                 setSelectedTemplate(templateId);
               }}
             >
@@ -821,22 +831,19 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
             {selectedTemplate && (
               <div className="space-y-2">
                 <h3 className="text-sm font-medium">Preview</h3>
-                {previewRecipients.length > 1 && (
+                {selectedOwings.length > 0 && (
                   <Select
                     disabled={isSending}
-                    value={String(previewRecipients.indexOf(previewRecipient))}
-                    onValueChange={(index) =>
-                      setPreviewRecipientIndex(Number(index))
-                    }
+                    value={previewOwing?.row_key ?? ""}
+                    onValueChange={setPreviewOwingKey}
                   >
                     <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Preview recipient" />
+                      <SelectValue placeholder="Select a student to preview" />
                     </SelectTrigger>
                     <SelectContent>
-                      {previewRecipients.map((recipient, index) => (
-                        <SelectItem key={index} value={String(index)}>
-                          {recipient.label} (
-                          {formatPhoneNumber(recipient.phone) || "No mobile"})
+                      {selectedOwings.map((owing) => (
+                        <SelectItem key={owing.row_key} value={owing.row_key}>
+                          {owing.student_name} · {owing.term_label}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -849,7 +856,7 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
                 </div>
                 <p className="text-xs text-muted-foreground">
                   {previewOwing
-                    ? `Preview uses ${previewOwing.student_name}’s owing details for ${previewRecipient.label}.`
+                    ? `Preview uses ${previewOwing.student_name}’s owing details.`
                     : "Select an owing to preview tag values."}
                 </p>
                 {!templateLoading && usedVariables.length > 0 && (
@@ -870,11 +877,6 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
                 )}
               </div>
             )}
-            <p className="text-sm text-muted-foreground">
-              Send to the student and each parent for the{" "}
-              {selectedOwings.length} selected owings ({pendingTargets.length}{" "}
-              {pendingTargets.length === 1 ? "message" : "messages"}).
-            </p>
             {sendBlockers.length > 0 && (
               <div className="space-y-1 text-sm text-destructive" role="alert">
                 <p>Resolve these details before sending:</p>
@@ -918,7 +920,7 @@ export default function OwingsList({ owings, terms }: { owings: StudentOwing[]; 
               }
             >
               {isSending && <Loader2 className="mr-2 size-4 animate-spin" />}
-              {isSending ? "Sending…" : mockSend ? "Simulate send" : "Send"}
+              {isSending ? "Sending…" : `${mockSend ? "Simulate" : "Send"} ${pendingTargets.length} ${pendingTargets.length === 1 ? "message" : "messages"}`}
             </Button>
           </DialogFooter>
         </DialogContent>

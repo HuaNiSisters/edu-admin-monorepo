@@ -6,6 +6,7 @@ type InvoiceLine = {
 export type InvoiceEmailSummary = {
   termDates: string; invoiceDate: string; endDate: string; weeks: number;
   invoiceLines: InvoiceLine[]; paidCents: number;
+  termSchedule?: { label: string; dates: string; weeks: number }[];
 };
 
 export function isInvoiceEmailSummary(value: unknown): value is InvoiceEmailSummary {
@@ -30,6 +31,7 @@ const money = (cents: number) => `$ ${currency.format(cents / 100)}`;
 
 export function renderInvoiceEmail(
   studentName: string, term: { year: number; name: number }, summary: InvoiceEmailSummary,
+  kind: "invoice" | "receipt" = "invoice",
 ) {
   const gross = summary.invoiceLines.reduce((sum, line) => sum + line.gross, 0);
   const discount = summary.invoiceLines.reduce((sum, line) => sum + line.discount, 0);
@@ -54,20 +56,28 @@ export function renderInvoiceEmail(
         <img src="cid:peak-invoice-logo" alt="PEAK Tuition" width="225" style="display:block;width:225px;max-width:90%;height:auto;border:0">
       </td></tr></table>
       <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="width:100%;max-width:600px"><tr><td style="padding:34px 22px 30px">
-        <p style="font-size:22px;font-weight:bold;margin:0 0 22px">Hello ${escapeHtml(studentName)},</p>
-        <p style="margin:0 0 20px">Please find your invoice attached for <strong>${term.year} Term ${term.name}</strong>.</p>
+        <p style="font-size:22px;font-weight:bold;margin:0 0 22px">${kind === "receipt" ? "Hi" : "Hello"} ${escapeHtml(studentName)},</p>
+        <p style="margin:0 0 20px">${kind === "receipt" ? "Thanks for paying! Here is your receipt for" : "Please find your invoice attached for"} <strong>${term.year} Term ${term.name}</strong>.</p>
         <p style="margin:0 0 22px;color:#555">${escapeHtml(summary.termDates)} &nbsp; (${summary.weeks} weeks)</p>
         <p style="text-align:right;font-weight:bold;margin:0 0 10px">${escapeHtml(summary.invoiceDate)}</p>
         <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;font-size:15px">
           <tr><th align="left" style="padding:10px 0;border-bottom:1px solid #858b91">Description</th>
           <th align="right" style="padding:10px 0;border-bottom:1px solid #858b91">Amount</th></tr>
           ${rows}
-          ${totalRow("Total before adjustments", money(gross), true)}
-          ${discount ? totalRow("Cash discount", "-" + money(discount)) : ""}
-          ${credits ? totalRow("Lesson credits", "-" + money(credits)) : ""}
-          ${totalRow("Amount paid", money(summary.paidCents))}
-          ${totalRow("Total after adjustments", money(Math.max(0, gross - discount - credits)), true)}
+          ${totalRow(kind === "receipt" ? "Total Due" : "Total before adjustments", money(kind === "receipt" ? Math.max(0, gross - discount - credits) : gross), true)}
+          ${kind === "invoice" && discount ? totalRow("Cash discount", "-" + money(discount)) : ""}
+          ${kind === "invoice" && credits ? totalRow("Lesson credits", "-" + money(credits)) : ""}
+          ${kind === "receipt" ? totalRow("Amount Paid", "-" + money(summary.paidCents)) : ""}
+          ${kind === "receipt"
+            ? totalRow("Balance Remaining", money(Math.max(0, gross - discount - credits - summary.paidCents)), true)
+            : totalRow("Total after adjustments", money(Math.max(0, gross - discount - credits)), true)}
         </table>
+        ${kind === "receipt" ? `
+          ${summary.termSchedule?.length ? `<p style="margin:30px 0 12px">Our term dates for standard classes are:</p>
+            <table width="100%" cellspacing="0" cellpadding="0" style="font-size:15px">${summary.termSchedule.map(t =>
+              `<tr><td style="padding:4px 8px 4px 0"><strong>${escapeHtml(t.label)}</strong></td><td style="padding:4px 0">${escapeHtml(t.dates)} (${t.weeks} weeks)</td></tr>`
+            ).join("")}</table>` : ""}
+          <p style="margin:30px 0 18px"><strong>Please keep this receipt as proof of payment for the term.</strong></p>` : `
         <p style="margin:30px 0 12px">There are two ways to make a payment:</p>
         <p style="margin:0 0 12px">1. By <strong>CASH</strong> at either our Canley Heights or Parramatta campus.</p>
         <p style="margin:0 0 12px">2. By <strong>BANK</strong> transfer to the details below, and send a screenshot of the transfer receipt to confirm payment:</p>
@@ -75,7 +85,7 @@ export function renderInvoiceEmail(
           <strong>PEAK TUITION PTY LTD</strong><br>BSB: 112 879<br>Acct no.: 469 488 939
         </td></tr></table>
         <p style="margin:22px 0 12px">Payment must be received by the <strong>END OF TERM ${escapeHtml(summary.endDate)}</strong> to secure a place for the following term.</p>
-        <p style="margin:0 0 18px">For any questions, please feel free to reach out for assistance.</p>
+        <p style="margin:0 0 18px">For any questions, please feel free to reach out for assistance.</p>`}
         <p style="margin:0">Thank you,<br>PEAK Tuition</p>
       </td></tr></table>
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" style="background:#e9eae9;padding:20px 12px">

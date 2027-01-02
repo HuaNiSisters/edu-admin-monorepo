@@ -301,9 +301,10 @@ const TermPaymentsTable = ({
           <Button
             className="bg-lime-600 text-white hover:bg-lime-700"
             size="icon"
+            disabled={group.payment.amount_paid <= 0}
             onClick={() => setInvoiceGroup(group)}
-            aria-label="Email invoice"
-            title="Email invoice"
+            aria-label="Send receipt"
+            title={group.payment.amount_paid > 0 ? "Send receipt" : "A recorded payment is required for a receipt"}
           >
             <FileText className="size-4" />
           </Button>
@@ -331,6 +332,7 @@ const TermPaymentsTable = ({
       {invoiceGroup && (
         <EmailInvoiceDialog
           studentId={studentId}
+          termPayments={payments}
           invoice={{
             payment: invoiceGroup.payment,
             paymentRecords: invoiceGroup.records,

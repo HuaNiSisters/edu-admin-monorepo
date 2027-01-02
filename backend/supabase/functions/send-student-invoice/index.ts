@@ -27,19 +27,22 @@ function base64Utf8(value: string) {
   return btoa(binary);
 }
 
-function invoiceSubject(name: string, term: { year: number; name: number }) {
-  return `Student invoice ${term.year} Term ${term.name} - ${name}`;
+function invoiceSubject(name: string, term: { year: number; name: number }, kind: "invoice" | "receipt") {
+  return `Student ${kind} ${term.year} Term ${term.name} - ${name}`;
 }
 
 function invoiceMessage(
   sender: string, emails: string[], name: string,
-  term: { year: number; name: number }, filename: string, pdf: string, summary?: InvoiceEmailSummary,
+  term: { year: number; name: number }, filename: string, pdf: string, summary: InvoiceEmailSummary,
+  kind: "invoice" | "receipt",
 ) {
   const boundary = `invoice_${crypto.randomUUID()}`;
   const related = `related_${crypto.randomUUID()}`;
   const alternative = `alternative_${crypto.randomUUID()}`;
-  const subject = `=?UTF-8?B?${base64Utf8(invoiceSubject(name, term))}?=`;
-  const message = `Hello ${name},\n\nPlease find your invoice attached for ${term.year} Term ${term.name}.\n\nThank you,\nPEAK Tuition`;
+  const subject = `=?UTF-8?B?${base64Utf8(invoiceSubject(name, term, kind))}?=`;
+  const message = kind === "receipt"
+    ? `Hi ${name},\n\nThanks for paying! Here is your receipt for ${term.year} Term ${term.name}.\n\nPlease keep this receipt as proof of payment for the term.\n\nThank you,\nPEAK Tuition`
+    : `Hello ${name},\n\nPlease find your invoice attached for ${term.year} Term ${term.name}.\n\nThank you,\nPEAK Tuition`;
   const wrap = (value: string) => value.match(/.{1,76}/g) ?? [];
   const content = summary ? [
     `--${boundary}`, `Content-Type: multipart/related; boundary="${related}"`, "",
@@ -47,7 +50,7 @@ function invoiceMessage(
     `--${alternative}`, "Content-Type: text/plain; charset=UTF-8",
     "Content-Transfer-Encoding: base64", "", ...wrap(base64Utf8(message)), "",
     `--${alternative}`, "Content-Type: text/html; charset=UTF-8",
-    "Content-Transfer-Encoding: base64", "", ...wrap(base64Utf8(renderInvoiceEmail(name, term, summary))), "",
+    "Content-Transfer-Encoding: base64", "", ...wrap(base64Utf8(renderInvoiceEmail(name, term, summary, kind))), "",
     `--${alternative}--`, `--${related}`,
     'Content-Type: image/png; name="peak-tuition-logo.png"',
     'Content-Disposition: inline; filename="peak-tuition-logo.png"',
@@ -91,9 +94,14 @@ Deno.serve(async (request) => {
   }
 
   const body = await request.json().catch(() => null);
+  const kind = body?.kind ?? "invoice";
+  const termScope = typeof body?.termId === "string";
   if (!body || !["details", "send"].includes(body.action) ||
+      !["invoice", "receipt"].includes(kind) ||
+      (termScope && (kind !== "invoice" || !uuid.test(body.termId))) ||
       typeof body.studentId !== "string" || !uuid.test(body.studentId) ||
-      !Array.isArray(body.paymentIds) || body.paymentIds.length < 1 ||
+      !Array.isArray(body.paymentIds) || (!termScope && body.paymentIds.length < 1) ||
+      (termScope && body.paymentIds.length !== 0) ||
       body.paymentIds.length > 200 ||
       !body.paymentIds.every((id: unknown) => Number.isSafeInteger(id) && Number(id) > 0) ||
       new Set(body.paymentIds).size !== body.paymentIds.length) {
@@ -108,23 +116,40 @@ Deno.serve(async (request) => {
   if (studentError) return reply({ error: "Could not load student." }, 503);
   if (!student) return reply({ error: "Student not found." }, 404);
 
-  const { data: payments, error: paymentError } = await db.from("Payment")
-    .select("payment_id,enrolment_id,receipt,payment_date,payment_type,follow_up_date,is_trial_follow_up,notes,amount_paid,credit_count,cash_discount_cents")
-    .in("payment_id", paymentIds);
-  if (paymentError) return reply({ error: "Could not load payments." }, 503);
-  if (!payments || payments.length !== paymentIds.length) return reply({ error: "Payment not found." }, 404);
-  const { data: enrolments, error: enrolmentError } = await db.from("Enrolment")
-    .select("enrolment_id,student_id,term_id").in("enrolment_id", payments.map(p => p.enrolment_id));
-  if (enrolmentError) return reply({ error: "Could not verify payments." }, 503);
-  if (!enrolments || enrolments.some(e => e.student_id !== body.studentId) ||
-      new Set(enrolments.map(e => e.term_id)).size !== 1 ||
-      new Set(enrolments.map(e => e.enrolment_id)).size !== new Set(payments.map(p => p.enrolment_id)).size) {
-    return reply({ error: "Payments do not belong to this student and term." }, 400);
+  const paymentFields = "payment_id,enrolment_id,receipt,payment_date,payment_type,follow_up_date,is_trial_follow_up,notes,amount_paid,credit_count,cash_discount_cents";
+  let payments: any[] = [];
+  let termId: string;
+  if (termScope) {
+    termId = body.termId;
+    const { data: rows, error } = await db.from("Enrolment").select("enrolment_id")
+      .eq("student_id", body.studentId).eq("term_id", termId).eq("status", "active");
+    if (error) return reply({ error: "Could not load enrolments." }, 503);
+    if (!rows?.length) return reply({ error: "No active enrolments for this term." }, 404);
+    const result = await db.from("Payment").select(paymentFields).in("enrolment_id", rows.map(r => r.enrolment_id));
+    if (result.error) return reply({ error: "Could not load payments." }, 503);
+    payments = result.data ?? [];
+  } else {
+    const result = await db.from("Payment").select(paymentFields).in("payment_id", paymentIds);
+    if (result.error) return reply({ error: "Could not load payments." }, 503);
+    payments = result.data ?? [];
+    if (payments.length !== paymentIds.length) return reply({ error: "Payment not found." }, 404);
+    const { data: enrolments, error } = await db.from("Enrolment")
+      .select("enrolment_id,student_id,term_id").in("enrolment_id", payments.map(p => p.enrolment_id));
+    if (error) return reply({ error: "Could not verify payments." }, 503);
+    if (!enrolments?.length || enrolments.some(e => e.student_id !== body.studentId) ||
+        new Set(enrolments.map(e => e.term_id)).size !== 1 ||
+        new Set(enrolments.map(e => e.enrolment_id)).size !== new Set(payments.map(p => p.enrolment_id)).size) {
+      return reply({ error: "Payments do not belong to this student and term." }, 400);
+    }
+    termId = enrolments[0].term_id;
   }
   const groupKeys = payments.map(p => p.receipt?.trim()
     ? JSON.stringify([p.receipt.trim(), p.payment_date, p.payment_type, p.follow_up_date, p.is_trial_follow_up, p.notes])
     : `payment:${p.payment_id}`);
-  if (new Set(groupKeys).size !== 1) return reply({ error: "Payments do not form one invoice." }, 400);
+  if (!termScope && new Set(groupKeys).size !== 1) return reply({ error: "Payments do not form one document." }, 400);
+  if (kind === "receipt" && !payments.some(p => Number(p.amount_paid) > 0)) {
+    return reply({ error: "A receipt requires a recorded payment." }, 400);
+  }
 
   const { data: links, error: linksError } = await db.from("StudentParent")
     .select("student_parent_id,parent_id").eq("student_id", body.studentId)
@@ -150,31 +175,66 @@ Deno.serve(async (request) => {
   const configured = Boolean(sender && emailPattern.test(sender) && clientId && clientSecret && refreshToken);
 
   const { data: term, error: termError } = await db.from("Term")
-    .select("year,name,start_date,end_date").eq("term_id", enrolments[0].term_id).single();
+    .select("year,name,start_date,end_date").eq("term_id", termId).single();
   if (termError || !term) return reply({ error: "Could not load the invoice term." }, 503);
   const { data: termEnrolments, error: summaryError } = await db.from("Enrolment")
     .select("enrolment_id,class_id,status,ClassTime(day_of_week,start_time,end_time,SubjectOffering(subject_name,grade,location,price_per_term))")
-    .eq("student_id", body.studentId).eq("term_id", enrolments[0].term_id);
+    .eq("student_id", body.studentId).eq("term_id", termId);
   if (summaryError || !termEnrolments) return reply({ error: "Could not load invoice details." }, 503);
+  const receiptCutoff = kind === "receipt" ? [...payments].sort((a, b) =>
+    String(b.payment_date ?? "").localeCompare(String(a.payment_date ?? "")) || b.payment_id - a.payment_id
+  )[0] : null;
+  let summaryPayments = payments;
+  if (receiptCutoff) {
+    const ids = [...new Set([
+      ...termEnrolments.filter(e => e.status === "active").map(e => e.enrolment_id),
+      ...payments.map(p => p.enrolment_id),
+    ])];
+    const result = await db.from("Payment").select(paymentFields).in("enrolment_id", ids);
+    if (result.error) return reply({ error: "Could not load the receipt balance." }, 503);
+    summaryPayments = (result.data ?? []).filter((p: any) => {
+      const date = String(p.payment_date ?? "");
+      const cutoffDate = String(receiptCutoff.payment_date ?? "");
+      return date < cutoffDate || (date === cutoffDate && p.payment_id <= receiptCutoff.payment_id);
+    });
+  }
   let summary: InvoiceEmailSummary;
   try {
-    summary = buildInvoiceEmailSummary(term, payments, termEnrolments as unknown as InvoiceEnrolment[]);
+    summary = buildInvoiceEmailSummary(term, summaryPayments, termEnrolments as unknown as InvoiceEnrolment[], termScope || kind === "receipt");
+    if (receiptCutoff?.payment_date) {
+      summary.invoiceDate = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "long", year: "numeric", timeZone: "Australia/Sydney" }).format(new Date(receiptCutoff.payment_date));
+    }
+    if (kind === "receipt") {
+      const baseYear = term.name <= 3 ? term.year - 1 : term.year;
+      const { data: schedule, error } = await db.from("Term").select("name,year,start_date,end_date")
+        .in("year", [baseYear, baseYear + 1]);
+      if (error) return reply({ error: "Could not load term dates." }, 503);
+      const short = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", timeZone: "Australia/Sydney" });
+      summary.termSchedule = (schedule ?? []).filter(t =>
+        (t.year === baseYear && t.name >= 4) || (t.year === baseYear + 1 && t.name <= 3)
+      ).sort((a, b) => String(a.start_date).localeCompare(String(b.start_date))).map(t => ({
+        label: `Term ${t.name} (${t.year})`,
+        dates: `${short.format(new Date(t.start_date))} - ${short.format(new Date(t.end_date))}`,
+        weeks: t.name === 5 ? 8 : 10,
+      }));
+    }
     if (!isInvoiceEmailSummary(summary)) throw new Error("Invalid summary");
   } catch {
     return reply({ error: "Could not prepare invoice details." }, 503);
   }
   const studentName = `${student.first_name} ${student.last_name}`.trim();
   if (body.action === "details") {
-    const { data: history, error } = await db.from("InvoiceEmailSend")
+    let historyQuery = db.from("InvoiceEmailSend")
       .select("request_id,recipients,sender,status,sent_at,created_at")
-      .eq("student_id", body.studentId).overlaps("payment_ids", paymentIds)
-      .order("created_at", { ascending: false });
+      .eq("student_id", body.studentId).eq("kind", kind);
+    historyQuery = termScope ? historyQuery.eq("term_id", termId) : historyQuery.overlaps("payment_ids", paymentIds);
+    const { data: history, error } = await historyQuery.order("created_at", { ascending: false });
     if (error) return reply({ error: "Could not load invoice email history. Check the database migration." }, 503);
-    const html = renderInvoiceEmail(studentName, term, summary)
+    const html = renderInvoiceEmail(studentName, term, summary, kind)
       .replace("cid:peak-invoice-logo", `data:image/png;base64,${peakInvoiceLogoBase64}`);
     return reply({
       recipients, sender, configured, history,
-      preview: { subject: invoiceSubject(studentName, term), html },
+      preview: { subject: invoiceSubject(studentName, term, kind), html },
     });
   }
 
@@ -184,7 +244,7 @@ Deno.serve(async (request) => {
       !body.emails.every((email: unknown) => typeof email === "string" && emailPattern.test(email)) ||
       typeof body.pdfBase64 !== "string" || body.pdfBase64.length > 8_000_000 ||
       !body.pdfBase64.startsWith("JVBERi0") || !/^[A-Za-z0-9+/]+={0,2}$/.test(body.pdfBase64) ||
-      typeof body.filename !== "string" || !/^Invoice-[a-z0-9-]+\.pdf$/i.test(body.filename)) {
+      typeof body.filename !== "string" || !(kind === "receipt" ? /^Receipt-[a-z0-9-]+\.pdf$/i : /^Invoice-[a-z0-9-]+\.pdf$/i).test(body.filename)) {
     return reply({ error: "Invalid email or PDF attachment." }, 400);
   }
   const keys = [...new Set<string>(body.emails.map((e: string) => e.toLowerCase()))].sort();
@@ -209,7 +269,7 @@ Deno.serve(async (request) => {
   // Gmail has no send idempotency key. Only the request that inserts the row may send.
   const { error: insertError } = await db.from("InvoiceEmailSend").insert({
     request_id: body.requestId, student_id: body.studentId, payment_ids: paymentIds,
-    recipients: emails, sender, status: "pending", created_by: user.id,
+    term_id: termId, kind, recipients: emails, sender, status: "pending", created_by: user.id,
   });
   if (insertError && insertError.code !== "23505") {
     return reply({ error: "Could not record the email request. No email was sent." }, 503);
@@ -217,6 +277,7 @@ Deno.serve(async (request) => {
   const { data: attempt, error: attemptError } = await db.from("InvoiceEmailSend")
     .select("*").eq("request_id", body.requestId).single();
   if (attemptError || !attempt || attempt.student_id !== body.studentId ||
+      attempt.term_id !== termId || attempt.kind !== kind ||
       attempt.created_by !== user.id || JSON.stringify(attempt.payment_ids) !== JSON.stringify(paymentIds) ||
       JSON.stringify(attempt.recipients) !== JSON.stringify(emails) || attempt.sender !== sender) {
     return reply({ error: "Email request does not match the original." }, 409);
@@ -236,7 +297,7 @@ Deno.serve(async (request) => {
       body: JSON.stringify({
         raw: invoiceMessage(
           sender, emails, studentName,
-          term, body.filename, body.pdfBase64, summary,
+          term, body.filename, body.pdfBase64, summary, kind,
         ),
       }),
     });

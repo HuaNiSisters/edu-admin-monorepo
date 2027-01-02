@@ -13,7 +13,7 @@ const TWILIO_CONTENT_BASE_URL =
   "https://content.twilio.com/v1/Content";
 const TWILIO_ACCOUNT_SID = process.env.TWILIO_ACCOUNT_SID || "";
 const TWILIO_AUTH_TOKEN = process.env.TWILIO_AUTH_TOKEN || "";
-const TWILIO_PHONE_NUMBER = process.env.TWILIO_PHONE_NUMBER || "";
+export const TWILIO_PHONE_NUMBER = process.env.TWILIO_PHONE_NUMBER || "";
 
 const twilioRequestOptions = {
   auth: { username: TWILIO_ACCOUNT_SID, password: TWILIO_AUTH_TOKEN },

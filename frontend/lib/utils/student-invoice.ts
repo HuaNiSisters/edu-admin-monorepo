@@ -17,6 +17,14 @@ export type StudentInvoiceData = {
   termEnrolments?: EnrolmentWithClassAndTerm[];
 };
 
+export type StudentTermInvoiceData = Omit<StudentInvoiceData, "payment"> & {
+  payment?: never;
+  studentName: string;
+};
+
+type InvoiceDocumentData = StudentInvoiceData | StudentTermInvoiceData;
+export type InvoiceDocumentKind = "invoice" | "receipt";
+
 const invoiceCurrency = new Intl.NumberFormat("en-AU", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
@@ -97,13 +105,22 @@ const drawText = (
   });
 };
 
-export const createStudentInvoicePdf = async ({
+export function getReceiptScheduleTerms(terms: Term[], current: Term): Term[] {
+  const baseYear = current.name <= 3 ? current.year - 1 : current.year;
+  return terms.filter(t => (t.year === baseYear && t.name >= 4) || (t.year === baseYear + 1 && t.name <= 3))
+    .sort((a, b) => String(a.start_date).localeCompare(String(b.start_date)));
+}
+
+export const createStudentInvoicePdf = async (
+  data: InvoiceDocumentData, kind: InvoiceDocumentKind = "invoice", receiptSchedule: Term[] = [],
+) => {
+  const {
   payment,
-  paymentRecords = [payment],
+  paymentRecords = payment ? [payment] : [],
   term,
   enrolments,
   termEnrolments = enrolments,
-}: StudentInvoiceData) => {
+  } = data;
   const response = await fetch("/student-invoice-template.pdf");
   if (!response.ok) throw new Error("Could not load the invoice template.");
 
@@ -125,7 +142,7 @@ export const createStudentInvoicePdf = async ({
   ]);
   const regularFont = await pdf.embedFont(regularFontBytes, { subset: true });
   const boldFont = await pdf.embedFont(boldFontBytes, { subset: true });
-  const studentName = payment.student_name.trim() || payment.student_name;
+  const studentName = (payment?.student_name ?? ("studentName" in data ? data.studentName : "")).trim();
   const termDates = `${shortDateFormatter.format(new Date(term.start_date))} - ${shortDateFormatter.format(new Date(term.end_date))}`;
   const invoiceDate = dateFormatter.format(new Date());
   const classes = enrolments;
@@ -133,6 +150,7 @@ export const createStudentInvoicePdf = async ({
     id: item.class_id, grade: item.ClassTime.SubjectOffering.grade,
     subjectName: item.ClassTime.SubjectOffering.subject_name, location: item.ClassTime.SubjectOffering.location,
   })));
+  if (!classes.length && !payment) throw new Error("No enrolments found for this invoice.");
   const invoiceLines = classes.length
     ? classes.map((enrolment) => {
         const offering = enrolment.ClassTime.SubjectOffering;
@@ -148,7 +166,7 @@ export const createStudentInvoicePdf = async ({
           credits, discount, gross, creditValue, textbookFee,
         };
       })
-    : [{
+    : payment ? [{
         title: `Year ${payment.grade} ${payment.subject_name} - ${campusName(payment.location)}`,
         time: "",
         credits: payment.credit_count ?? 0,
@@ -156,7 +174,7 @@ export const createStudentInvoicePdf = async ({
         discount: payment.cash_discount_cents ?? 0,
         gross: getTermFeeInCents(Number(payment.subject_price), term.name),
         creditValue: getCreditValueInCents(Number(payment.subject_price), term.name, payment.credit_count ?? 0),
-      }];
+      }] : [];
   const discountCents = invoiceLines.reduce((total, line) => total + line.discount, 0);
   const creditCents = invoiceLines.reduce((total, line) => total + line.creditValue, 0);
   const grossCents = invoiceLines.reduce((total, line) => total + line.gross, 0);
@@ -170,7 +188,7 @@ export const createStudentInvoicePdf = async ({
   coverText(page, { x: 40, top: 161, width: 500, height: 25 });
   drawText(
     page,
-    `Here is your invoice for ${term.year} Term ${term.name}:  ${termDates}  (${getTermWeeks(term.name)} weeks)`,
+    `${kind === "receipt" ? "Thanks for paying! Here is your receipt" : "Here is your invoice"} for ${term.year} Term ${term.name}:  ${termDates}  (${getTermWeeks(term.name)} weeks)`,
     41.5,
     176.1,
     regularFont,
@@ -179,7 +197,9 @@ export const createStudentInvoicePdf = async ({
   );
 
   coverText(page, { x: 40, top: 184, width: 180, height: 32 });
-  drawText(page, invoiceDate, 41.5, 198.4, boldFont, 12, 118);
+  const documentDate = kind === "receipt" && payment?.payment_date
+    ? dateFormatter.format(new Date(payment.payment_date)) : invoiceDate;
+  drawText(page, documentDate, 41.5, 198.4, boldFont, 12, 118);
 
   coverText(page, { x: 40, top: 256, width: 260, height: 129 });
   coverText(page, { x: 316, top: 258, width: 180, height: 124 });
@@ -200,7 +220,7 @@ export const createStudentInvoicePdf = async ({
   }
   for (let offset = 4; offset < invoiceLines.length; offset += 16) {
     const continuation = pdf.addPage([595.2, 841.92]);
-    drawText(continuation, "Student invoice - enrolment details", 41.5, 55, boldFont, 16, 480);
+    drawText(continuation, `Student ${kind} - enrolment details`, 41.5, 55, boldFont, 16, 480);
     drawText(continuation, `${studentName} | ${term.year} Term ${term.name}`, 41.5, 78, regularFont, 11, 480);
     drawText(continuation, "Description", 41.5, 112, boldFont, 11, 260);
     drawText(continuation, "Amount", 317.6, 112, boldFont, 11, 170);
@@ -218,7 +238,7 @@ export const createStudentInvoicePdf = async ({
     115,
   );
 
-  coverText(page, { x: 40, top: 438, width: 460, height: 40 });
+  coverText(page, { x: 40, top: 438, width: 460, height: 68 });
   if (discountCents > 0) {
     drawText(page, "Cash discount", 41.5, 453, regularFont, 12, 220);
     drawText(page, `-${money(discountCents)}`, 317.6, 453, regularFont, 12, 170);
@@ -227,10 +247,19 @@ export const createStudentInvoicePdf = async ({
     drawText(page, "Lesson credits", 41.5, 473, regularFont, 12, 220);
     drawText(page, `-${money(creditCents)}`, 317.6, 473, regularFont, 12, 170);
   }
-  drawText(page, "Amount paid", 41.5, 487, regularFont, 12, 220);
-  drawText(page, money(paidCents), 317.6, 487, regularFont, 12, 170);
   coverText(page, { x: 40, top: 515, width: 460, height: 38 });
   const totalLabel = "Total after adjustments";
+  if (kind === "receipt") {
+    coverText(page, { x: 40, top: 388, width: 460, height: 165 });
+    const due = Math.max(0, grossCents - discountCents - creditCents);
+    for (const [index, [label, amount]] of [
+      ["Total Due", due], ["Amount Paid", -paidCents], ["Balance Remaining", Math.max(0, due - paidCents)],
+    ].entries()) {
+      const font = index === 2 ? boldFont : regularFont;
+      drawText(page, String(label), 41.5, 415 + index * 25, font, 12, 220);
+      drawText(page, Number(amount) < 0 ? `-${money(-Number(amount))}` : money(Number(amount)), 317.6, 415 + index * 25, font, 12, 170);
+    }
+  } else {
   drawText(page, totalLabel, 41.5, 531.4, boldFont, 12, 180);
   drawText(
     page,
@@ -250,8 +279,21 @@ export const createStudentInvoicePdf = async ({
     12,
     175,
   );
+  }
 
   const endDate = dateFormatter.format(new Date(term.end_date));
+  if (kind === "receipt") {
+    coverText(page, { x: 35, top: 560, width: 525, height: 220 });
+    if (receiptSchedule.length) {
+      drawText(page, "Our term dates for standard classes are:", 41.5, 590, regularFont, 11, 500);
+      receiptSchedule.slice(0, 5).forEach((t, index) => {
+        const dates = `${shortDateFormatter.format(new Date(t.start_date))} - ${shortDateFormatter.format(new Date(t.end_date))}`;
+        drawText(page, `Term ${t.name} (${t.year})`, 41.5, 615 + index * 21, boldFont, 10, 120);
+        drawText(page, `${dates} (${getTermWeeks(t.name)} weeks)`, 165, 615 + index * 21, regularFont, 10, 320);
+      });
+    }
+    drawText(page, "Please keep this receipt as proof of payment for the term.", 41.5, 748, boldFont, 11, 500);
+  } else {
   coverText(page, { x: 40, top: 728, width: 510, height: 52 });
   drawText(
     page,
@@ -263,16 +305,17 @@ export const createStudentInvoicePdf = async ({
     500,
   );
   drawText(page, "place for the following term.", 41.5, 764, regularFont, 11, 500);
+  }
 
-  pdf.setTitle(invoiceFileName({ payment, term, enrolments }));
+  pdf.setTitle(invoiceFileName(data, kind));
   return pdf.save();
 };
 
-export const invoiceFileName = ({ payment, term }: StudentInvoiceData) => {
-  const safeName = payment.student_name
+export const invoiceFileName = (data: InvoiceDocumentData, kind: InvoiceDocumentKind = "invoice") => {
+  const safeName = (data.payment?.student_name ?? ("studentName" in data ? data.studentName : "Student"))
     .replace(/[^a-z0-9]+/gi, "-")
     .replace(/^-|-$/g, "");
-  return `Invoice-${safeName}-T${term.name}-${term.year}.pdf`;
+  return `${kind === "receipt" ? "Receipt" : "Invoice"}-${safeName || "Student"}-T${data.term.name}-${data.term.year}.pdf`;
 };
 
 export const downloadStudentInvoice = async (data: StudentInvoiceData) => {

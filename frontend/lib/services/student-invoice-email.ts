@@ -17,7 +17,12 @@ export type InvoiceEmailDetails = {
   preview?: { subject: string; html: string };
 };
 
-type InvoiceRequest = { studentId: string; paymentIds: number[] };
+type InvoiceRequest = {
+  studentId: string;
+  paymentIds: number[];
+  termId?: string;
+  kind?: "invoice" | "receipt";
+};
 
 async function invokeInvoiceEmail<T>(body: Record<string, unknown>): Promise<T> {
   const { data, error } = await createClient().functions.invoke("send-student-invoice", { body });

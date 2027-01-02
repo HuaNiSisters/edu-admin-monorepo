@@ -11,12 +11,15 @@ import {
   getInvoiceEmailDetails, sendInvoiceEmail, type InvoiceEmailDetails,
 } from "@/lib/services/student-invoice-email";
 import {
-  createStudentInvoicePdf, invoiceFileName, type StudentInvoiceData,
+  createStudentInvoicePdf, getReceiptScheduleTerms, invoiceFileName, type StudentInvoiceData,
 } from "@/lib/utils/student-invoice";
+import type { PaymentWithDetails } from "@/lib/api/types";
+import { termService } from "@/lib/services";
 
 type Props = {
   studentId: string;
   invoice: StudentInvoiceData;
+  termPayments: PaymentWithDetails[];
   onClose: () => void;
 };
 
@@ -32,7 +35,7 @@ function toBase64(bytes: Uint8Array) {
   return btoa(binary);
 }
 
-export default function EmailInvoiceDialog({ studentId, invoice, onClose }: Props) {
+export default function EmailInvoiceDialog({ studentId, invoice, termPayments, onClose }: Props) {
   const [details, setDetails] = useState<InvoiceEmailDetails | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
@@ -49,12 +52,12 @@ export default function EmailInvoiceDialog({ studentId, invoice, onClose }: Prop
     let active = true;
     setLoading(true);
     setError("");
-    getInvoiceEmailDetails({ studentId, paymentIds }).then(result => {
+    getInvoiceEmailDetails({ studentId, paymentIds, kind: "receipt" }).then(result => {
       if (!active) return;
       setDetails(result);
       setSelected([...new Set(result.recipients.map(r => r.email.toLowerCase()).filter(Boolean))]);
     }).catch((err: unknown) => {
-      if (active) setError(err instanceof Error ? err.message : "Could not load invoice details.");
+      if (active) setError(err instanceof Error ? err.message : "Could not load receipt details.");
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [studentId, paymentIds, loadVersion]);
@@ -83,17 +86,30 @@ export default function EmailInvoiceDialog({ studentId, invoice, onClose }: Prop
     setError("");
     try {
       if (!attempt.current) {
-        const bytes = await createStudentInvoicePdf(invoice);
+        const cutoff = [...(invoice.paymentRecords ?? [invoice.payment])].sort((a, b) =>
+          String(b.payment_date ?? "").localeCompare(String(a.payment_date ?? "")) || b.payment_id - a.payment_id,
+        )[0]!;
+        const selectedEnrolments = new Set((invoice.paymentRecords ?? [invoice.payment]).map(p => p.enrolment_id));
+        const enrolments = (invoice.termEnrolments ?? invoice.enrolments)
+          .filter(e => e.status === "active" || selectedEnrolments.has(e.enrolment_id));
+        const ids = new Set(enrolments.map(e => e.enrolment_id));
+        const paymentRecords = termPayments.filter(p => {
+          const date = String(p.payment_date ?? "");
+          const cutoffDate = String(cutoff.payment_date ?? "");
+          return ids.has(p.enrolment_id) && (date < cutoffDate || (date === cutoffDate && p.payment_id <= cutoff.payment_id));
+        });
+        const schedule = getReceiptScheduleTerms(await termService.getTermsAsync(), invoice.term);
+        const bytes = await createStudentInvoicePdf({ ...invoice, enrolments, paymentRecords }, "receipt", schedule);
         attempt.current = { requestId: crypto.randomUUID(), pdfBase64: toBase64(bytes) };
       }
       await sendInvoiceEmail({
-        studentId, paymentIds, emails: selected, filename: invoiceFileName(invoice),
+        studentId, paymentIds, kind: "receipt", emails: selected, filename: invoiceFileName(invoice, "receipt"),
         ...attempt.current,
       });
-      toast.success("Invoice email sent.");
+      toast.success("Receipt email sent.");
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not send the invoice.");
+      setError(err instanceof Error ? err.message : "Could not send the receipt.");
     } finally {
       setSending(false);
     }
@@ -103,12 +119,12 @@ export default function EmailInvoiceDialog({ studentId, invoice, onClose }: Prop
     <Dialog open onOpenChange={open => { if (!open && !sending) onClose(); }}>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Email Invoice</DialogTitle>
+          <DialogTitle>Send Receipt</DialogTitle>
           <DialogDescription className="sr-only">
-            Select recipients for this invoice.
+            Select recipients for this receipt.
           </DialogDescription>
         </DialogHeader>
-        {loading && <p role="status" className="text-sm">Loading invoice email details…</p>}
+        {loading && <p role="status" className="text-sm">Loading receipt email details…</p>}
         {!loading && details && (
           <div className="space-y-4">
             <p className="text-sm text-muted-foreground">
@@ -121,7 +137,7 @@ export default function EmailInvoiceDialog({ studentId, invoice, onClose }: Prop
                   <Checkbox
                     id={`invoice-recipient-${key}`}
                     checked={Boolean(email) && selected.includes(key)}
-                    disabled={!email || sending}
+                    disabled={!email || sending || Boolean(attempt.current)}
                     onCheckedChange={checked => toggle(email, checked === true)}
                   />
                   <label htmlFor={`invoice-recipient-${key}`} className="text-sm leading-4">
@@ -132,21 +148,21 @@ export default function EmailInvoiceDialog({ studentId, invoice, onClose }: Prop
               ))}
             </fieldset>
             {!details.configured && (
-              <p className="text-sm text-destructive">Gmail is not connected. Ask an administrator to complete Gmail invoice setup.</p>
+              <p className="text-sm text-destructive">Gmail is not connected. Ask an administrator to complete Gmail email setup.</p>
             )}
             {details.preview && (
               <details open className="space-y-2 border-t pt-3">
                 <summary className="cursor-pointer text-sm font-medium">Email preview</summary>
                 <p className="break-words text-sm"><strong>Subject:</strong> {details.preview.subject}</p>
                 <iframe
-                  title="Invoice email preview"
+                  title="Receipt email preview"
                   srcDoc={details.preview.html}
                   sandbox=""
                   referrerPolicy="no-referrer"
                   className="h-[420px] w-full rounded-md border bg-white"
                 />
                 <p className="break-all text-xs text-muted-foreground">
-                  PDF attachment: {invoiceFileName(invoice)}
+                  PDF attachment: {invoiceFileName(invoice, "receipt")}
                 </p>
               </details>
             )}
@@ -167,6 +183,9 @@ export default function EmailInvoiceDialog({ studentId, invoice, onClose }: Prop
           </div>
         )}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {error && attempt.current && <p className="text-xs text-muted-foreground">
+          Retry uses the same send request. If delivery is unconfirmed, check Gmail Sent before closing and starting another request.
+        </p>}
         {!loading && !details && (
           <Button variant="outline" onClick={() => setLoadVersion(v => v + 1)}>Retry loading</Button>
         )}
@@ -174,7 +193,7 @@ export default function EmailInvoiceDialog({ studentId, invoice, onClose }: Prop
           <Button variant="outline" disabled={sending} onClick={onClose}>Cancel</Button>
           <Button disabled={loading || sending || !details?.configured || !selected.length}
             onClick={() => void send()}>
-            {sending ? "Sending…" : "Send Invoice"}
+            {sending ? "Sending…" : "Send Receipt"}
           </Button>
         </DialogFooter>
       </DialogContent>

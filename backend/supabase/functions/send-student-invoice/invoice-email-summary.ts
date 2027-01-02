@@ -41,7 +41,7 @@ function campus(location: string) {
 // Keep these calculations aligned with frontend/lib/utils/student-invoice.ts,
 // frontend/utils/term-fees.ts and frontend/utils/textbook-fees.ts.
 export function buildInvoiceEmailSummary(
-  term: Term, payments: Payment[], termEnrolments: Enrolment[],
+  term: Term, payments: Payment[], termEnrolments: Enrolment[], includeAllEnrolments = false,
 ): InvoiceEmailSummary {
   const weeks = term.name === 5 ? 8 : 10;
   const textbookClassId = term.name === 4 ? termEnrolments.filter(e => {
@@ -51,7 +51,9 @@ export function buildInvoiceEmailSummary(
       ["cabramatta_and_canley_vale", "parramatta"].includes(o.location.toLowerCase());
   }).map(e => e.class_id).sort()[0] : undefined;
   const paymentEnrolmentIds = new Set(payments.map(p => p.enrolment_id));
-  const invoiceLines = termEnrolments.filter(e => paymentEnrolmentIds.has(e.enrolment_id)).map(e => {
+  const invoiceLines = termEnrolments.filter(e => includeAllEnrolments
+    ? e.status === "active" || paymentEnrolmentIds.has(e.enrolment_id)
+    : paymentEnrolmentIds.has(e.enrolment_id)).map(e => {
     const c = e.ClassTime;
     const o = c.SubjectOffering;
     const records = payments.filter(p => p.enrolment_id === e.enrolment_id);

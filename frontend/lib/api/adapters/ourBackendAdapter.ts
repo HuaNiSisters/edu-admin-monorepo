@@ -1,6 +1,7 @@
 import axios from "axios";
 import { smsRequest } from "../../utils/sms-errors";
 import {
+  SmsSendMode,
   OwingSmsContext,
   OwingSmsSend,
   StudentSmsSend,
@@ -17,7 +18,7 @@ const API_BASE_URL =
   "http://localhost:8888/api/v1/broadcast";
 
 function ourBackendAdapter(): ISMSRepo {
-  async function getSmsSendMode(): Promise<{ mock: boolean }> {
+  async function getSmsSendMode(): Promise<SmsSendMode> {
     return (await smsRequest(() => axios.get(`${API_BASE_URL}/sms-send-mode`))).data;
   }
 
