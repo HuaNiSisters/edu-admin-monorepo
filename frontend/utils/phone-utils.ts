@@ -1,3 +1,9 @@
+export const PHONE_DIGITS_ERROR = "Phone number must contain exactly 10 digits.";
+
+export function hasTenPhoneDigits(value: string): boolean {
+  return /^[\d\s()+.\-]+$/.test(value) && value.replace(/\D/g, "").length === 10;
+}
+
 /** Format an Australian mobile as 04xx xxx xxx for display. */
 export function formatPhoneNumber(value: string | null | undefined): string {
   if (!value) return "";
