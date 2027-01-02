@@ -30,7 +30,6 @@ type SearchStudentsResponse = {
   school: StudentInfo["school"];
   status: StudentInfo["status"];
   is_on_trial: boolean;
-  follow_up_badges: string[];
   parents: {
     parent_id: ParentInfo["parent_id"];
     first_name: ParentInfo["first_name"];
@@ -51,7 +50,6 @@ type SearchStudentsResponse = {
 type StudentWithTrialStatus = StudentInfo & {
   parents: ParentInfo[];
   is_on_trial: boolean;
-  follow_up_badges: string[];
 };
 
 type StatusFilter = StudentStatus;

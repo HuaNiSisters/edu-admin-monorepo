@@ -7,7 +7,6 @@ type FollowUp = {
   follow_up_id: number;
   due_date: string;
   is_trial_follow_up: boolean;
-  follow_up_reason: string | null;
   Payment: {
     receipt: string;
     Enrolment: {
@@ -29,19 +28,18 @@ export default async function FollowUpPage({
   const showCompleted = (await searchParams).status === "completed";
   const { data, error } = await supabase
     .from("PaymentFollowUp")
-    .select("follow_up_id, due_date, is_trial_follow_up, follow_up_reason, Payment(receipt, Enrolment(Student(student_id, first_name, last_name)))")
+    .select("follow_up_id, due_date, is_trial_follow_up, Payment(receipt, Enrolment(Student(student_id, first_name, last_name)))")
     .eq("is_completed", showCompleted)
     .order("due_date", { ascending: !showCompleted })
     .order("follow_up_id", { ascending: !showCompleted })
     .overrideTypes<FollowUp[], { merge: false }>();
 
-  const rows = (data ?? []).map(({ follow_up_id, due_date, is_trial_follow_up, follow_up_reason, Payment: payment }) => {
+  const rows = (data ?? []).map(({ follow_up_id, due_date, is_trial_follow_up, Payment: payment }) => {
     const student = payment?.Enrolment?.Student;
     return {
       followUpId: follow_up_id,
       dueDate: due_date,
       isTrialFollowUp: is_trial_follow_up,
-      followUpReason: follow_up_reason,
       receipt: payment?.receipt ?? null,
       studentId: student?.student_id ?? null,
       studentName: student ? `${student.first_name} ${student.last_name}` : "Student payment",

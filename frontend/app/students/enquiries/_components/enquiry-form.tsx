@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ENQUIRY_CAMPUSES } from "@/lib/api/types/enquiry";
 import { enquiryDefaults, enquiryFormSchema, EnquiryFormValues } from "@/lib/validation/enquiry";
-import { PhoneNumberInput } from "@/components/ui/phone-number-input";
+import { formatPhoneNumberInput } from "@/utils/phone-utils";
 
 const fields: { name: keyof EnquiryFormValues; label: string; required?: boolean; type?: string; placeholder?: string }[] = [
   { name: "first_name", label: "First Name", required: true },
@@ -64,7 +64,7 @@ export default function EnquiryForm({
   onSubmit: (values: EnquiryFormValues) => Promise<void>;
   onCancel?: () => void;
 }) {
-  const form = useForm<EnquiryFormValues>({ resolver: zodResolver(enquiryFormSchema), defaultValues: initialValues, mode: "onTouched" });
+  const form = useForm<EnquiryFormValues>({ resolver: zodResolver(enquiryFormSchema), defaultValues: initialValues });
   const { isSubmitting } = form.formState;
 
   async function handleSubmit(values: EnquiryFormValues) {
@@ -93,21 +93,20 @@ export default function EnquiryForm({
                     {ENQUIRY_CAMPUSES.map(campus => <SelectItem key={campus} value={campus}>{campus}</SelectItem>)}
                   </SelectContent>
                 </Select>
-              ) : type === "tel" ? (
-                <PhoneNumberInput id={`enquiry-${name}`} name={field.name} ref={field.ref}
-                  value={field.value} onValueChange={field.onChange} onBlur={field.onBlur}
-                  required={required} disabled={isSubmitting} error={fieldState.error?.message} />
               ) : name === "additional_comments" ? (
                 <Textarea {...field} id={`enquiry-${name}`} disabled={isSubmitting} aria-invalid={fieldState.invalid} />
               ) : (
                 <Input {...field} id={`enquiry-${name}`} type={type || "text"} placeholder={placeholder}
-                  value={field.value}
-                  onChange={event => field.onChange(event.target.value)}
+                  value={type === "tel" ? formatPhoneNumberInput(field.value) : field.value}
+                  onChange={event => field.onChange(type === "tel"
+                    ? formatPhoneNumberInput(event.target.value)
+                    : event.target.value)}
                   required={required} aria-required={required} aria-invalid={fieldState.invalid} disabled={isSubmitting}
+                  {...(type === "tel" ? { inputMode: "numeric" as const, maxLength: 12 } : {})}
                   {...(name === "grade" ? { min: 1, max: 12, step: 1 } : {})} />
               )}
               {name === "subject_selection" && <p className="text-xs text-muted-foreground">Separate multiple subjects with commas.</p>}
-              {fieldState.invalid && type !== "tel" && <FieldError errors={[fieldState.error]} />}
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
             </Field>
           )} />))}
       </div>

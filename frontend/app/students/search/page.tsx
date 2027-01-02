@@ -20,7 +20,6 @@ import { useAuth } from "@/hooks/use-auth";
 
 const SEARCH_HISTORY_LIMIT = 5;
 const MIN_SEARCH_LENGTH = 3;
-const SEARCH_PAGE_STATE_KEY = "studentSearchPage";
 
 function deriveStatusFilter(
   selected: string[],
@@ -57,21 +56,6 @@ const SearchStudentPage = () => {
     [selectedFilters],
   );
   const trialOnly = selectedFilters.includes("trial");
-
-  useEffect(() => {
-    const saved = window.history.state?.[SEARCH_PAGE_STATE_KEY];
-    if (!saved || typeof saved.query !== "string" || !Array.isArray(saved.filters)) return;
-
-    setSearchInput(saved.query);
-    setSelectedFilters(saved.filters.filter(
-      (filter: unknown): filter is string =>
-        filter === "active" || filter === "inactive" || filter === "trial",
-    ));
-    if (saved.query) {
-      const frame = window.requestAnimationFrame(() => searchInputRef.current?.focus({ preventScroll: true }));
-      return () => window.cancelAnimationFrame(frame);
-    }
-  }, []);
 
   useEffect(() => {
     const query = searchInput.trim();
@@ -246,16 +230,7 @@ const SearchStudentPage = () => {
   };
 
   const onClickRow = (studentId: string) => {
-    // Keep the search on this history entry so Back restores it without
-    // putting student names or contact details in the URL.
-    window.history.replaceState(
-      {
-        ...window.history.state,
-        [SEARCH_PAGE_STATE_KEY]: { query: searchInput, filters: selectedFilters },
-      },
-      "",
-    );
-    router.push(`/student/${studentId}`);
+    router.replace(`/student/${studentId}`);
   };
 
   const columns = useMemo(
