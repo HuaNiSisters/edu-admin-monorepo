@@ -97,16 +97,6 @@ const ClassesList = ({
         <FilterRow primary>
         <FilterContent
           searchable
-          filterValue="day_of_week"
-          filterName="Days"
-          placeholderName="Day"
-          options={dayOptions}
-          columnFilters={columnFilters}
-          setColumnFilters={setColumnFilters}
-        />
-
-        <FilterContent
-          searchable
           filterValue="grade"
           filterName="Grades"
           placeholderName="Grade"
@@ -121,6 +111,16 @@ const ClassesList = ({
           filterName="Subjects"
           placeholderName="Subject"
           options={subjectOptions}
+          columnFilters={columnFilters}
+          setColumnFilters={setColumnFilters}
+        />
+
+        <FilterContent
+          searchable
+          filterValue="day_of_week"
+          filterName="Days"
+          placeholderName="Day"
+          options={dayOptions}
           columnFilters={columnFilters}
           setColumnFilters={setColumnFilters}
         />

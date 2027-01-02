@@ -51,6 +51,11 @@ type PaymentDisplayGroup = {
   records: PaymentWithDetails[];
 };
 
+const truncatePaymentText = (text: string) => {
+  const characters = Array.from(text);
+  return characters.length > 10 ? `${characters.slice(0, 10).join("")}…` : text;
+};
+
 function groupPaymentRecords(
   payments: PaymentWithDetails[],
 ): PaymentDisplayGroup[] {
@@ -65,6 +70,7 @@ function groupPaymentRecords(
           payment.payment_type,
           payment.follow_up_date,
           payment.is_trial_follow_up,
+          payment.follow_up_reason,
           payment.notes,
         ])
       : `payment:${payment.payment_id}`;
@@ -122,6 +128,8 @@ const TermPaymentsTable = ({
     useState<PaymentDisplayGroup | null>(null);
   const [isDeletingPayment, setIsDeletingPayment] = useState(false);
   const [invoiceGroup, setInvoiceGroup] = useState<PaymentDisplayGroup | null>(null);
+  const [paymentDialogMode, setPaymentDialogMode] = useState<"view" | "edit">("edit");
+  const paymentRowTrigger = useRef<HTMLTableRowElement>(null);
   const deletePaymentTrigger = useRef<HTMLButtonElement>(null);
   const [enrolmentToDelete, setEnrolmentToDelete] =
     useState<EnrolmentWithClassAndTerm | null>(null);
@@ -130,6 +138,8 @@ const TermPaymentsTable = ({
   const [classStartDate, setClassStartDate] = useState("");
 
   const openEditDialog = (group: PaymentDisplayGroup) => {
+    paymentRowTrigger.current = null;
+    setPaymentDialogMode("edit");
     setEditingPaymentGroup(group);
     setEditDialogOpen(true);
   };
@@ -266,9 +276,13 @@ const TermPaymentsTable = ({
     },
     {
       key: "is_trial_follow_up",
-      header: "5-week trial",
-      cell: ({ payment }) =>
-        payment.is_trial_follow_up ? "Yes" : "No",
+      header: "Follow-up",
+      cell: ({ payment }) => {
+        const followUp = payment.follow_up_date
+          ? payment.is_trial_follow_up ? "5-week trial" : payment.follow_up_reason || "Other follow up"
+          : "—";
+        return truncatePaymentText(followUp);
+      },
     },
     {
       key: "receipt",
@@ -278,11 +292,8 @@ const TermPaymentsTable = ({
     {
       key: "notes",
       header: "Notes",
-      className: "whitespace-normal",
       cell: ({ payment }) => (
-        <div className="max-w-[420px] whitespace-normal">
-          {payment.notes || "—"}
-        </div>
+        truncatePaymentText(payment.notes || "—")
       ),
     },
     {
@@ -443,6 +454,15 @@ const TermPaymentsTable = ({
         isOpen={editDialogOpen}
         payment={editingPaymentGroup?.payment ?? null}
         paymentGroup={editingPaymentGroup?.records}
+        readOnly={paymentDialogMode === "view"}
+        onEdit={() => setPaymentDialogMode("edit")}
+        onCloseAutoFocus={(event) => {
+          if (paymentRowTrigger.current) {
+            event.preventDefault();
+            paymentRowTrigger.current.focus();
+            paymentRowTrigger.current = null;
+          }
+        }}
         onClose={() => {
           setEditDialogOpen(false);
           setEditingPaymentGroup(null);
@@ -481,6 +501,12 @@ const TermPaymentsTable = ({
         <ReusableTable
           columns={paymentColumns}
           data={paymentGroups}
+          onRowClick={(group, event) => {
+            paymentRowTrigger.current = event.currentTarget;
+            setPaymentDialogMode("view");
+            setEditingPaymentGroup(group);
+            setEditDialogOpen(true);
+          }}
           getRowKey={(group) => group.records[0]?.payment_id ?? "payment"}
           emptyMessage="No payments recorded for this term."
           containerClassName="border-slate-700 bg-slate-800"
