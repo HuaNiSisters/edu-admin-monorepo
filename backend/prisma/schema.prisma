@@ -300,6 +300,9 @@ model Payment {
   payment_date   DateTime?
   follow_up_date DateTime?     @db.Date
   is_trial_follow_up Boolean   @default(false)
+  trial_start_date DateTime?   @db.Date
+  trial_end_date   DateTime?   @db.Date
+  follow_up_reason String?
   payment_type   PaymentType
   status         PaymentStatus
   receipt        String        // Store files externally? e.g. (S3, Cloudflare R2, local filesystem) and save the path/URL here
@@ -315,6 +318,7 @@ model PaymentFollowUp {
   due_date     DateTime @db.Date
   is_completed Boolean  @default(false)
   is_trial_follow_up Boolean @default(false)
+  follow_up_reason String?
 
   payment Payment @relation(fields: [payment_id], references: [payment_id], onDelete: Cascade)
 

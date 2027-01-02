@@ -65,6 +65,7 @@ function groupPaymentRecords(
           payment.payment_type,
           payment.follow_up_date,
           payment.is_trial_follow_up,
+          payment.follow_up_reason,
           payment.notes,
         ])
       : `payment:${payment.payment_id}`;
@@ -266,9 +267,11 @@ const TermPaymentsTable = ({
     },
     {
       key: "is_trial_follow_up",
-      header: "5-week trial",
+      header: "Follow-up",
       cell: ({ payment }) =>
-        payment.is_trial_follow_up ? "Yes" : "No",
+        payment.follow_up_date
+          ? payment.is_trial_follow_up ? "5-week trial" : payment.follow_up_reason || "Other follow up"
+          : "—",
     },
     {
       key: "receipt",

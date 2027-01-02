@@ -385,6 +385,7 @@ type FieldRefInputType<Model, FieldType> = Model extends never ? never : FieldRe
 
 export const ModelName = {
   Student: 'Student',
+  InvoiceEmailSend: 'InvoiceEmailSend',
   Parent: 'Parent',
   StudentParent: 'StudentParent',
   Tutor: 'Tutor',
@@ -418,7 +419,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "student" | "parent" | "studentParent" | "tutor" | "classTime" | "subjectOffering" | "term" | "classTerm" | "gradeRolloverRun" | "enrolment" | "attendance" | "payment" | "paymentFollowUp" | "smsTemplate" | "tutorDetails" | "owingSmsSend" | "studentSmsSend" | "smsSendAttempt" | "enquiry"
+    modelProps: "student" | "invoiceEmailSend" | "parent" | "studentParent" | "tutor" | "classTime" | "subjectOffering" | "term" | "classTerm" | "gradeRolloverRun" | "enrolment" | "attendance" | "payment" | "paymentFollowUp" | "smsTemplate" | "tutorDetails" | "owingSmsSend" | "studentSmsSend" | "smsSendAttempt" | "enquiry"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -493,6 +494,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.StudentCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.StudentCountAggregateOutputType> | number
+        }
+      }
+    }
+    InvoiceEmailSend: {
+      payload: Prisma.$InvoiceEmailSendPayload<ExtArgs>
+      fields: Prisma.InvoiceEmailSendFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.InvoiceEmailSendFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InvoiceEmailSendPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.InvoiceEmailSendFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InvoiceEmailSendPayload>
+        }
+        findFirst: {
+          args: Prisma.InvoiceEmailSendFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InvoiceEmailSendPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.InvoiceEmailSendFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InvoiceEmailSendPayload>
+        }
+        findMany: {
+          args: Prisma.InvoiceEmailSendFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InvoiceEmailSendPayload>[]
+        }
+        create: {
+          args: Prisma.InvoiceEmailSendCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InvoiceEmailSendPayload>
+        }
+        createMany: {
+          args: Prisma.InvoiceEmailSendCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.InvoiceEmailSendCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InvoiceEmailSendPayload>[]
+        }
+        delete: {
+          args: Prisma.InvoiceEmailSendDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InvoiceEmailSendPayload>
+        }
+        update: {
+          args: Prisma.InvoiceEmailSendUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InvoiceEmailSendPayload>
+        }
+        deleteMany: {
+          args: Prisma.InvoiceEmailSendDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.InvoiceEmailSendUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.InvoiceEmailSendUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InvoiceEmailSendPayload>[]
+        }
+        upsert: {
+          args: Prisma.InvoiceEmailSendUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InvoiceEmailSendPayload>
+        }
+        aggregate: {
+          args: Prisma.InvoiceEmailSendAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateInvoiceEmailSend>
+        }
+        groupBy: {
+          args: Prisma.InvoiceEmailSendGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.InvoiceEmailSendGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.InvoiceEmailSendCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.InvoiceEmailSendCountAggregateOutputType> | number
         }
       }
     }
@@ -1885,6 +1960,24 @@ export const StudentScalarFieldEnum = {
 export type StudentScalarFieldEnum = (typeof StudentScalarFieldEnum)[keyof typeof StudentScalarFieldEnum]
 
 
+export const InvoiceEmailSendScalarFieldEnum = {
+  request_id: 'request_id',
+  student_id: 'student_id',
+  payment_ids: 'payment_ids',
+  term_id: 'term_id',
+  kind: 'kind',
+  recipients: 'recipients',
+  sender: 'sender',
+  status: 'status',
+  created_by: 'created_by',
+  created_at: 'created_at',
+  sent_at: 'sent_at',
+  provider_id: 'provider_id'
+} as const
+
+export type InvoiceEmailSendScalarFieldEnum = (typeof InvoiceEmailSendScalarFieldEnum)[keyof typeof InvoiceEmailSendScalarFieldEnum]
+
+
 export const ParentScalarFieldEnum = {
   parent_id: 'parent_id',
   parent_mobile: 'parent_mobile',
@@ -2004,9 +2097,14 @@ export const PaymentScalarFieldEnum = {
   enrolment_id: 'enrolment_id',
   amount_due: 'amount_due',
   amount_paid: 'amount_paid',
+  credit_count: 'credit_count',
+  cash_discount_cents: 'cash_discount_cents',
   payment_date: 'payment_date',
   follow_up_date: 'follow_up_date',
   is_trial_follow_up: 'is_trial_follow_up',
+  trial_start_date: 'trial_start_date',
+  trial_end_date: 'trial_end_date',
+  follow_up_reason: 'follow_up_reason',
   payment_type: 'payment_type',
   status: 'status',
   receipt: 'receipt',
@@ -2021,7 +2119,8 @@ export const PaymentFollowUpScalarFieldEnum = {
   payment_id: 'payment_id',
   due_date: 'due_date',
   is_completed: 'is_completed',
-  is_trial_follow_up: 'is_trial_follow_up'
+  is_trial_follow_up: 'is_trial_follow_up',
+  follow_up_reason: 'follow_up_reason'
 } as const
 
 export type PaymentFollowUpScalarFieldEnum = (typeof PaymentFollowUpScalarFieldEnum)[keyof typeof PaymentFollowUpScalarFieldEnum]
@@ -2256,6 +2355,20 @@ export type ListEnumStudentStatusFieldRefInput<$PrismaModel> = FieldRefInputType
 
 
 /**
+ * Reference to a field of type 'DateTime'
+ */
+export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime'>
+    
+
+
+/**
+ * Reference to a field of type 'DateTime[]'
+ */
+export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime[]'>
+    
+
+
+/**
  * Reference to a field of type 'Boolean'
  */
 export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
@@ -2273,20 +2386,6 @@ export type DecimalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel,
  * Reference to a field of type 'Decimal[]'
  */
 export type ListDecimalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Decimal[]'>
-    
-
-
-/**
- * Reference to a field of type 'DateTime'
- */
-export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime'>
-    
-
-
-/**
- * Reference to a field of type 'DateTime[]'
- */
-export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime[]'>
     
 
 
@@ -2525,6 +2624,7 @@ export type PrismaClientOptions = ({
 }
 export type GlobalOmitConfig = {
   student?: Prisma.StudentOmit
+  invoiceEmailSend?: Prisma.InvoiceEmailSendOmit
   parent?: Prisma.ParentOmit
   studentParent?: Prisma.StudentParentOmit
   tutor?: Prisma.TutorOmit

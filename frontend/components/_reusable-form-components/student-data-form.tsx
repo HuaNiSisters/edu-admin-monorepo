@@ -454,13 +454,9 @@ const StudentDataForm = ({
             </div>
             {isViewingMode && (
               <div className="flex items-center gap-2">
-                <Badge
-                  variant={studentData?.is_on_trial ? "default" : "secondary"}
-                >
-                  {studentData?.is_on_trial
-                    ? "On 5-week trial"
-                    : "Not on 5-week trial"}
-                </Badge>
+                {studentData?.follow_up_badges?.map((label) => (
+                  <Badge key={label} variant="secondary">{label}</Badge>
+                ))}
                 {!isUserTutor() && (
                   <Button
                     type="button"

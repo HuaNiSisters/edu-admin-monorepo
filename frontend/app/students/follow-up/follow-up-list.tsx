@@ -16,6 +16,7 @@ type FollowUpRow = {
   followUpId: number;
   dueDate: string;
   isTrialFollowUp: boolean;
+  followUpReason: string | null;
   receipt: string | null;
   studentId: string | null;
   studentName: string;
@@ -54,8 +55,8 @@ const detailColumns: ColumnDef<FollowUpRow>[] = [
   },
   {
     accessorKey: "isTrialFollowUp",
-    header: "5 week trial",
-    cell: ({ row }) => row.original.isTrialFollowUp ? "Yes" : "No",
+    header: "Follow-up",
+    cell: ({ row }) => row.original.isTrialFollowUp ? "5-week trial" : row.original.followUpReason || "Other follow up",
   },
   {
     accessorKey: "receipt",
